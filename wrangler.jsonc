@@ -1,0 +1,12 @@
+{
+  "name":"moku",
+  "main":"src/worker.ts",
+  "compatibility_date":"2026-12-01",
+  "workers_dev":false,
+  "preview_urls":false,
+  "routes":[{"pattern":"moku.mistystep.io","custom_domain":true}],
+  "assets":{"directory":"dist","binding":"ASSETS"},
+  "vars":{"REVISION":"preview"},
+  "durable_objects":{"bindings":[{"name":"MATCHES","class_name":"Match"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["Match"]}]
+}
