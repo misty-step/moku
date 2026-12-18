@@ -76,14 +76,12 @@ try {
   await shot(p, "variation");
   await click(p, "Done");
   assert.equal(await btn(p, "E5").count(), 1);
+  // An open board is not finished: Moku answers a pass with a stone.
   await click(p, "Pass");
-  await p.getByText(/wins by/).waitFor();
-  await shot(p, "end");
-  await click(p, "Score");
-  await p.getByText(/6½/).waitFor();
+  await p.getByText("Move 6", { exact: true }).waitFor();
+  assert.equal(await p.getByText(/wins by/).count(), 0);
   await click(
     p,
-    "Close",
     "Menu",
     "New game",
     /^Pass & Play/,
@@ -97,6 +95,9 @@ try {
   await p.getByText(/wins by/).waitFor();
   await shot(p, "territory");
   assert.equal(await p.locator(".land").count(), 2);
+  await click(p, "Score");
+  await p.getByText(/6½/).waitFor();
+  await click(p, "Close");
   await click(p, "Menu", "Puzzles", /^One last/, "E4");
   await p.getByText("Solved", { exact: true }).waitFor();
   await click(p, "Puzzles", /^Two eyes/, "C9");

@@ -52,8 +52,20 @@ test("area scoring labels only enclosed empties; two consecutive passes finish",
   assert.equal(score(replay(19, [23])).black, 361);
 });
 
-test("Moku accepts a winning count, and contests open points when behind", () => {
-  assert.equal(advise(replay(9, [20, 60, -1])).move, -1);
+test("Moku accepts a winning count only on a settled board, and plays on while points are open", () => {
+  const walls = Array.from({ length: 9 }, (_, row) => [
+    row * 9 + 2,
+    row * 9 + 3,
+  ]).flat();
+  const settled = replay(9, [...walls, -1]);
+  assert.equal(settled.turn, 2);
+  assert(score(settled).white > score(settled).black);
+  assert.equal(advise(settled).move, -1);
+  // Ahead on komi alone is not a finished game.
+  for (const level of [0.1, 0.55, 1]) {
+    assert.notEqual(advise(replay(9, [-1]), level).move, -1);
+    assert.notEqual(advise(replay(9, [20, 60, -1]), level).move, -1);
+  }
   assert.notEqual(advise(replay(9, [20, 60, 21, -1])).move, -1);
 });
 

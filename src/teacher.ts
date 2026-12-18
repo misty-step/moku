@@ -87,7 +87,9 @@ export function advise(p: Position, level = 0.55): Advice {
   const { turn, size, board } = p;
   const area = score(p);
   if (p.passes >= 2) return { move: -1, reason: "Two passes ended this game." };
-  if (p.passes && (area.black > area.white ? 1 : 2) === turn) {
+  // Only agree to count once every empty point belongs to one side.
+  const settled = board.every((stone, i) => stone || area.territory[i]);
+  if (p.passes && settled && (area.black > area.white ? 1 : 2) === turn) {
     return {
       move: -1,
       reason: "The other side passed. You’re ahead on area, so pass to finish.",
