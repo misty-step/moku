@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f3efe5" />
+    <meta
+      name="description"
+      content="Sit down to a game of Go with Moku. Play a friend, review a position or solve a puzzle."
+    />
+    <link rel="icon" sizes="16x16" href="/interval-16.png" />
+    <link rel="icon" sizes="48x48" href="/interval-48.png" />
+    <link rel="apple-touch-icon" href="/interval-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Moku — Go</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.theme || "auto";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

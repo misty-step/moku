@@ -1,32 +1,33 @@
 {
- "name": "moku",
- "version": "1.0.0",
- "private": true,
- "type": "module",
- "scripts": {
-  "build": "tsc --noEmit && vite build",
-  "test": "tsx --test tests/*.test.ts",
-  "preview": "wrangler dev --ip 0.0.0.0 --port 8787",
-  "deploy": "npm run build && wrangler deploy --var REVISION:$(git rev-parse HEAD)"
- },
- "dependencies": {
-  "@fontsource-variable/inter": "^5.3.2",
-  "@misty-step/manaburn": "github:misty-step/manaburn#master",
-  "lucide-react": "^1.94.0",
-  "react": "^19.3.1",
-  "react-dom": "^19.3.1"
- },
- "devDependencies": {
-  "@anomaly/tear": "^0.4.0",
-  "@cloudflare/workers-types": "^5.20261217.1",
-  "@types/node": "^26.6.12",
-  "@types/react": "^19.3.4",
-  "@types/react-dom": "^19.3.0",
-  "playwright": "^1.66.1",
-  "prettier": "^3.10.3",
-  "tsx": "^4.23.16",
-  "typescript": "^7.1.2",
-  "vite": "^8.4.4",
-  "wrangler": "^4.176.0"
- }
+  "name": "moku",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "preview": "wrangler dev --ip 127.0.0.1 --port 8787",
+    "deploy": "npm run build && wrangler deploy --var REVISION:$(git rev-parse HEAD)",
+    "test:browser": "tsx tests/browser.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@misty-step/manaburn": "github:misty-step/manaburn#master",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@anomaly/tear": "0.3.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "wrangler": "^4.176.0"
+  }
 }
