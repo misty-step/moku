@@ -1,12 +1,34 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { breath } from "./sound";
+import { point } from "./teacher";
 import type { Position, Cell } from "./types";
 
-export const finishes = ["Kaya", "Basalt", "Hinoki", "Archival Paper"] as const;
+export const finishes = [
+  "Kaya",
+  "Hinoki",
+  "Bamboo",
+  "Walnut",
+  "Archival Paper",
+  "Celadon",
+  "Basalt",
+  "Indigo",
+] as const;
 export type Finish = (typeof finishes)[number];
-const alphabet = "ABCDEFGHJKLMNOPQRST";
-export const point = (i: number, size: number) =>
-  i === -1 ? "Pass" : alphabet[i % size] + (size - Math.floor(i / size));
+// How each surface is made: long wood fibres, laminated bamboo strips, dyed
+// cloth, pooled glaze, or plain mineral fleck.
+const make: Record<
+  Finish,
+  ["wood" | "strips" | "weave" | "glaze" | "fleck", number]
+> = {
+  Kaya: ["wood", 1],
+  Hinoki: ["wood", 0.72],
+  Walnut: ["wood", 0.95],
+  Bamboo: ["strips", 0.6],
+  Indigo: ["weave", 1],
+  Celadon: ["glaze", 1],
+  Basalt: ["fleck", 1],
+  "Archival Paper": ["fleck", 1],
+};
 
 // Cut long, gently wandering fibres from a common grain. Cache the tile once per finish.
 const tiles = new Map<Finish, HTMLCanvasElement>();
@@ -21,8 +43,8 @@ function grain(finish: Finish) {
   let seed = 2179;
   const noise = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296 - 0.5;
   const ribbon = Array.from({ length: n + 128 }, () => noise());
-  const kaya = finish === "Kaya",
-    wood = kaya || finish === "Hinoki";
+  const [kind, depth] = make[finish];
+  const wood = kind === "wood" || kind === "strips";
   for (let y = 0; y < n; y++) {
     const shift = 2 * Math.sin(y * 0.006) + 0.8 * Math.sin(y * 0.018);
     for (let x = 0; x < n; x++) {
@@ -35,18 +57,35 @@ function grain(finish: Finish) {
       const fiber = ribbon[ix] * (ix + 1 - u) + ribbon[ix + 1] * (u - ix);
       const ring = Math.sin(u * 0.32 + 2 * Math.cos(u * 0.09));
       const fleck = noise();
-      const pigment = wood
-        ? (fiber * 0.61 +
+      let pigment = fleck;
+      if (wood)
+        pigment =
+          (fiber * 0.61 +
             ring * 0.18 +
             Math.sin(u * 0.067) * 0.12 +
             fleck * 0.55) *
-          (kaya ? 1 : 0.72)
-        : fleck;
+          depth;
+      if (kind === "strips") {
+        // Glued seams every 128px, and a node across each strip at its own height.
+        const strip = Math.floor(x / 128);
+        const node = (strip * 389 + 211) % n;
+        if (x % 128 < 2) pigment = -1.1;
+        else if (Math.abs(((y - node + n) % n) - 3) < 3) pigment -= 0.55;
+      } else if (kind === "weave")
+        pigment =
+          Math.sin((x * Math.PI) / 3) * Math.sin((y * Math.PI) / 3) * 0.75 +
+          fleck * 0.5;
+      else if (kind === "glaze")
+        pigment =
+          fleck * 0.35 +
+          0.5 *
+            Math.sin(x * 0.011 + 3 * Math.sin(y * 0.004)) *
+            Math.sin(y * 0.013 + 2 * Math.sin(x * 0.005));
       const k = (y * n + x) * 4;
       bitmap.data[k] = pigment > 0 ? 255 : 51;
       bitmap.data[k + 1] = pigment > 0 ? 246 : 30;
       bitmap.data[k + 2] = pigment > 0 ? 206 : 13;
-      bitmap.data[k + 3] = Math.abs(pigment) * (wood ? 52 : 32);
+      bitmap.data[k + 3] = Math.abs(pigment) * (wood ? 52 : 34);
     }
   }
   ctx.putImageData(bitmap, 0, 0);
@@ -71,6 +110,9 @@ export function Board({
   locked,
   territory,
   hint,
+  marks,
+  line,
+  owner,
 }: {
   p: Position;
   finish: Finish;
@@ -78,6 +120,9 @@ export function Board({
   locked: boolean;
   territory?: Cell[];
   hint?: number;
+  marks?: Map<number, string>; // engine candidates, lettered
+  line?: Map<number, [number, Cell]>; // the selected line: order and colour
+  owner?: number[]; // engine territory estimate, -9..9, positive Black
 }) {
   const [focus, setFocus] = useState(40);
   const n = p.size;
@@ -89,7 +134,9 @@ export function Board({
     <div
       className="board"
       data-finish={finish}
-      style={{ "--gap": gap + "%", "--step": d + "%" } as CSSProperties}
+      style={
+        { "--gap": gap + "%", "--step": d + "%", "--n": n } as CSSProperties
+      }
     >
       <Surface finish={finish} />
       <div
@@ -132,7 +179,8 @@ export function Board({
               tabIndex={Math.min(focus, n * n - 1) === i ? 0 : -1}
               aria-label={
                 point(i, n) +
-                (cell === 1 ? ", Black" : cell === 2 ? ", White" : "")
+                (cell === 1 ? ", Black" : cell === 2 ? ", White" : "") +
+                (marks?.has(i) ? ", Moku’s choice " + marks.get(i) : "")
               }
               aria-disabled={!!cell || locked}
               onClick={() => {
@@ -164,8 +212,25 @@ export function Board({
                 />
               ) : territory?.[i] ? (
                 <span className={"land c" + territory[i]} />
+              ) : line?.has(i) ? (
+                <span className={"stone read c" + line.get(i)![1]}>
+                  {line.get(i)![0]}
+                </span>
               ) : (
-                !locked && <span className={"stone ghost c" + p.turn} />
+                !locked &&
+                !marks?.has(i) && <span className={"stone ghost c" + p.turn} />
+              )}
+              {owner &&
+                !territory &&
+                Math.abs(owner[i]) > 2 &&
+                (!cell || (cell === 1) !== owner[i] > 0) && (
+                  <span
+                    className={"land est c" + (owner[i] > 0 ? 1 : 2)}
+                    style={{ opacity: Math.abs(owner[i]) / 9 }}
+                  />
+                )}
+              {marks?.has(i) && !cell && (
+                <span className="mark-point">{marks.get(i)}</span>
               )}
               {hint === i && <span className="hint" />}
             </button>

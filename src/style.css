@@ -7,6 +7,7 @@
 }
 :root {
   --bg: var(--mb-surface);
+  --room: none;
   --ink: var(--mb-ink);
   --muted: var(--mb-muted);
   --line: var(--mb-line);
@@ -23,7 +24,8 @@
   font: 16px/1.4 var(--mb-sans);
   letter-spacing: -0.02em;
   color-scheme: light;
-  background: var(--bg);
+  background: var(--room), var(--bg);
+  background-attachment: fixed;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -35,13 +37,78 @@
     color-scheme: dark;
   }
 }
+/* Rooms: the surface the board rests on. Each is a quiet material, never a
+   picture, and each has a light and a dark state. */
+[data-room="paper"] {
+  --bg: var(--mb-surface);
+}
+[data-room="tatami"] {
+  --bg: light-dark(#e8e1c4, #23261c);
+  --room:
+    repeating-linear-gradient(
+      90deg,
+      light-dark(#6f6c2c1a, #e6e3a60f) 0 1px,
+      #0000 1px 3px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      #0000 0 27px,
+      light-dark(#5c5a2a12, #00000038) 27px 28px
+    );
+}
+[data-room="clay"] {
+  --bg: light-dark(#e9d8c3, #2b231f);
+  --room: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .27 0 0 0 .62 -.2'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-room="aizome"] {
+  --bg: light-dark(#dde5f1, #141f36);
+  --room:
+    repeating-linear-gradient(
+      0deg,
+      light-dark(#2a428017, #a9bdff12) 0 1px,
+      #0000 1px 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      light-dark(#2a428010, #a9bdff0c) 0 1px,
+      #0000 1px 3px
+    ),
+    radial-gradient(
+      120% 90% at 50% 0%,
+      #0000 55%,
+      light-dark(#2a42801c, #00000066)
+    );
+}
+[data-room="sumi"] {
+  --bg: light-dark(#efeee8, #1a1b1c);
+  --room:
+    radial-gradient(
+      60% 50% at 10% 6%,
+      light-dark(#2a2a2a24, #ffffff14),
+      #0000 70%
+    ),
+    radial-gradient(
+      52% 46% at 94% 90%,
+      light-dark(#2a2a2a2b, #ffffff10),
+      #0000 72%
+    ),
+    radial-gradient(
+      40% 30% at 80% 16%,
+      light-dark(#2a2a2a12, #ffffff09),
+      #0000 70%
+    );
+}
 * {
   box-sizing: border-box;
 }
 body,
 h2,
 h3,
+h4,
 p,
+ol,
+dl,
+dd,
 fieldset {
   margin: 0;
 }
@@ -100,7 +167,10 @@ nav,
 .scrubber,
 article header,
 .choices,
-.actions {
+.actions,
+.portrait,
+.insight header,
+.insight footer {
   display: flex;
   align-items: center;
 }
@@ -112,12 +182,13 @@ article header,
 .brand {
   font-family: "Inter Variable", Arial, sans-serif;
   font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.063em;
-  gap: 11px;
+  font-weight: 620;
+  letter-spacing: -0.05em;
+  gap: 12px;
 }
-.brand svg {
-  width: 46px;
+.mark {
+  width: 47px;
+  flex: none;
 }
 nav {
   gap: 6px;
@@ -145,6 +216,16 @@ nav .lucide {
   right: 2px;
   font-size: 11px;
 }
+/* Who you are to Moku, in words, where the eye already looks for it. */
+.account {
+  gap: 7px;
+  padding: 0 14px 0 11px;
+  margin: 0 4px;
+  border-radius: 22px;
+  font-size: 14px;
+  min-height: 38px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
 main {
   min-height: calc(100dvh - var(--top));
   display: grid;
@@ -152,6 +233,7 @@ main {
   padding-bottom: 36px;
 }
 .table {
+  position: relative;
   width: var(--goban);
   font-variant-numeric: tabular-nums;
 }
@@ -160,21 +242,75 @@ main {
   gap: 12px;
   padding: 8px 0 16px;
 }
-.face {
-  width: 46px;
+.across > .lucide {
+  width: 28px;
+  height: 28px;
+  margin: 0 9px;
+}
+.companion {
+  flex: none;
+  min-height: 0;
+  padding: 2px 0;
+  margin-left: -4px;
+  border-radius: 26px;
+}
+.moku {
+  width: 58px;
   height: auto;
   flex: none;
-  margin-left: -2px;
-  filter: drop-shadow(0 0 0.85px #fff9);
+  overflow: visible;
+  color: var(--ink);
 }
-.face.thinking g {
-  transform: scaleY(0.21);
-  transform-origin: 50% 54%;
+.moku .ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  transform-origin: 26px 29px;
+}
+.moku .body {
+  stroke: light-dark(#0000, #f9f6e5cc);
+  stroke-width: 1.3;
+}
+.moku .eyes {
+  transform-origin: 26px 30px;
+  transition: transform 0.28s var(--mb-ease-out);
+  animation: blink 5.6s infinite;
+}
+.moku .smile,
+.moku .shut {
+  display: none;
+  fill: none;
+  stroke: #fffdf3;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.moku.thinking .eyes {
+  animation: none;
+  transform: translateY(3.4px);
+}
+.moku.thinking .ring {
+  animation: orbit 2.6s linear infinite;
+}
+.moku.rueful .eyes {
+  animation: none;
+  transform: translateY(2px) scaleY(0.62);
+}
+.moku.pleased .eyes,
+.moku.asleep .eyes {
+  display: none;
+}
+.moku.pleased .smile,
+.moku.asleep .shut {
+  display: inline;
+}
+.moku.asleep .ring {
+  animation: doze 2.8s ease-in-out infinite;
 }
 .speech {
   flex: 1;
   display: grid;
   gap: 1px;
+  min-width: 0;
 }
 strong,
 h3 {
@@ -192,6 +328,10 @@ p,
   font-size: 15px;
   letter-spacing: 0;
 }
+.speech .says {
+  color: var(--ink);
+  animation: say 0.32s var(--mb-ease-out);
+}
 .quiet {
   color: var(--muted);
   font-size: 14px;
@@ -199,6 +339,7 @@ p,
   padding: 0 10px;
   margin-right: -8px;
   gap: 5px;
+  white-space: nowrap;
 }
 .quiet.copy {
   font-family: var(--mb-mono);
@@ -220,24 +361,45 @@ p,
   --wood: #b18e5f;
   --grid: #54422c;
 }
+[data-finish="Bamboo"] {
+  --surface: linear-gradient(100deg, #ead58f, #dcc274 55%, #e3cb80);
+  --wood: #9c8440;
+  --grid: #4b3e16;
+}
+[data-finish="Walnut"] {
+  --surface: linear-gradient(112deg, #8c6444, #6e4b32 60%, #7b573b);
+  --wood: #3d281a;
+  --grid: #f3e2c6;
+}
+[data-finish="Archival Paper"] {
+  --surface: linear-gradient(115deg, #f9f5e9, #eae5d8);
+  --wood: #bab3a3;
+  --grid: #655f55;
+}
+[data-finish="Celadon"] {
+  --surface: linear-gradient(120deg, #d3dfcf, #b6cab7 60%, #c5d5c2);
+  --wood: #7d9482;
+  --grid: #2e4537;
+}
 [data-finish="Basalt"] {
   --surface: linear-gradient(110deg, #747877, #585c5e);
   --wood: #333536;
   --grid: #dddbd0;
 }
-/* Dark stone on dark stone needs an edge to read. */
-[data-finish="Basalt"] .stone.c1 {
+[data-finish="Indigo"] {
+  --surface: linear-gradient(115deg, #314672, #24355c);
+  --wood: #16213b;
+  --grid: #e4e8f3;
+}
+/* Dark stone on a dark board needs an edge to read. */
+:is([data-finish="Basalt"], [data-finish="Walnut"], [data-finish="Indigo"])
+  .stone.c1 {
   box-shadow:
     inset 0 -1px 2px #000b,
     inset 0 1px 2px #fff5,
     0 0 0 1px #e9e6d840,
     1px 2px 4px #0009,
     2px 5px 8px #0005;
-}
-[data-finish="Archival Paper"] {
-  --surface: linear-gradient(115deg, #f9f5e9, #eae5d8);
-  --wood: #bab3a3;
-  --grid: #655f55;
 }
 canvas {
   background: var(--surface);
@@ -246,6 +408,7 @@ canvas {
 .board {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   width: 100%;
   aspect-ratio: 1;
   border-radius: 9px;
@@ -361,6 +524,43 @@ canvas {
   border-radius: 15%;
   animation: land 0.6s var(--mb-ease-out);
 }
+/* The engine's reading, drawn on the board: lettered candidates, the chosen
+   line as numbered stones, and its estimate of who holds each point. */
+.stone.read,
+.mark-point {
+  display: grid;
+  place-items: center;
+  font-weight: 650;
+  font-size: calc(100cqw / var(--n) * 0.36);
+  line-height: 1;
+  letter-spacing: 0;
+}
+.stone.read {
+  opacity: 0.86;
+  color: #fff;
+}
+.stone.read.c2 {
+  color: #24241f;
+}
+.mark-point {
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  background: #fffdf5;
+  color: #23231f;
+  box-shadow:
+    0 0 0 2px #ae3923,
+    0 2px 4px #0005;
+  pointer-events: none;
+  animation: land 0.2s var(--mb-ease-out);
+}
+.land.est {
+  position: absolute;
+  inset: 36%;
+  width: auto;
+  box-shadow: 0 0 0 1px #8887;
+  pointer-events: none;
+}
 .hint {
   position: absolute;
   inset: 20%;
@@ -369,6 +569,7 @@ canvas {
   background: #fff4;
 }
 .dock {
+  position: relative;
   min-height: var(--dock);
   gap: 10px;
   padding-top: 10px;
@@ -383,10 +584,13 @@ canvas {
   width: 21px;
   flex: none;
 }
+.state .stone.c1 {
+  outline: 1px solid light-dark(#0000, #eee8);
+}
 .move {
   margin-left: 3px;
 }
-.dock i {
+.dock > i {
   height: 20px;
   width: 1px;
   background: var(--line);
@@ -394,8 +598,13 @@ canvas {
 }
 .plain,
 .actions button,
-.primary {
+.primary,
+.tinted {
   padding: 0 13px;
+}
+.tinted,
+.plain[aria-pressed="true"] {
+  background: var(--tint);
 }
 .pass {
   border: 1px solid var(--line);
@@ -410,8 +619,7 @@ canvas {
   padding: 0 8px;
   gap: 6px;
 }
-.material canvas,
-.swatches canvas {
+.material canvas {
   border-radius: 6px;
   width: 26px;
   height: 26px;
@@ -428,13 +636,37 @@ canvas {
 .scrubber + .dock {
   min-height: 60px;
 }
-.scrubber input {
+.track {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+.track input {
   accent-color: var(--ink);
   flex: 1;
   height: 30px;
+  margin: 0;
+}
+/* Turning points the engine found, marked along the game. */
+.track i {
+  position: absolute;
+  bottom: -1px;
+  width: 3px;
+  height: 5px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--muted);
+  pointer-events: none;
+}
+.track i.big {
+  height: 8px;
+  background: var(--accent);
 }
 .popup-wrap {
   position: relative;
+}
+.popup-wrap.anchor-dock {
+  position: static;
 }
 .popup {
   position: absolute;
@@ -457,7 +689,7 @@ canvas {
   z-index: 10;
   right: -12px;
 }
-.popup button {
+.popup:not(.look) button {
   display: flex;
   width: 100%;
   gap: 12px;
@@ -476,23 +708,197 @@ canvas {
   margin-bottom: 4px;
   font-size: 13px;
 }
-.swatches,
 .more {
   width: 232px;
 }
+/* Board and room, chosen by sight. */
+.look {
+  left: 50%;
+  right: auto;
+  bottom: calc(100% - 4px);
+  transform: translateX(-50%);
+  width: min(324px, calc(100vw - 24px));
+  padding: 14px 12px 10px;
+}
+.look h4 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0;
+  margin: 0 4px 6px;
+}
 .swatches {
-  right: 50%;
-  transform: translateX(50%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.swatches:has(.room-chip) {
+  grid-template-columns: repeat(5, 1fr);
+  margin-bottom: 0;
 }
 .swatches button {
-  min-height: 50px;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 2px 6px;
+  font-size: 11.5px;
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: 0;
+  justify-content: flex-start;
+  color: var(--muted);
 }
-.swatches canvas {
-  width: 34px;
-  height: 34px;
+.swatches canvas,
+.room-chip {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 1px #1112,
+    0 1px 2px #22160020;
+}
+.room-chip {
+  display: block;
+  border-radius: 50%;
+  background: var(--room), var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.swatches [aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.swatches [aria-pressed="true"] :is(canvas, .room-chip) {
+  box-shadow:
+    0 0 0 2px var(--layer),
+    0 0 0 4px var(--ink);
+}
+/* Moku's read sits beside the board on a wide screen and under it otherwise. */
+.insight {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px 12px;
+  border-radius: 16px;
+  background: var(--layer);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.insight header {
+  justify-content: space-between;
+  margin: -6px -10px -8px 0;
+}
+.insight h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.insight p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.insight b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.insight .reading {
+  min-height: 150px;
+  animation: pulse 1.4s ease-in-out infinite alternate;
+}
+/* Who is ahead: a slim two-tone bar with the numbers set beneath it, so the
+   labels stay legible wherever the boundary falls and in either theme. */
+.odds {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 16px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.odds::before,
+.odds i {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 8px;
+  border-radius: 4px;
+}
+.odds::before {
+  width: 100%;
+  background: #f6f4ee;
+  box-shadow: inset 0 0 0 1px #0004;
+}
+.odds i {
+  min-width: 4px;
+  max-width: calc(100% - 4px);
+  background: #1f1f1c;
+  box-shadow: inset 0 0 0 1px #fff3;
+  border-radius: 4px 0 0 4px;
+  transition: width 0.4s var(--mb-ease-out);
+}
+.reads {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.reads button {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  gap: 10px;
+  justify-content: flex-start;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 14px;
+}
+.reads button b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  background: #fffdf5;
+  color: #23231f;
+  box-shadow: 0 0 0 1.5px #ae3923;
+}
+.reads button strong {
+  color: var(--ink);
+  min-width: 34px;
+  text-align: left;
+}
+.reads button span:last-child {
+  margin-left: auto;
+}
+.reads button[aria-pressed="true"] {
+  background: var(--tint);
+}
+.insight footer {
+  justify-content: space-between;
+  gap: 8px;
+}
+.insight footer button {
+  min-height: 36px;
+  font-size: 13px;
+}
+.insight small {
+  font-size: 12px;
+}
+@media (min-width: 1180px) {
+  .insight {
+    position: absolute;
+    top: var(--across);
+    left: calc(100% + 32px);
+    width: min(320px, calc((100vw - 100%) / 2 - 56px));
+    margin: 0;
+    padding: 14px 16px;
+  }
 }
 dialog {
-  width: min(410px, 100%);
+  width: min(420px, 100%);
   height: 100dvh;
   max-height: 100dvh;
   max-width: 100%;
@@ -514,7 +920,7 @@ article {
   padding: 20px 28px 40px;
 }
 article header {
-  margin: 0 -10px 26px 0;
+  margin: 0 -10px 22px 0;
   gap: 8px;
 }
 article header .icon:first-child {
@@ -531,27 +937,89 @@ h3 {
   margin: 28px 0 8px;
   font-size: 17px;
 }
-.row {
-  width: 100%;
-  text-align: left;
+/* A heading over a list names the group; the rows carry the weight. */
+article h3:has(+ .row) {
+  margin: 26px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+/* Rows bleed 12px past the text column so their hover and current fills
+   have room on both sides. */
+.row,
+.status {
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: 9px 12px;
   gap: 14px;
-  padding: 15px 0;
-  min-height: 60px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
+  min-height: 62px;
+  border-radius: 14px;
+  text-align: left;
+  justify-content: flex-start;
 }
-.row span {
+.row + .row {
+  margin-top: 2px;
+}
+.row[aria-current] {
+  background: var(--tint);
+}
+.row > span,
+.status > span {
   flex: 1;
+  min-width: 0;
 }
-.row svg:last-child {
+.row > svg.lucide:last-child,
+.status > svg.lucide:last-child {
   width: 17px;
   color: var(--muted);
 }
-.row small {
+.row small,
+.status small,
+.option small {
   display: block;
   font-weight: 400;
-  margin-top: 4px;
+  margin-top: 3px;
   font-size: 14px;
+  line-height: 1.35;
+}
+.row em {
+  flex: none;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--reverse);
+}
+.row .moku {
+  width: 44px;
+  margin: 0 0 0 -2px;
+}
+.mini {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  box-shadow:
+    0 1px 2px #35180030,
+    0 2px 0 #a5713b;
+}
+.mini rect {
+  fill: #ebc283;
+}
+.mini .m1 {
+  fill: #1d1d1a;
+}
+.mini .m2 {
+  fill: #fbfaf4;
+  stroke: #5a4a3455;
+  stroke-width: 0.8;
+}
+.status {
+  margin-top: 28px;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 article p {
   margin: 12px 0 22px;
@@ -574,8 +1042,12 @@ button.primary {
   color: var(--reverse);
 }
 article > button.primary,
+article fieldset > button,
 form button {
   width: 100%;
+}
+article fieldset > button {
+  margin-bottom: 10px;
 }
 button.primary:hover {
   opacity: 0.9;
@@ -591,6 +1063,136 @@ label input {
 }
 [role="alert"] {
   color: var(--accent);
+}
+.portrait {
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.portrait .moku {
+  width: 68px;
+}
+.portrait > svg.lucide {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.2;
+}
+.portrait h3,
+.portrait p {
+  margin: 0;
+}
+.portrait h3 + p {
+  margin-top: 4px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.facts div {
+  padding: 11px 14px 12px;
+  border-radius: 14px;
+  background: var(--tint);
+}
+.facts dt {
+  font-size: 13px;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.facts dd {
+  font-size: 17px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.option {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 13px 16px;
+  margin-bottom: 8px;
+  min-height: 70px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.option[aria-checked="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.code {
+  padding: 16px 16px 4px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--tint);
+}
+.code strong {
+  display: block;
+  font: 600 28px var(--mb-mono);
+  letter-spacing: 0.12em;
+  user-select: all;
+}
+.code p {
+  margin: 8px 0 12px;
+}
+/* The final score: who won, the balance of the board, then how it adds up. */
+h3.verdict {
+  margin: 0 0 16px;
+  font: 400 30px/1.15 var(--mb-display);
+  letter-spacing: -0.02em;
+}
+.balance {
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f4f2ea;
+  box-shadow: inset 0 0 0 1px #0003;
+}
+.balance i {
+  display: block;
+  height: 100%;
+  background: #1f1f1c;
+}
+.tally {
+  width: 100%;
+  margin: 18px 0 4px;
+  border-collapse: collapse;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.tally th,
+.tally td {
+  padding: 9px 0;
+  text-align: right;
+  font-weight: 400;
+  width: 24%;
+}
+.tally th[scope="row"] {
+  text-align: left;
+  width: auto;
+  color: var(--muted);
+}
+.tally thead th {
+  font-weight: 600;
+}
+.tally thead .stone {
+  display: inline-block;
+  width: 14px;
+  margin-right: 7px;
+  vertical-align: -2px;
+  outline: 1px solid light-dark(#0000, #eee8);
+}
+.tally tbody tr {
+  border-top: 1px solid var(--line);
+}
+.tally tfoot tr {
+  border-top: 2px solid var(--ink);
+}
+.tally tfoot :is(th, td) {
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--ink);
+}
+.rank-line b {
+  color: var(--ink);
+  font-weight: 600;
 }
 @keyframes land {
   from {
@@ -609,6 +1211,39 @@ label input {
     translate: 0 5px;
   }
 }
+@keyframes say {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+}
+@keyframes blink {
+  0%,
+  46%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes doze {
+  50% {
+    transform: translateY(2.5px);
+    opacity: 0.45;
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
 @media (max-height: 790px) {
   :root {
     --top: 64px;
@@ -625,6 +1260,9 @@ label input {
   .scrubber {
     margin-top: 5px;
   }
+  .moku {
+    width: 46px;
+  }
 }
 @media (max-width: 680px), (max-height: 730px) {
   :root {
@@ -634,11 +1272,11 @@ label input {
     --dock: 70px;
   }
   .brand {
-    gap: 7px;
+    gap: 8px;
     font-size: 22px;
   }
-  .brand svg {
-    width: 36px;
+  .mark {
+    width: 38px;
   }
   nav {
     gap: 0;
@@ -691,8 +1329,8 @@ label input {
   .speech strong {
     font-size: 15px;
   }
-  .face {
-    width: 38px;
+  .moku {
+    width: 42px;
   }
   .quiet {
     font-size: 13px;
@@ -701,18 +1339,11 @@ label input {
   .board {
     border-radius: 6px;
   }
-  .dock i {
+  .dock > i {
     display: none;
   }
-  .swatches {
-    right: -85px;
-    transform: none;
-  }
-  .state + .popup-wrap:has(+ i + button + .popup-wrap) .swatches {
-    right: -55px;
-  }
   article {
-    padding: 16px 20px;
+    padding: 16px 20px 32px;
   }
 }
 @media (max-width: 355px) {
@@ -749,38 +1380,17 @@ label input {
     width: max(320px, calc(100dvh - 248px));
   }
 }
+/* Below the wide layout the read takes room under the board, so the board
+   gives a little back before the page has to scroll. */
+@media (min-width: 681px) and (max-width: 1179px) {
+  .table:has(.insight) {
+    width: max(300px, min(var(--goban), calc(100dvh - 560px)));
+  }
+}
 @media (max-width: 680px) {
   main {
     padding-bottom: var(--top);
   }
-  .speech {
-    min-height: 62px;
-    align-content: center;
-  }
-  .dock:has(.pass:not(:disabled)) .swatches {
-    right: -100px;
-  }
-}
-@media (max-width: 380px) {
-  .popup.swatches {
-    width: 205px;
-  }
-}
-.face path:first-child {
-  stroke: light-dark(transparent, #f9f6e5);
-  stroke-width: 1.75;
-}
-.state .stone.c1 {
-  outline: 1px solid light-dark(transparent, #eee8);
-}
-
-.across .quiet {
-  white-space: nowrap;
-}
-.dialog-code {
-  font-family: var(--mb-mono);
-}
-@media (max-width: 680px) {
   .across {
     padding: 4px 0 12px;
   }
@@ -789,5 +1399,66 @@ label input {
   }
   .speech {
     min-height: 62px;
+    align-content: center;
+  }
+  /* A phone has room for three lines; when Moku speaks they go to its words. */
+  .speech:has(.says) strong {
+    display: none;
+  }
+  .wide-only,
+  .account span {
+    display: none;
+  }
+  .account {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    box-shadow: none;
+  }
+  main:has(.insight) {
+    padding-bottom: 12px;
+    place-items: start center;
+  }
+  .table:has(.insight) {
+    width: max(280px, min(var(--goban), calc(100dvh - 500px)));
+  }
+  .insight {
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .insight .lead {
+    display: none;
+  }
+  .reads {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .reads button {
+    flex-wrap: wrap;
+    gap: 2px 7px;
+    padding: 6px 8px;
+    min-height: 44px;
+    font-size: 12.5px;
+    background: var(--tint);
+  }
+  .reads button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .reads button span:last-child {
+    display: none;
+  }
+  .reads button span {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .insight .reading {
+    min-height: 96px;
+  }
+  .insight .pv {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

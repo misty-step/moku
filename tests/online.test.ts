@@ -4,12 +4,23 @@ import { test } from "node:test";
 import { checkProperty, gen } from "@anomaly/tear/pbt";
 import worker, { Match } from "../src/worker";
 import type { Game } from "../src/types";
+import { d1 } from "./d1";
 
 // Route the real Worker and re-open the object against SQLite for each request,
 // including overlapping requests. No match or authority state lives in this shim.
 function lobby() {
   const rooms = new Map<string, DatabaseSync>();
+  const tries: Record<string, number> = {};
   const env = {
+    DB: d1(),
+    LIMIT: {
+      // Three wrong codes a minute from one address, for the test below.
+      limit: async ({ key }: { key: string }) => ({
+        success:
+          !key.startsWith("join:9.9.9.9") ||
+          (tries[key] = (tries[key] ?? 0) + 1) <= 3,
+      }),
+    },
     MATCHES: {
       getByName(id: string) {
         const db = rooms.get(id) ?? new DatabaseSync(":memory:");
@@ -40,10 +51,35 @@ function lobby() {
       headers,
       body,
     });
-    return worker.fetch(req, env);
+    return worker.fetch(req, env, {
+      waitUntil() {},
+    } as unknown as ExecutionContext);
+  }
+  /** Any API call as one of the test browsers. */
+  function call(
+    who: number,
+    method: string,
+    path: string,
+    payload?: object,
+    address?: string,
+  ) {
+    return worker.fetch(
+      new Request("https://example.test/api" + path, {
+        method,
+        headers: {
+          Authorization: "Bearer " + String(who).repeat(64),
+          ...(address && { "cf-connecting-ip": address }),
+        },
+        // A browser sends an empty body, not a missing one, with a bare POST.
+        body: payload ? JSON.stringify(payload) : "",
+      }),
+      env,
+      { waitUntil() {} } as unknown as ExecutionContext,
+    );
   }
   return {
     request,
+    call,
     close() {
       rooms.forEach((db) => db.close());
     },
@@ -215,5 +251,69 @@ test("Tear: online seat ownership, move ordering, terminal games and SQLite reco
       report.runs +
       " random histories; seed " +
       report.seed,
+  );
+});
+
+test("a linked device keeps the same seats in friend games, and loses them when it leaves", async (t) => {
+  const { request, call, close } = lobby();
+  t.after(close);
+  // Browser 1 starts a game before it has any account.
+  const first = await game(
+    await request(1, "", { mode: "correspondence", size: 9 }),
+  );
+  const path = "/" + first.id;
+  assert.equal((await request(2, path + "/join", {})).status, 200);
+  assert.equal((await request(3, path)).status, 403);
+  // Browser 1 turns on sync and hands a one-time code to browser 3.
+  assert.equal((await call(1, "POST", "/me", { games: [] })).status, 200);
+  const link = (await (await call(1, "POST", "/me/code")).json()) as {
+    code: string;
+  };
+  assert.match(link.code, /^[A-HJ-NP-Z2-9]{8}$/);
+  assert.equal(
+    (await call(3, "POST", "/me/join", { code: link.code })).status,
+    200,
+  );
+  // The code works once.
+  assert.equal(
+    (await call(4, "POST", "/me/join", { code: link.code })).status,
+    404,
+  );
+  // Browser 3 now sits in Black's seat: it can read and move, as Black only.
+  assert.equal((await game(await request(3, path))).online?.me, 1);
+  const moved = await game(
+    await request(3, path + "/move", { move: 40, ply: 0 }),
+  );
+  assert.deepEqual(moved.pos.moves, [40]);
+  assert.equal(
+    (await request(3, path + "/move", { move: 41, ply: 1 })).status,
+    409,
+  );
+  // It cannot also take White in a game its own account started.
+  const second = await game(
+    await request(3, "", { mode: "correspondence", size: 9 }),
+  );
+  assert.equal(
+    (await game(await request(1, "/" + second.id + "/join", {}))).online
+      ?.joined,
+    false,
+  );
+  // Leaving the account gives the seat back.
+  assert.equal((await call(3, "POST", "/me/leave")).status, 200);
+  assert.equal((await request(3, path)).status, 403);
+  assert.equal((await game(await request(1, path))).online?.me, 1);
+});
+
+test("guessing a device code is slowed by network address, whatever browser key is used", async (t) => {
+  const { call, close } = lobby();
+  t.after(close);
+  const guess = (who: number) =>
+    call(who, "POST", "/me/join", { code: "ABCDEFGH" }, "9.9.9.9");
+  for (const who of [1, 2, 3]) assert.equal((await guess(who)).status, 404);
+  assert.equal((await guess(4)).status, 429);
+  // Someone elsewhere is unaffected.
+  assert.equal(
+    (await call(5, "POST", "/me/join", { code: "ABCDEFGH" }, "8.8.8.8")).status,
+    404,
   );
 });

@@ -9,8 +9,9 @@
     <meta name="theme-color" content="#f3efe5" />
     <meta
       name="description"
-      content="Sit down to a game of Go with Moku. Play a friend, review a position or solve a puzzle."
+      content="Sit down to a game of Go with Moku, a teacher powered by a real neural Go engine and matched to your level. Play a friend, review a position or solve a puzzle."
     />
+    <link rel="icon" type="image/svg+xml" href="/interval.svg" />
     <link rel="icon" sizes="16x16" href="/interval-16.png" />
     <link rel="icon" sizes="48x48" href="/interval-48.png" />
     <link rel="apple-touch-icon" href="/interval-192.png" />
@@ -19,6 +20,7 @@
     <script>
       try {
         document.documentElement.dataset.theme = localStorage.theme || "auto";
+        document.documentElement.dataset.room = localStorage.room || "paper";
       } catch {}
     </script>
   </head>

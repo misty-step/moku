@@ -1,16 +1,22 @@
 import type { Cell, Game, Position, Size } from "./types";
-import { initial, play, group, neighbors, score } from "./go";
+import { initial, play, group, score } from "./go";
+import { standing } from "./rank";
 
 export const color = (c: number) => (c === 1 ? "Black" : "White");
 export const finished = (g: Game) =>
   Boolean(g.resigned || g.online?.timeout || g.pos.passes === 2);
+/** A score as a player reads it: 9½, not 9.5. */
+export const points = (n: number) =>
+  n % 1 ? (Math.floor(n) || "") + "½" : String(n);
 export function result(g: Game) {
   const loss = g.resigned || g.online?.timeout;
   if (loss)
     return color(3 - loss) + " wins · " + (g.resigned ? "resignation" : "time");
   const s = score(g.pos);
   return (
-    color(s.black > s.white ? 1 : 2) + " wins by " + Math.abs(s.black - s.white)
+    color(s.black > s.white ? 1 : 2) +
+    " wins by " +
+    points(Math.abs(s.black - s.white))
   );
 }
 export function fresh(mode: "local" | "solo", size: Size): Game {
@@ -28,29 +34,24 @@ export const gameName = (g: Game) =>
     live: "Live",
     correspondence: "Correspondence",
   })[g.mode];
-export function strength(games: Game[]) {
-  // A local practice rank; short games and concessions without play aren't evidence.
-  const counted = games
-    .filter(
-      (g) =>
-        g.mode === "solo" &&
-        finished(g) &&
-        g.pos.moves.length >= g.pos.size * 2,
-    )
-    .sort((a, b) => a.updated - b.updated);
-  let grade = 25;
-  for (const g of counted) {
-    const s = score(g.pos);
-    grade = Math.min(
-      30,
-      Math.max(1, grade + (g.resigned || s.black < s.white ? 1 : -2)),
-    );
-  }
-  return {
-    rank: counted.length ? grade + " kyu" : "Unranked",
-    count: counted.length,
-    level: Math.max(0.15, Math.min(0.99, 0.52 + (25 - grade) * 0.065)),
-  };
+/** Only real games with Moku count toward rank: finished, and long enough to
+ * mean something (two board widths of moves). */
+export const counted = (g: Game) =>
+  g.mode === "solo" && finished(g) && g.pos.moves.length >= g.pos.size * 2;
+/** You play Black against Moku. */
+export function won(g: Game) {
+  if (g.resigned) return g.resigned === 2;
+  const s = score(g.pos);
+  return s.black > s.white;
+}
+/** Your standing, folded from your finished games, oldest first. */
+export function progress(games: Game[]) {
+  return standing(
+    games
+      .filter(counted)
+      .sort((a, b) => a.updated - b.updated)
+      .map(won),
+  );
 }
 
 export type Puzzle = {
@@ -151,26 +152,4 @@ export function fromGame(g: Game): Puzzle | null {
     start = play(start, move)!;
   }
   return exercise;
-}
-
-export function teaching(p: Position) {
-  const i = p.moves.at(-1);
-  if (i === undefined) return "You’re Black. Play anywhere to begin.";
-  if (i === -1) return "I pass. Pass to count the board.";
-  const before = p.hashes.at(-2);
-  if (before && p.board.some((c, j) => !c && before[j] === "1"))
-    return "I took your last liberty and captured your stones.";
-  if (
-    neighbors(p.size, i).some(
-      (n) => p.board[n] === 1 && group(p, n).liberties.length === 1,
-    )
-  )
-    return "One liberty left. Can you save your stones?";
-  if (p.moves.length === 2)
-    return "I took a corner. The edges help surround space.";
-  if (p.moves.length === 4)
-    return "Try connecting your stones to share liberties.";
-  if (group(p, i).liberties.length === 1)
-    return "Can you see where to capture my stones?";
-  return "Your move. The ring marks my last stone.";
 }

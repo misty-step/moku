@@ -6,9 +6,39 @@
   "preview_urls": false,
   "routes": [{ "pattern": "moku.mistystep.io", "custom_domain": true }],
   "assets": { "directory": "dist", "binding": "ASSETS" },
-  "vars": { "REVISION": "preview" },
-  "durable_objects": {
-    "bindings": [{ "name": "MATCHES", "class_name": "Match" }],
+  "vars": {
+    "REVISION": "preview",
+    "ENVIRONMENT": "production",
+    // Misty Step's shared PostHog project token (public). Events carry project=moku.
+    "POSTHOG_KEY": "phc_T4uZxvPkGIYwKTvAtxbQwDvuKZ734dIgM6yZQwb1SK2",
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Match"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "moku",
+      "database_id": "4842e21d-8841-4a8f-854a-dce10ef80440",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Engine calls per browser per minute.
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 90, "period": 60 } },
+  ],
+  "containers": [
+    {
+      "class_name": "Engine",
+      "scheduling_policy": "durable_object",
+      "images": { "katago": { "dockerfile": "./container/Dockerfile" } },
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "MATCHES", "class_name": "Match" },
+      { "name": "ENGINE", "class_name": "Engine" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Match"] },
+    { "tag": "v2", "new_sqlite_classes": ["Engine"] },
+  ],
 }

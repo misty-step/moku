@@ -1,18 +1,19 @@
-import { initial, play } from "./go";
-import type { Color, Game, Size } from "./types";
+import { initial, play, replay } from "./go";
+import * as accounts from "./accounts";
+import { choose, point, query, reading, verdict, type KataTurn } from "./kata";
+import { opponent } from "./rank";
+import { explain, type Coach } from "./coach";
+import { browserEvent, capture, failure, type Signals } from "./telemetry";
+import type { Color, Game, Position, Size } from "./types";
+export { Engine } from "./engine";
 
-interface Env {
+interface Env extends Signals, Coach {
   ASSETS: Fetcher;
   MATCHES: DurableObjectNamespace;
-  REVISION: string;
-}
-
-const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function invite() {
-  return Array.from(
-    crypto.getRandomValues(new Uint8Array(8)),
-    (n) => alphabet[n % 32],
-  ).join("");
+  ENGINE: DurableObjectNamespace;
+  DB: D1Database;
+  LIMIT: RateLimit;
+  CLERK_PUBLISHABLE_KEY?: string;
 }
 
 function json(data: unknown, status = 200) {
@@ -28,63 +29,271 @@ function error(message: string, status = 400) {
 
 // A proxy may stream a small POST without a Content-Length header. Cap the
 // bytes we actually read rather than trusting (or requiring) that header.
-async function commandBody(request: Request) {
+async function body(request: Request, cap: number) {
   const reader = request.body?.getReader();
   if (!reader) return;
-  const buffer = new Uint8Array(256);
+  const buffer = new Uint8Array(cap);
   let length = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done)
-      return JSON.parse(
-        new TextDecoder().decode(buffer.subarray(0, length)),
-      ) as unknown;
+      return length
+        ? (JSON.parse(
+            new TextDecoder().decode(buffer.subarray(0, length)),
+          ) as unknown)
+        : undefined;
     if (length + value.length > buffer.length) {
       await reader.cancel();
-      return;
+      return null;
     }
     buffer.set(value, length);
     length += value.length;
   }
 }
+// `bare` allows a request with nothing in it, such as "give me a code".
+const record = async (request: Request, cap: number, bare = false) => {
+  const data = await body(request, cap).catch(() => null);
+  if (data === undefined && bare) return {};
+  return data && typeof data === "object" && !Array.isArray(data)
+    ? (data as Record<string, unknown>)
+    : null;
+};
+
+// A browser key costs nothing to mint, so the costly and guessable routes are
+// limited by network address where Cloudflare provides one.
+async function allowed(request: Request, env: Env, what: string, seat = "") {
+  const who = request.headers.get("cf-connecting-ip") ?? seat;
+  return (await env.LIMIT.limit({ key: what + ":" + who })).success;
+}
+
+function position(data: Record<string, unknown>): Position | null {
+  const { size, moves } = data as { size: Size; moves: number[] };
+  if (
+    ![9, 13, 19].includes(size) ||
+    !Array.isArray(moves) ||
+    moves.length > 800
+  )
+    return null;
+  try {
+    return replay(size, moves);
+  } catch {
+    return null;
+  }
+}
+
+/** Moku's moves and readings. Every answer here comes from the KataGo container. */
+async function moku(
+  action: string,
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  seat: string,
+) {
+  const engine = env.ENGINE.getByName("moku");
+  if (action === "wake")
+    return engine.fetch("https://engine/wake", { method: "POST" });
+  const analyze = async (q: object) => {
+    const response = await engine.fetch("https://engine/analyze", {
+      method: "POST",
+      body: JSON.stringify(q),
+    });
+    if (!response.ok) throw new Error("Engine answered " + response.status);
+    return (await response.json()) as KataTurn[];
+  };
+  if (!["move", "ask", "explain"].includes(action))
+    return error("Not found.", 404);
+  if (!(await allowed(request, env, "moku", seat)))
+    return error("Moku needs a moment to catch up. Try again shortly.", 429);
+  const data = await record(request, 8192);
+  const pos = data && position(data);
+  if (!pos) return error("That position can’t be read.");
+  if (action === "explain")
+    return json({ text: await explain(env, pos, data) });
+  if (pos.passes >= 2) return error("This game is over.", 409);
+  const { size, moves } = pos;
+  const n = moves.length;
+  const started = Date.now();
+  try {
+    if (action === "move") {
+      const grade = opponent(Number.isFinite(data.grade) ? +data.grade! : 25);
+      const turns = await analyze(
+        query(size, moves, { turns: n ? [n - 1, n] : [0], visits: 32, grade }),
+      );
+      const now = turns[turns.length - 1];
+      let move = choose(now, size, pos.turn, grade, pos.passes);
+      if (!play(pos, move))
+        move = point(now.moveInfos[0]?.move ?? "pass", size);
+      if (!play(pos, move)) move = -1;
+      capture(env, ctx, "moku_moved", {
+        runtime: "worker",
+        size,
+        grade: Math.round(grade),
+        ms: Date.now() - started,
+      });
+      return json({
+        move,
+        you: n
+          ? verdict(turns[0], now, moves[n - 1], size, (3 - pos.turn) as Color)
+          : undefined,
+      });
+    }
+    const next =
+      Number.isInteger(data.next) && play(pos, data.next as number)
+        ? (data.next as number)
+        : undefined;
+    const turns = await analyze(
+      query(size, next === undefined ? moves : [...moves, next], {
+        turns: next === undefined ? [n] : [n, n + 1],
+        visits: 80,
+        ownership: true,
+      }),
+    );
+    capture(env, ctx, "moku_read", {
+      runtime: "worker",
+      size,
+      ms: Date.now() - started,
+    });
+    return json(
+      reading(
+        turns[0],
+        size,
+        next === undefined ? undefined : { move: next, turn: turns[1] },
+      ),
+    );
+  } catch (e) {
+    failure(env, ctx, "engine " + action, e);
+    return error("Moku can’t reach the engine right now. Try again.", 503);
+  }
+}
+
+/** Account state and cross-device sync. */
+async function me(
+  action: string,
+  request: Request,
+  env: Env,
+  seat: string,
+  account: string | null,
+) {
+  const db = env.DB;
+  const post = request.method === "POST";
+  const data = await record(request, 600_000, true);
+  if (!data) return error("Invalid request.");
+  const games = Array.isArray(data.games) ? data.games.slice(0, 400) : [];
+  const state = async (id: string | null, since = 0) =>
+    json({
+      ...(id ? await accounts.summary(db, id, since) : { account: null }),
+      coach: !!env.OPENROUTER_API_KEY,
+      clerk: env.CLERK_PUBLISHABLE_KEY ?? null,
+    });
+  if (action === "" && request.method === "GET")
+    return state(
+      account,
+      Number(new URL(request.url).searchParams.get("since")) || 0,
+    );
+  if (action === "" && post) {
+    const id = account ?? (await accounts.open(db, seat));
+    await accounts.store(db, id, games);
+    return state(id);
+  }
+  if (action === "/join" && post) {
+    if (!(await allowed(request, env, "join", seat)))
+      return error("Too many tries. Wait a minute, then try again.", 429);
+    const link = String(data.code ?? "")
+      .replace(/[\s-]/g, "")
+      .toUpperCase();
+    const id = /^[A-HJ-NP-Z2-9]{8}$/.test(link)
+      ? await accounts.join(db, seat, link)
+      : null;
+    if (!id)
+      return error("That code isn’t valid any more. Ask for a new one.", 404);
+    await accounts.store(db, id, games);
+    return state(id);
+  }
+  if (action === "/clerk" && post) {
+    const user = await accounts.clerkUser(
+      env.CLERK_PUBLISHABLE_KEY,
+      request.headers.get("x-clerk-token"),
+    );
+    if (!user) return error("Sign-in couldn’t be confirmed. Try again.", 401);
+    const id = await accounts.signIn(db, seat, user);
+    await accounts.store(db, id, games);
+    return state(id);
+  }
+  if (action === "/leave" && post) {
+    await accounts.leave(db, seat);
+    return state(null);
+  }
+  if (!account) return error("Turn on sync for this device first.", 409);
+  if (action === "/games" && request.method === "PUT") {
+    await accounts.store(db, account, games);
+    return json({ ok: true });
+  }
+  if (action === "/code" && post)
+    return json(await accounts.invite(db, account));
+  return error("Not found.", 404);
+}
+
+async function route(request: Request, env: Env, ctx: ExecutionContext) {
+  const path = new URL(request.url).pathname;
+  if (path === "/api/health") return json({ sha: env.REVISION });
+  if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
+
+  // The browser's own signals: product events and uncaught errors.
+  if (path === "/api/events" && request.method === "POST") {
+    const data = await record(request, 1024);
+    if (!(await allowed(request, env, "events"))) {
+      // Dropped quietly: a signal is never worth an error in the page.
+    } else if (data?.event === "error")
+      failure(env, ctx, "uncaught", { name: data.type }, data);
+    else browserEvent(env, ctx, data);
+    return new Response(null, { status: 204 });
+  }
+
+  const token = request.headers.get("authorization");
+  if (!token || !/^Bearer [a-f0-9]{64}$/.test(token)) {
+    return error("Open this game in the browser you used to join.", 401);
+  }
+  // Only the seat fingerprint travels to storage, never the browser secret.
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token),
+  );
+  const seat = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  if (path.startsWith("/api/moku/"))
+    return moku(path.slice(10), request, env, ctx, seat);
+
+  const { account, seats } = await accounts.seatsOf(env.DB, seat);
+  if (path === "/api/me" || path.startsWith("/api/me/"))
+    return me(path.slice(7), request, env, seat, account);
+
+  const create = path === "/api/games" && request.method === "POST";
+  const match = path.match(
+    /^\/api\/games\/([A-HJ-NP-Z2-9]{8})(?:\/(join|move))?$/,
+  );
+  if (!create && (!match || request.method !== (match[2] ? "POST" : "GET"))) {
+    return error("No game found. Check the code.", 404);
+  }
+  const id = create ? accounts.code() : match![1];
+  const action = create ? "create" : (match![2] ?? "read");
+  let data: unknown;
+  if (action === "create" || action === "move") {
+    data = await record(request, 256);
+    if (!data) return error("Invalid game request.");
+  }
+  return env.MATCHES.getByName(id).fetch("https://match/", {
+    method: "POST",
+    body: JSON.stringify({ action, id, seats, data }),
+  });
+}
 
 export default {
-  async fetch(request: Request, env: Env) {
-    const path = new URL(request.url).pathname;
-    if (path === "/api/health") return json({ sha: env.REVISION });
-    if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
-
-    const create = path === "/api/games" && request.method === "POST";
-    const route = path.match(
-      /^\/api\/games\/([A-HJ-NP-Z2-9]{8})(?:\/(join|move))?$/,
-    );
-    if (!create && (!route || request.method !== (route[2] ? "POST" : "GET"))) {
-      return error("No game found. Check the code.", 404);
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    try {
+      return await route(request, env, ctx);
+    } catch (e) {
+      failure(env, ctx, "request", e);
+      return error("Something went wrong. Try again in a moment.", 500);
     }
-    const token = request.headers.get("authorization");
-    if (!token || !/^Bearer [a-f0-9]{64}$/.test(token)) {
-      return error("Open this game in the browser you used to join.", 401);
-    }
-
-    const id = create ? invite() : route![1];
-    const action = create ? "create" : (route![2] ?? "read");
-    let data: unknown;
-    if (action === "create" || action === "move") {
-      data = await commandBody(request).catch(() => null);
-      if (!data || typeof data !== "object" || Array.isArray(data))
-        return error("Invalid game request.");
-    }
-
-    // Only the seat fingerprint travels to storage, never the browser secret.
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(token),
-    );
-    const seat = btoa(String.fromCharCode(...new Uint8Array(digest)));
-    return env.MATCHES.getByName(id).fetch("https://match/", {
-      method: "POST",
-      body: JSON.stringify({ action, id, seat, data }),
-    });
   },
 };
 
@@ -99,7 +308,7 @@ interface SavedMatch {
 interface Command {
   id: string;
   action: "create" | "join" | "move" | "read";
-  seat: string;
+  seats: string[]; // the caller's account, device and linked devices
   data: {
     mode: Game["mode"];
     size: Size;
@@ -124,7 +333,7 @@ export class Match {
   }
 
   async fetch(request: Request) {
-    const { action, seat, id, data } = (await request.json()) as Command;
+    const { action, seats, id, data } = (await request.json()) as Command;
     const now = Date.now();
     const row = this.sql
       .exec<{ value: string }>("SELECT value FROM match_state WHERE id = 1")
@@ -140,7 +349,7 @@ export class Match {
         return error("Choose a board size and a time limit.");
       }
       saved = {
-        black: seat,
+        black: seats[0],
         deadline: null,
         game: { id, mode: data.mode, pos: initial(data.size), updated: now },
       };
@@ -152,16 +361,20 @@ export class Match {
     const game = saved.game;
     if (
       action === "join" &&
-      seat !== saved.black &&
+      !seats.includes(saved.black) &&
       !saved.white &&
       !game.resigned
     ) {
-      saved.white = seat;
+      saved.white = seats[0];
       game.updated = now;
       saved.deadline = deadline(game);
     }
 
-    const me = seat === saved.black ? 1 : seat === saved.white ? 2 : null;
+    const me = seats.includes(saved.black)
+      ? 1
+      : saved.white && seats.includes(saved.white)
+        ? 2
+        : null;
     if (!me) return error("This game is private or the seat is taken.", 403);
 
     // Expiration is determined by the server clock even when neither player is online.

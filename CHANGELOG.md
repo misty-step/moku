@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0
+
+Moku now plays and teaches with a real Go engine, says only what is worth
+saying, and your rank and games can follow you between devices.
+
+- Replaced the hand-written tactical player with KataGo 1.19.0 (b18c384nbt and the human-style b18c384nbt-humanv0 network) in a Cloudflare Container behind an `Engine` Durable Object. Deleted the heuristic in `src/teacher.ts` and the old strength model.
+- Ranks now run 30 kyu to 9 dan on an adaptive staircase that settles with Moku winning about 62%; Moku plays one stone above the player.
+- Hints, "See why" and review show engine candidates, the line behind each, win chance, score and a territory estimate. Coaching lines are built from the measured loss of the move just played.
+- Added Moku's voice (Silent, Key moments, Coach) and removed every stock line.
+- Added D1 accounts: device linking by one-time code, last-writer-wins game sync, shared seats in friend games, and Clerk session verification that activates when `CLERK_PUBLISHABLE_KEY` is set.
+- Added same-origin product events to PostHog tagged `project: "moku"`, and error reporting to PostHog and, with `SENTRY_DSN`, Sentry.
+- Redrew the mark and the Moku character, rebuilt the Score and Games drawers, added four boards and five rooms, and show scores with ½.
+- Added an optional OpenRouter translator for engine facts, off until a key is bound.
+- Engine calls are rate-limited per browser and positions are replay-validated before analysis.
+
 ## 1.0.0
 
 Play Go with Moku or a friend, explore a different move without changing your

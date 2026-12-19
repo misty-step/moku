@@ -12,26 +12,45 @@ function browserKey() {
   return token;
 }
 
-async function gameRequest(path: string, data?: object): Promise<Game> {
-  const token = browserKey();
-  const response = await fetch("/api/games" + path, {
-    method: data ? "POST" : "GET",
+/** One authorized call to this site's API. Errors carry a sentence fit to show. */
+export async function api<T>(
+  path: string,
+  options: {
+    method?: string;
+    data?: object;
+    headers?: Record<string, string>;
+    timeout?: number;
+    fallback?: string;
+  } = {},
+): Promise<T> {
+  const { data, fallback = "Couldn’t reach Moku. Try again." } = options;
+  const response = await fetch("/api" + path, {
+    method: options.method ?? (data ? "POST" : "GET"),
     headers: {
-      authorization: "Bearer " + token,
+      authorization: "Bearer " + browserKey(),
       "content-type": "application/json",
+      ...options.headers,
     },
     body: data && JSON.stringify(data),
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(options.timeout ?? 12_000),
   }).catch(() => {
-    throw new Error("Can’t reach the game. Check your connection.");
+    throw new Error("Can’t reach Moku. Check your connection.");
   });
   const result = (await response.json().catch(() => null)) as
-    (Game & { error?: string }) | null;
-  if (!response.ok || !result?.online)
-    throw new Error(result?.error ?? "Couldn’t open the game. Try again.");
+    (T & { error?: string }) | null;
+  if (!response.ok || !result) throw new Error(result?.error ?? fallback);
   return result;
+}
+
+async function gameRequest(path: string, data?: object): Promise<Game> {
+  const game = await api<Game>("/games" + path, {
+    data,
+    fallback: "Couldn’t open the game. Try again.",
+  });
+  if (!game.online) throw new Error("Couldn’t open the game. Try again.");
+  return game;
 }
 
 export function createGame(mode: "live" | "correspondence", size: Size) {

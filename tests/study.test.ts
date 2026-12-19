@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { play, replay, group } from "../src/go";
-import { fresh, fromGame, starters, strength } from "../src/study";
+import { fresh, fromGame, progress, starters } from "../src/study";
 
 test("starter captures work, and two eyes really do leave a living chain", () => {
   starters.forEach((lesson, i) => {
@@ -20,10 +20,10 @@ test("practice reconstructs a missed capture from a real game", () => {
   assert.deepEqual(problem.start.moves, [9, 0]);
   assert.equal(play(problem.start, 1)!.captures[0], 1);
 });
-test("short games do not rank; results change the next game’s strength", () => {
+test("short games do not rank; a win raises your rank and a loss lowers it", () => {
   const game = fresh("solo", 9);
-  const base = strength([{ ...game, pos: replay(9, [-1, -1]) }]);
-  assert.equal(base.count, 0);
+  const base = progress([{ ...game, pos: replay(9, [-1, -1]) }]);
+  assert.equal(base.games, 0);
   const win = {
     ...game,
     pos: replay(
@@ -35,6 +35,12 @@ test("short games do not rank; results change the next game’s strength", () =>
     ),
   };
   const loss = { ...win, resigned: 1 as const };
-  assert(strength([win]).level > base.level);
-  assert(strength([loss]).level < base.level);
+  // Lower grades are stronger: 25 kyu is the starting point.
+  assert(progress([win]).grade < base.grade);
+  assert(progress([loss]).grade > base.grade);
+  // Games with friends never move it.
+  assert.equal(progress([{ ...win, mode: "local" }]).games, 0);
+  // History is read oldest first, wherever it was played.
+  const later = { ...loss, id: "later", updated: win.updated + 1 };
+  assert.deepEqual(progress([later, win]), progress([win, later]));
 });

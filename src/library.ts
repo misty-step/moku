@@ -4,11 +4,20 @@ import { finished, fresh } from "./study";
 import { replay } from "./go";
 import type { Game } from "./types";
 
+/** A game as it is stored and synced: the move record, not the derived board. */
+export const pack = (g: Game) => ({
+  ...g,
+  pos: { size: g.pos.size, moves: g.pos.moves },
+});
+const unpack = (g: Game): Game => ({
+  ...g,
+  pos: replay(g.pos.size, g.pos.moves),
+});
+
 function load(): Game[] {
   try {
     const saved: Game[] = JSON.parse(localStorage.games || "[]");
-    if (saved.length)
-      return saved.map((g) => ({ ...g, pos: replay(g.pos.size, g.pos.moves) }));
+    if (saved.length) return saved.map(unpack);
   } catch {
     /* Corrupt or unavailable browser storage: start a board in memory. */
   }
@@ -25,12 +34,7 @@ export function useLibrary() {
     latest.current = games;
     try {
       localStorage.current = game.id;
-      localStorage.games = JSON.stringify(
-        games.map((g) => ({
-          ...g,
-          pos: { size: g.pos.size, moves: g.pos.moves },
-        })),
-      );
+      localStorage.games = JSON.stringify(games.map(pack));
     } catch {
       warn("Browser storage is full. New moves may not be saved.");
     }
@@ -47,6 +51,25 @@ export function useLibrary() {
       )
         return all;
       return [next, ...all.filter((g) => g.id !== next.id)];
+    });
+  }
+  /** Take in games from another device. The newer copy of each game wins. */
+  function merge(remote: Game[]) {
+    setGames((all) => {
+      let next = all;
+      for (const r of remote) {
+        const mine = next.find((g) => g.id === r.id);
+        if (mine && mine.updated >= r.updated) continue;
+        try {
+          const game = unpack(r);
+          next = mine
+            ? next.map((g) => (g.id === r.id ? game : g))
+            : [...next, game];
+        } catch {
+          /* A record this version can't replay is left where it is. */
+        }
+      }
+      return next;
     });
   }
   useEffect(() => {
@@ -86,5 +109,5 @@ export function useLibrary() {
       clearInterval(timer);
     };
   }, [game.id]);
-  return { games, game, warning, save, select };
+  return { games, game, warning, save, select, merge };
 }

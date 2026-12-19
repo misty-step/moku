@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ArrowLeft,
+  ArrowRightLeft,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -17,43 +18,62 @@ import {
   Lightbulb,
   Maximize,
   Menu,
+  MessageCircle,
   Minimize,
   Monitor,
   Moon,
   Plus,
   Puzzle,
+  ScanEye,
+  Smartphone,
   Sun,
   Undo2,
+  UserRound,
+  UserRoundCheck,
   Users,
   Volume2,
   VolumeX,
   X,
-  BookOpen,
-  ArrowRightLeft,
-  ScanEye,
-  type LucideIcon,
 } from "lucide-react";
 import "@misty-step/manaburn/manaburn.css";
 import "./style.css";
 import { Board, Surface, finishes, type Finish } from "./Board";
+import { Insight } from "./Insight";
 import { play, replay, score } from "./go";
-import { advise } from "./teacher";
-import type { Game, Size, Position } from "./types";
+import { useLibrary } from "./library";
+import { createGame, joinGame, sendMove } from "./online";
+import { opponent, rankName } from "./rank";
+import { track } from "./signals";
+import { silence, sound, unlock } from "./sound";
 import {
+  color,
+  counted,
   finished,
   fresh,
-  color,
-  teaching,
-  strength,
-  result,
-  starters,
   fromGame,
   gameName,
+  points,
+  progress,
+  result,
+  starters,
+  won,
   type Puzzle as Lesson,
 } from "./study";
-import { createGame, joinGame, sendMove } from "./online";
-import { useLibrary } from "./library";
-import { unlock, sound, silence } from "./sound";
+import { useSync } from "./sync";
+import {
+  about,
+  ask,
+  gloss,
+  point,
+  remark,
+  reply,
+  voices,
+  wake,
+  worthNoting,
+  type Voice,
+} from "./teacher";
+import type { Cell, Game, Position, Read, Size, Verdict } from "./types";
+import { Drawer, Icon, Mark, Mini, Moku, Row, type Mood } from "./ui";
 
 type Panel =
   | "games"
@@ -65,126 +85,29 @@ type Panel =
   | "rules"
   | "resign"
   | "score"
-  | "profile";
-type Pop = "material" | "more" | "theme";
+  | "profile"
+  | "voice"
+  | "account"
+  | "link";
+type Pop = "look" | "more" | "theme";
 const themes = { auto: Monitor, light: Sun, dark: Moon };
 const labelTheme = { auto: "System", light: "Light", dark: "Dark" };
+const rooms = [
+  { id: "paper", name: "Paper" },
+  { id: "tatami", name: "Tatami" },
+  { id: "clay", name: "Clay wall" },
+  { id: "aizome", name: "Indigo cloth" },
+  { id: "sumi", name: "Ink wash" },
+] as const;
+type Room = (typeof rooms)[number]["id"];
 const sizeLabel = (n: number) => n + " × " + n;
-function Face({ thinking = false }) {
-  return (
-    <svg
-      className={"face" + (thinking ? " thinking" : "")}
-      viewBox="0 0 56 50"
-      aria-hidden
-    >
-      <path
-        d="M4 35C.5 26 7 11 19 7c5-2 8-2 12-5l-1 4c4 0 6-1 9-2l-2 4c10 3 17 14 15 26-1 10-13 13-25 13S7 44 4 35"
-        fill="#23231f"
-      />
-      <path
-        d="M10 22q3-8 12-11"
-        stroke="#52524a"
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-      />
-      <g fill="#fffdf3">
-        <ellipse cx="22" cy="27" rx="2.1" ry="3.3" />
-        <ellipse cx="36" cy="27" rx="2.1" ry="3.3" />
-      </g>
-    </svg>
-  );
-}
-function Icon({
-  label,
-  icon: Glyph,
-  act,
-  children,
-  disabled = false,
-  pressed,
-}: {
-  label: string;
-  icon: LucideIcon;
-  act: () => void;
-  children?: ReactNode;
-  disabled?: boolean;
-  pressed?: boolean;
-}) {
-  return (
-    <button
-      className="icon"
-      aria-label={label}
-      aria-pressed={pressed}
-      title={label}
-      onClick={act}
-      disabled={disabled}
-    >
-      <Glyph />
-      {children}
-    </button>
-  );
-}
-function Row({
-  icon: Glyph,
-  label,
-  sub,
-  act,
-  selected = false,
-}: {
-  icon?: LucideIcon;
-  label: string;
-  sub?: string;
-  act: () => void;
-  selected?: boolean;
-}) {
-  return (
-    <button className="row" onClick={act}>
-      {Glyph && <Glyph />}
-      <span>
-        {label}
-        {sub && <small>{sub}</small>}
-      </span>
-      {selected ? <Check /> : <ChevronRight />}
-    </button>
-  );
-}
-function Drawer({
-  title,
-  back,
-  close,
-  children,
-}: {
-  title: string;
-  back?: () => void;
-  close: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
-  return (
-    <dialog
-      aria-label={title}
-      ref={ref}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
-      }}
-    >
-      <article>
-        <header>
-          {back && <Icon label="Back" icon={ArrowLeft} act={back} />}
-          <h2>{title}</h2>
-          <Icon label="Close" icon={X} act={close} />
-        </header>
-        {children}
-      </article>
-    </dialog>
-  );
-}
+const stored = <T extends string>(
+  key: string,
+  allowed: readonly T[],
+  fallback: T,
+) =>
+  allowed.includes(localStorage[key]) ? (localStorage[key] as T) : fallback;
+
 function timeLeft(g: Game) {
   if (!g.online?.deadline) return "";
   const seconds = Math.max(
@@ -223,18 +146,48 @@ function announce(p: Position) {
     taken,
   );
 }
+const ago = (t: number) => {
+  const s = Math.round((Date.now() - t) / 1000);
+  return s < 45
+    ? "just now"
+    : s < 3600
+      ? Math.round(s / 60) + " min ago"
+      : "earlier today";
+};
+
 function App() {
-  const { games, game: g, select, save, warning } = useLibrary();
+  const { games, game: g, select, save, merge, warning } = useLibrary();
+  const sync = useSync(games, merge);
+  const synced = !!sync.me?.account;
   const [panel, setPanel] = useState<Panel | null>(null);
   const [pop, setPop] = useState<Pop | null>(null);
   const [theme, setTheme] = useState<keyof typeof themes>(
     localStorage.theme || "auto",
   );
-  const [finish, setFinish] = useState<Finish>(localStorage.finish || "Kaya");
+  const [finish, setFinish] = useState<Finish>(() =>
+    stored("finish", finishes, "Kaya"),
+  );
+  const [room, setRoom] = useState<Room>(() =>
+    stored(
+      "room",
+      rooms.map((r) => r.id),
+      "paper",
+    ),
+  );
+  const [voice, setVoice] = useState<Voice>(() =>
+    stored(
+      "voice",
+      voices.map((v) => v.id),
+      "key",
+    ),
+  );
   const [mute, setMute] = useState(localStorage.muted === "yes");
   const [full, setFull] = useState(false);
   const [size, setSize] = useState<Size>(g.pos.size);
   const [code, setCode] = useState("");
+  const [link, setLink] = useState<{ code: string; expires: number } | null>(
+    null,
+  );
   const [notice, setNotice] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -247,8 +200,23 @@ function App() {
   const [hint, setHint] = useState<{ move: number; reason: string } | null>(
     null,
   );
+  // What Moku last said, the verdict behind it and the position it belongs to.
+  const [said, setSaid] = useState<{
+    text: string;
+    verdict: Verdict;
+    game: string;
+    at: number;
+  } | null>(null);
+  const [stall, setStall] = useState<"waking" | "failed" | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  // Ask Moku: whether the read is open, what it shows and every read so far.
+  const [asking, setAsking] = useState(false);
+  const [pick, setPick] = useState(0);
+  const [land, setLand] = useState(false);
+  const [reads, setReads] = useState<Record<string, Read | "failed">>({});
+  const [glosses, setGlosses] = useState<Record<string, string | null>>({});
   const [, setClock] = useState(0);
-  const level = useMemo(() => strength(games), [games]);
+  const level = useMemo(() => progress(games), [games]);
   const p = useMemo(() => {
     if (lesson)
       return answer === null ? lesson.start : play(lesson.start, answer)!;
@@ -283,11 +251,21 @@ function App() {
         : [],
     [panel, games],
   );
+  // The move the game itself continued with, when reviewing the main line.
+  const next =
+    review && !review.branch.length && review.index < g.pos.moves.length
+      ? g.pos.moves[review.index]
+      : undefined;
+  const key = p.size + ":" + p.moves.join(".") + ":" + (next ?? "");
+  const current = asking && !lesson ? reads[key] : undefined;
+  const read = current && current !== "failed" ? current : undefined;
+
   function open(which: Panel | null) {
     setPop(null);
     setPanel(which);
     setErr("");
     setNotice("");
+    setLink(null);
   }
   function toggle(which: Pop) {
     setPop(pop === which ? null : which);
@@ -297,20 +275,44 @@ function App() {
     setAnswer(null);
     setHint(null);
     setReview(null);
+    setAsking(false);
+    setLand(false);
     open(null);
   }
   function switchTo(game: Game) {
     reset();
     select(game.id);
     setSize(game.pos.size);
+    setStall(null);
   }
   function start(game: Game) {
     save(game);
     switchTo(game);
+    track("game_started", { mode: game.mode, size: game.pos.size });
+    if (game.mode === "solo") void wake();
   }
-  function analyze(index = g.pos.moves.length) {
+  /** Save a game, noting the moment it finishes. */
+  function commit(game: Game) {
+    if (!finished(g) && finished(game))
+      track("game_finished", {
+        mode: game.mode,
+        size: game.pos.size,
+        moves: game.pos.moves.length,
+        won: game.mode === "solo" ? won(game) : undefined,
+        rank: counted(game)
+          ? rankName(
+              progress([...games.filter((x) => x.id !== game.id), game]).grade,
+            )
+          : undefined,
+      });
+    save(game);
+  }
+  function analyze(index = g.pos.moves.length, withRead = false) {
+    if (!review) track("review_opened", { size: g.pos.size });
+    const keep = asking || withRead;
     reset();
     setReview({ index, branch: [] });
+    setAsking(keep);
   }
   function puzzle(l: Lesson) {
     reset();
@@ -319,18 +321,22 @@ function App() {
   function report(e: unknown) {
     setErr(e instanceof Error ? e.message : "Try again in a moment.");
   }
-  async function connect(mode: "live" | "correspondence" | "join") {
+  async function attemptTo(work: () => Promise<unknown>) {
     setBusy(true);
     setErr("");
     try {
-      start(await (mode === "join" ? joinGame(code) : createGame(mode, size)));
-      setCode("");
+      await work();
     } catch (e) {
       report(e);
     } finally {
       setBusy(false);
     }
   }
+  const connect = (mode: "live" | "correspondence" | "join") =>
+    attemptTo(async () => {
+      start(await (mode === "join" ? joinGame(code) : createGame(mode, size)));
+      setCode("");
+    });
   async function move(i: number | "resign") {
     if (busy || (done && !lesson && !review) || (locked && i !== "resign"))
       return;
@@ -339,42 +345,53 @@ function App() {
     setErr("");
     setPop(null);
     if (i === "resign") open(null);
-    const next = i === "resign" ? p : play(p, i);
-    if (!next) {
+    const after = i === "resign" ? p : play(p, i);
+    if (!after) {
       setNotice("That move would repeat a position or leave no liberties.");
       return;
     }
     if (lesson && i !== "resign") {
       if (lesson.targets.includes(i)) {
         setAnswer(i);
-        announce(next);
+        announce(after);
+        track("puzzle_solved", { personal: !starters.includes(lesson) });
       } else setNotice("Not quite. " + lesson.lesson);
     } else if (review && i !== "resign") {
       setReview({ ...review, branch: [...review.branch, i] });
-      announce(next);
+      announce(after);
     } else if (g.online) {
       setBusy(true);
       try {
-        save(await sendMove(g, i));
+        commit(await sendMove(g, i));
       } catch (e) {
         setNotice((e as Error).message);
       } finally {
         setBusy(false);
       }
-    } else
-      save({
+    } else {
+      setAsking(false);
+      setLand(false);
+      commit({
         ...g,
-        pos: next,
+        pos: after,
         resigned: i === "resign" ? p.turn : undefined,
         updated: Date.now(),
       });
+    }
   }
   function undo() {
     if (review) {
       setReview({ ...review, branch: review.branch.slice(0, -1) });
     } else {
       const moves = p.moves.slice(0, solo && p.turn === 1 ? -2 : -1);
-      save({ ...g, pos: replay(p.size, moves), updated: Date.now() });
+      save({
+        ...g,
+        pos: replay(p.size, moves),
+        moments: g.moments?.filter((m) => m.ply < moves.length),
+        updated: Date.now(),
+      });
+      setStall(null);
+      setAsking(false);
     }
     setHint(null);
     setNotice("");
@@ -382,29 +399,49 @@ function App() {
   function guide() {
     setNotice("");
     setPop(null);
-    setHint(
-      lesson
-        ? { move: lesson.targets[0], reason: lesson.lesson }
-        : advise(p, 1),
-    );
+    if (lesson) setHint({ move: lesson.targets[0], reason: lesson.lesson });
+    else {
+      if (!asking) track("moku_asked", { size: p.size, review: !!review });
+      setAsking(!asking);
+      setLand(false);
+    }
+  }
+  function look(change: { finish?: Finish; room?: Room }) {
+    if (change.finish) setFinish((localStorage.finish = change.finish));
+    if (change.room)
+      setRoom(
+        (document.documentElement.dataset.room = localStorage.room =
+          change.room),
+      );
+    track("theme_changed", {
+      board: change.finish ?? finish,
+      room: change.room ?? room,
+    });
   }
   useEffect(() => {
+    track("app_opened", {
+      voice,
+      board: finish,
+      room,
+      account: synced ? "synced" : "guest",
+    });
+    if (solo && !done) void wake();
     const handler = () => setFull(!!document.fullscreenElement);
     const dismiss = (e: PointerEvent) => {
       unlock();
       if (!(e.target as Element).closest(".popup-wrap")) setPop(null);
     };
-    const key = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       unlock();
       if (e.key === "Escape") setPop(null);
     };
     document.addEventListener("fullscreenchange", handler);
     document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", key);
+    document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("fullscreenchange", handler);
       document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", key);
+      document.removeEventListener("keydown", onKey);
     };
   }, []);
   useEffect(() => {
@@ -417,14 +454,80 @@ function App() {
     const timer = setTimeout(() => setNotice(""), 4100);
     return () => clearTimeout(timer);
   }, [notice]);
+  // Moku's turn: the engine chooses the move and judges the one before it.
   useEffect(() => {
-    if (!thinking || panel) return;
-    const timer = setTimeout(() => {
-      const i = advise(g.pos, level.level).move;
-      save({ ...g, pos: play(g.pos, i)!, updated: Date.now() });
-    }, 950);
-    return () => clearTimeout(timer);
-  }, [g, thinking, panel, level.level]);
+    if (!thinking || panel || stall === "failed") return;
+    let live = true;
+    const began = Date.now();
+    const slow = setTimeout(() => live && setStall("waking"), 3500);
+    reply(g.pos, level.grade).then(
+      async ({ move: i, you }) => {
+        // Keep a human beat even when the engine answers at once.
+        await new Promise((r) => setTimeout(r, 650 - (Date.now() - began)));
+        if (!live) return;
+        const pos = play(g.pos, i) ?? play(g.pos, -1)!;
+        const earlier = g.moments?.filter((m) => !you || m.ply < you.ply);
+        const moments =
+          you && worthNoting(you)
+            ? [
+                ...(earlier ?? []),
+                {
+                  ply: you.ply,
+                  best: you.best.move,
+                  loss: you.loss,
+                  drop: you.drop,
+                },
+              ]
+            : earlier;
+        setStall(null);
+        const text = you && remark(you, voice, g.pos.size, 1);
+        setSaid(
+          text && you
+            ? { text, verdict: you, game: g.id, at: pos.moves.length }
+            : null,
+        );
+        commit({ ...g, pos, moments, updated: Date.now() });
+      },
+      () => live && setStall("failed"),
+    );
+    return () => {
+      live = false;
+      clearTimeout(slow);
+    };
+  }, [g, thinking, panel, level.grade, attempt, stall === "failed"]);
+  // Ask Moku follows the position on the board while it is open.
+  useEffect(() => {
+    setPick(0);
+    if (!asking || lesson || p.passes === 2 || reads[key]) return;
+    let live = true;
+    const timer = setTimeout(
+      () =>
+        ask(p, next).then(
+          (r) => live && setReads((all) => ({ ...all, [key]: r })),
+          () => live && setReads((all) => ({ ...all, [key]: "failed" })),
+        ),
+      180,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [asking, key, reads[key] === undefined]);
+  // With a translator configured, add one plain sentence to a clear mistake.
+  useEffect(() => {
+    const best = read?.lines[0];
+    if (!sync.me?.coach || !read?.game || !best || key in glosses) return;
+    const sign = p.turn === 1 ? 1 : -1;
+    const loss = sign * (best.score - read.game.score);
+    if (loss < 2) return;
+    setGlosses((all) => ({ ...all, [key]: null }));
+    void gloss(p, {
+      played: read.game.move,
+      best,
+      loss,
+      drop: sign * (best.winrate - read.game.winrate),
+    }).then((text) => setGlosses((all) => ({ ...all, [key]: text })));
+  }, [read, key, sync.me?.coach]);
   const prev = useRef(g);
   useEffect(() => {
     if (
@@ -466,43 +569,69 @@ function App() {
       : end
         ? "Final"
         : who;
-  const msg =
-    notice ||
-    hint?.reason ||
-    (lesson
-      ? answer === null
-        ? lesson.task
-        : "Solved. " + lesson.lesson
-      : review
-        ? review.branch.length
-          ? "Variation · " +
-            review.branch.length +
-            (review.branch.length === 1 ? " move" : " moves")
+  const speaking =
+    said && said.game === g.id && said.at === g.pos.moves.length ? said : null;
+  const moment = review && g.moments?.find((m) => m.ply === review.index);
+  // Moku's own voice. Empty unless there is something to say.
+  const speech =
+    !solo || lesson || review || end
+      ? ""
+      : stall === "failed"
+        ? "I can’t reach my engine right now."
+        : thinking
+          ? stall === "waking"
+            ? "Settling in at the board. One moment."
+            : ""
+          : speaking
+            ? speaking.text
+            : voice === "silent"
+              ? ""
+              : !p.moves.length && !level.games
+                ? "You’re Black. Tap any point to begin."
+                : p.passes === 1
+                  ? "I pass. Pass too and we’ll count the board."
+                  : "";
+  // Plain status for everything that isn't Moku talking.
+  const status = lesson
+    ? answer === null
+      ? lesson.task
+      : "Solved. " + lesson.lesson
+    : review
+      ? review.branch.length
+        ? "Variation · " +
+          review.branch.length +
+          (review.branch.length === 1 ? " move" : " moves")
+        : moment && next !== undefined
+          ? `Turning point: ${point(next, p.size)} gave up ${about(moment.loss)}. Moku preferred ${point(moment.best, p.size)}.`
           : p.passes === 2
             ? "Step back to explore another move."
             : "Place a stone to try a variation."
-        : warning ||
-          (end
-            ? g.resigned
-              ? "Resignation"
-              : g.online?.timeout
-                ? "Time expired"
-                : "Black " + tally.black + " · White " + tally.white
-            : g.online
-              ? pending
-                ? "Send this code to your friend."
-                : (p.passes ? "Passed · " : "") +
-                  "You’re " +
-                  color(g.online.me) +
-                  " · " +
-                  timeLeft(g)
-              : solo
-                ? thinking
-                  ? "Thinking…"
-                  : teaching(p)
-                : p.passes
-                  ? color(3 - p.turn) + " passed. Pass again to count."
-                  : color(p.turn) + " to play."));
+      : warning ||
+        (end
+          ? g.resigned
+            ? "Resignation"
+            : g.online?.timeout
+              ? "Time expired"
+              : "Black " +
+                points(tally.black) +
+                " · White " +
+                points(tally.white)
+          : g.online
+            ? pending
+              ? "Send this code to your friend."
+              : (p.passes ? "Passed · " : "") +
+                "You’re " +
+                color(g.online.me) +
+                " · " +
+                timeLeft(g)
+            : solo
+              ? level.games
+                ? "Playing at " + rankName(opponent(level.grade))
+                : "Finding your level"
+              : p.passes
+                ? color(3 - p.turn) + " passed. Pass again to count."
+                : color(p.turn) + " to play.");
+  const line = notice || hint?.reason || speech;
   const title = lesson
     ? lesson.name
     : review
@@ -510,6 +639,22 @@ function App() {
       : end
         ? result(g).split(" · ")[0]
         : gameName(g);
+  const mood: Mood =
+    stall === "waking" && thinking
+      ? "asleep"
+      : thinking
+        ? "thinking"
+        : end && solo
+          ? won(g)
+            ? "rueful"
+            : "pleased"
+          : speaking && !speaking.verdict.loss
+            ? "pleased"
+            : "idle";
+  const voiceName = voices.find((v) => v.id === voice)!.name;
+  const rank = level.games
+    ? (level.settled ? "" : "About ") + rankName(level.grade)
+    : "Unranked";
   const panelTitle = {
     menu: "Menu",
     games: "Games",
@@ -519,8 +664,11 @@ function App() {
     puzzles: "Puzzles",
     rules: "How to play",
     resign: "Resign game?",
-    score: "Area score",
+    score: "Final score",
     profile: "Your progress",
+    voice: "Moku’s voice",
+    account: "Account",
+    link: "Link this device",
   };
   const sizes = (
     <div className="choices" aria-label="Board size">
@@ -531,23 +679,24 @@ function App() {
       ))}
     </div>
   );
+  const playing = (x: Game) =>
+    x.online
+      ? !x.online.joined
+        ? "Waiting for a friend"
+        : (yours(x) ? "Your turn" : "Their turn") + " · " + timeLeft(x)
+      : color(x.pos.turn) + " to play";
   function gameList(list: Game[]) {
     return list.map((x) => (
       <Row
         key={x.id}
-        label={gameName(x) + (x.online ? " · Code " + x.id : "")}
+        lead={<Mini pos={x.pos} />}
+        label={gameName(x) + (x.online ? " · " + x.id : "")}
         selected={g.id === x.id}
+        note={yours(x) ? "Your turn" : undefined}
         sub={
-          (finished(x)
-            ? result(x)
-            : x.online
-              ? !x.online.joined
-                ? "Waiting for a friend"
-                : (yours(x) ? "Your turn" : "Their turn") + " · " + timeLeft(x)
-              : sizeLabel(x.pos.size) +
-                " · " +
-                color(x.pos.turn) +
-                " to play") +
+          (finished(x) ? result(x) : playing(x)) +
+          " · " +
+          sizeLabel(x.pos.size) +
           " · Move " +
           x.pos.moves.length
         }
@@ -555,21 +704,96 @@ function App() {
       />
     ));
   }
+  // What the engine's read draws on the board.
+  const chosen = read?.lines[pick];
+  const marks = read
+    ? new Map(
+        read.lines.flatMap((l, i): [number, string][] =>
+          l.move >= 0 ? [[l.move, "ABC"[i]]] : [],
+        ),
+      )
+    : undefined;
+  const path = new Map<number, [number, Cell]>();
+  chosen?.pv.forEach((m, i) => {
+    if (i && m >= 0 && !p.board[m] && !path.has(m) && !marks?.has(m))
+      path.set(m, [i + 1, i % 2 ? ((3 - p.turn) as Cell) : p.turn]);
+  });
+  const active = games.filter((x) => !finished(x));
+  const before = useMemo(
+    () => progress(games.filter((x) => x.id !== g.id)),
+    [games, g.id],
+  );
+  const accountLine = synced
+    ? sync.me!.account!.devices > 1
+      ? `Synced across ${sync.me!.account!.devices} devices`
+      : "Sync is on for this device"
+    : "Guest · saved in this browser only";
+  let across: ReactNode;
+  if (lesson || review)
+    across = (
+      <Icon
+        label={review ? "Close review" : "Exit puzzle"}
+        icon={X}
+        act={reset}
+      />
+    );
+  else if (pending)
+    across = (
+      <button
+        className="quiet copy"
+        onClick={() =>
+          navigator.clipboard
+            .writeText(g.id)
+            .then(() => setNotice("Code copied."))
+            .catch(() => setNotice("Select the code to copy it."))
+        }
+      >
+        {g.id}
+        <Copy />
+      </button>
+    );
+  else if (solo && stall === "failed")
+    across = (
+      <button
+        className="quiet"
+        onClick={() => {
+          setStall(null);
+          setAttempt(attempt + 1);
+        }}
+      >
+        Try again
+      </button>
+    );
+  else if (speaking && speaking.verdict.loss > 0 && !thinking)
+    across = (
+      <button
+        className="quiet"
+        onClick={() => analyze(speaking.verdict.ply, true)}
+      >
+        See why <ChevronRight />
+      </button>
+    );
+  else if (end && !g.resigned && !g.online?.timeout)
+    across = (
+      <button className="quiet" onClick={() => open("score")}>
+        Score <ChevronRight />
+      </button>
+    );
+  else
+    across = (
+      <button
+        className="quiet"
+        aria-label={"New game, " + sizeLabel(p.size) + " board"}
+        onClick={() => open("new")}
+      >
+        {sizeLabel(p.size)} <ChevronDown />
+      </button>
+    );
   return (
     <>
       <header className="top">
         <div className="brand">
-          <svg viewBox="0 0 48 24" aria-hidden>
-            <circle cx="11" cy="12" r="10.6" fill="currentColor" />
-            <circle
-              cx="37"
-              cy="12"
-              r="9"
-              stroke="currentColor"
-              strokeWidth="3.2"
-              fill="none"
-            />
-          </svg>
+          <Mark />
           Moku
         </div>
         <nav>
@@ -615,8 +839,18 @@ function App() {
               </div>
             )}
           </div>
+          <button
+            className="account"
+            aria-label={"Account: " + accountLine}
+            title={accountLine}
+            onClick={() => open("account")}
+          >
+            {synced ? <UserRoundCheck /> : <UserRound />}
+            <span>{synced ? "Synced" : "Guest"}</span>
+          </button>
           <Icon label="Menu" icon={Menu} act={() => open("menu")} />
           <Icon
+            className="wide-only"
             label={full ? "Exit fullscreen" : "Fullscreen"}
             icon={full ? Minimize : Maximize}
             act={fullscreen}
@@ -627,46 +861,28 @@ function App() {
         <section className="table">
           <div className="across">
             {solo || lesson || review ? (
-              <Face thinking={thinking} />
+              <button
+                className="companion"
+                aria-label={"Moku’s voice: " + voiceName}
+                title={"Moku’s voice: " + voiceName}
+                onClick={() => open("voice")}
+              >
+                <Moku mood={mood} />
+              </button>
             ) : (
               <Users />
             )}
-            <div className="speech" aria-live="polite">
+            <div className="speech" aria-live="polite" aria-busy={thinking}>
               <strong>{title}</strong>
-              <span>{msg}</span>
+              {line ? (
+                <span className="says" key={line}>
+                  {line}
+                </span>
+              ) : (
+                <span>{status}</span>
+              )}
             </div>
-            {lesson || review ? (
-              <Icon
-                label={review ? "Close review" : "Exit puzzle"}
-                icon={X}
-                act={reset}
-              />
-            ) : pending ? (
-              <button
-                className="quiet copy"
-                onClick={() =>
-                  navigator.clipboard
-                    .writeText(g.id)
-                    .then(() => setNotice("Code copied."))
-                    .catch(() => setNotice("Select the code to copy it."))
-                }
-              >
-                {g.id}
-                <Copy />
-              </button>
-            ) : end && !g.resigned && !g.online?.timeout ? (
-              <button className="quiet" onClick={() => open("score")}>
-                Score <ChevronRight />
-              </button>
-            ) : (
-              <button
-                className="quiet"
-                aria-label={"New game, " + sizeLabel(p.size) + " board"}
-                onClick={() => open("new")}
-              >
-                {sizeLabel(p.size)} <ChevronDown />
-              </button>
-            )}
+            {across}
           </div>
           <Board
             p={p}
@@ -675,7 +891,28 @@ function App() {
             locked={locked}
             territory={p.passes === 2 ? tally.territory : undefined}
             hint={hint?.move}
+            marks={marks}
+            line={path}
+            owner={land ? read?.ownership : undefined}
           />
+          {asking && !lesson && p.passes < 2 && (
+            <Insight
+              read={read}
+              failed={current === "failed"}
+              size={p.size}
+              mover={p.turn}
+              pick={pick}
+              choose={setPick}
+              land={land}
+              setLand={setLand}
+              gloss={glosses[key]}
+              retry={() => setReads(({ [key]: _, ...rest }) => rest)}
+              close={() => {
+                setAsking(false);
+                setLand(false);
+              }}
+            />
+          )}
           {review && (
             <div className="scrubber">
               <Icon
@@ -691,14 +928,25 @@ function App() {
                   review.branch.length ? undo() : analyze(review.index - 1)
                 }
               />
-              <input
-                type="range"
-                min={0}
-                max={g.pos.moves.length}
-                value={review.index}
-                aria-label="Review move"
-                onChange={(e) => analyze(+e.target.value)}
-              />
+              <div className="track">
+                <input
+                  type="range"
+                  min={0}
+                  max={g.pos.moves.length}
+                  value={review.index}
+                  aria-label="Review move"
+                  onChange={(e) => analyze(+e.target.value)}
+                />
+                {g.moments?.map((m) => (
+                  <i
+                    key={m.ply}
+                    className={m.loss >= 6 || m.drop >= 0.18 ? "big" : ""}
+                    style={{
+                      left: `calc(8px + (100% - 16px) * ${m.ply / Math.max(1, g.pos.moves.length)})`,
+                    }}
+                  />
+                ))}
+              </div>
               <Icon
                 label="Next move"
                 icon={ChevronRight}
@@ -716,7 +964,13 @@ function App() {
             <div className="state">
               {!end && <span className={"stone c" + p.turn} />}
               <strong>{lesson && answer !== null ? "Solved" : turnText}</strong>
-              {!lesson && <span className="move">Move {p.moves.length}</span>}
+              {!lesson && (
+                <span className="move">
+                  {solo && !review && !end && p.passes === 1 && !thinking
+                    ? "Moku passed"
+                    : "Move " + p.moves.length}
+                </span>
+              )}
             </div>
             {lesson ? (
               <>
@@ -750,45 +1004,61 @@ function App() {
                     Reset
                   </button>
                 )}
-                <Icon
-                  label="Ask Moku"
-                  icon={Lightbulb}
-                  act={guide}
+                <button
+                  className="plain tinted"
+                  aria-pressed={asking}
+                  onClick={guide}
                   disabled={p.passes === 2}
-                />
+                >
+                  <Lightbulb />
+                  Ask Moku
+                </button>
                 <button className="plain" onClick={reset}>
                   Done
                 </button>
               </>
             ) : (
               <>
-                <div className="popup-wrap">
+                <div className="popup-wrap anchor-dock">
                   <button
                     className="material"
-                    title={"Board material: " + finish}
-                    aria-label={"Board material: " + finish}
-                    onClick={() => toggle("material")}
+                    title={"Board and room: " + finish}
+                    aria-label={"Board and room: " + finish}
+                    onClick={() => toggle("look")}
                   >
                     <Surface finish={finish} />
                     <ChevronDown />
                   </button>
-                  {pop === "material" && (
-                    <div className="popup swatches">
-                      {finishes.map((f) => (
-                        <button
-                          key={f}
-                          onClick={() => {
-                            localStorage.finish = f;
-                            setFinish(f);
-                            setPop(null);
-                          }}
-                          aria-pressed={finish === f}
-                        >
-                          <Surface finish={f} />
-                          {f}
-                          {finish === f && <Check />}
-                        </button>
-                      ))}
+                  {pop === "look" && (
+                    <div className="popup look">
+                      <h4>Board</h4>
+                      <div className="swatches" role="group" aria-label="Board">
+                        {finishes.map((f) => (
+                          <button
+                            key={f}
+                            aria-label={f}
+                            aria-pressed={finish === f}
+                            onClick={() => look({ finish: f })}
+                          >
+                            <Surface finish={f} />
+                            <span>{f}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <h4>Room</h4>
+                      <div className="swatches" role="group" aria-label="Room">
+                        {rooms.map((r) => (
+                          <button
+                            key={r.id}
+                            aria-label={r.name}
+                            aria-pressed={room === r.id}
+                            onClick={() => look({ room: r.id })}
+                          >
+                            <span className="room-chip" data-room={r.id} />
+                            <span>{r.name}</span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -868,9 +1138,13 @@ function App() {
           back={
             panel === "invite" || panel === "join"
               ? () => open("new")
-              : ["rules", "profile", "puzzles"].includes(panel)
-                ? () => open("menu")
-                : undefined
+              : panel === "link"
+                ? () => open("account")
+                : ["rules", "profile", "puzzles", "voice", "account"].includes(
+                      panel,
+                    )
+                  ? () => open("menu")
+                  : undefined
           }
         >
           {panel === "menu" && (
@@ -891,13 +1165,33 @@ function App() {
               <Row
                 icon={ScanEye}
                 label="Your progress"
-                sub={level.rank}
+                sub={rank}
                 act={() => open("profile")}
+              />
+              <Row
+                icon={MessageCircle}
+                label="Moku’s voice"
+                sub={voiceName}
+                act={() => open("voice")}
+              />
+              <Row
+                icon={synced ? UserRoundCheck : UserRound}
+                label="Account"
+                sub={accountLine}
+                act={() => open("account")}
               />
               <Row
                 icon={BookOpen}
                 label="How to play"
                 act={() => open("rules")}
+              />
+              <Row
+                icon={full ? Minimize : Maximize}
+                label={full ? "Exit fullscreen" : "Fullscreen"}
+                act={() => {
+                  open(null);
+                  void fullscreen();
+                }}
               />
             </>
           )}
@@ -905,8 +1199,15 @@ function App() {
             <>
               {sizes}
               <Row
+                lead={<Moku />}
                 label="Play with Moku"
-                sub="A teaching game. You play Black."
+                sub={
+                  level.games
+                    ? "Moku plays at " +
+                      rankName(opponent(level.grade)) +
+                      ", a stone above you."
+                    : "A teaching game. You play Black."
+                }
                 act={() => start(fresh("solo", size))}
               />
               <Row
@@ -935,25 +1236,42 @@ function App() {
                 <Plus />
                 New game
               </button>
-              <h3>With friends</h3>
-              {!games.some((x) => x.online && !finished(x)) && (
+              {active.some(yours) && (
+                <>
+                  <h3>Your turn</h3>
+                  {gameList(active.filter(yours))}
+                </>
+              )}
+              <h3>In progress</h3>
+              {gameList(active.filter((x) => !yours(x)))}
+              {!active.some((x) => x.online) && (
                 <p>
-                  No active matches. Invite a friend or use their code to join.
+                  No games with friends yet. Invite one, or join with their
+                  code.
                 </p>
               )}
-              {gameList(games.filter((x) => x.online && !finished(x)))}
               <div className="actions">
                 <button onClick={() => open("invite")}>Invite a friend</button>
                 <button onClick={() => open("join")}>Join by code</button>
               </div>
-              <h3>On this device</h3>
-              {gameList(games.filter((x) => !x.online && !finished(x)))}
               {games.some(finished) && (
                 <>
-                  <h3>Completed</h3>
+                  <h3>Finished</h3>
                   {gameList(games.filter(finished))}
                 </>
               )}
+              <button className="status" onClick={() => open("account")}>
+                {synced ? <UserRoundCheck /> : <UserRound />}
+                <span>
+                  {accountLine}
+                  <small>
+                    {synced
+                      ? "Your games follow you to your other devices."
+                      : "Turn on sync to keep them on your other devices."}
+                  </small>
+                </span>
+                <ChevronRight />
+              </button>
             </>
           )}
           {panel === "invite" && (
@@ -977,7 +1295,8 @@ function App() {
               </fieldset>
               <p>
                 The clock starts when your friend joins. If time runs out, that
-                player loses. Return in this browser to keep your seat.
+                player loses. Return in this browser, or on a device synced to
+                your account, to keep your seat.
               </p>
             </>
           )}
@@ -1002,6 +1321,155 @@ function App() {
               <p>You’ll play White. Joining starts the clock for Black.</p>
               <button type="submit" className="primary" disabled={busy}>
                 Join game
+              </button>
+            </form>
+          )}
+          {panel === "voice" && (
+            <>
+              <div className="portrait">
+                <Moku mood="pleased" />
+                <p>
+                  Choose how much Moku says while you play. Whatever you pick,
+                  Moku stays quiet when there is nothing to teach.
+                </p>
+              </div>
+              <div role="radiogroup" aria-label="Moku’s voice">
+                {voices.map((v) => (
+                  <button
+                    key={v.id}
+                    role="radio"
+                    aria-checked={voice === v.id}
+                    className="option"
+                    onClick={() => {
+                      setVoice((localStorage.voice = v.id));
+                      track("voice_changed", { voice: v.id });
+                    }}
+                  >
+                    <span>
+                      {v.name}
+                      <small>{v.about}</small>
+                    </span>
+                    {voice === v.id && <Check />}
+                  </button>
+                ))}
+              </div>
+              <p>
+                Ask Moku is always there in More and in Review when you want a
+                reading.
+              </p>
+            </>
+          )}
+          {panel === "account" && (
+            <>
+              <div className="portrait">
+                {synced ? <UserRoundCheck /> : <UserRound />}
+                <div>
+                  <h3>{synced ? accountLine : "You’re playing as a guest"}</h3>
+                  <p>
+                    {synced
+                      ? (sync.me!.account!.signedIn ? "Signed in. " : "") +
+                        "Your rank and games are kept in your Moku account. Last synced " +
+                        ago(sync.syncedAt) +
+                        "."
+                      : "Your rank and games are saved in this browser only. Clearing its data would lose them."}
+                  </p>
+                </div>
+              </div>
+              <dl className="facts">
+                <div>
+                  <dt>Rank</dt>
+                  <dd>{rank}</dd>
+                </div>
+                <div>
+                  <dt>Games</dt>
+                  <dd>{games.length}</dd>
+                </div>
+                <div>
+                  <dt>Devices</dt>
+                  <dd>{synced ? sync.me!.account!.devices : "This one"}</dd>
+                </div>
+              </dl>
+              <fieldset disabled={busy}>
+                {sync.me?.clerk && !sync.me.account?.signedIn && (
+                  <button
+                    className="primary"
+                    onClick={() => attemptTo(sync.signIn)}
+                  >
+                    Sign in
+                  </button>
+                )}
+                {!synced ? (
+                  <button
+                    className={sync.me?.clerk ? "tinted wide" : "primary"}
+                    onClick={() => attemptTo(sync.start)}
+                  >
+                    {sync.me?.clerk
+                      ? "Sync without signing in"
+                      : "Turn on sync"}
+                  </button>
+                ) : link ? (
+                  <div className="code">
+                    <strong>{link.code}</strong>
+                    <p>
+                      On your other device, open Account, choose “I have a code”
+                      and enter this. It works once, for ten minutes.
+                    </p>
+                  </div>
+                ) : (
+                  <Row
+                    icon={Smartphone}
+                    label="Add another device"
+                    sub="Get a one-time code for your phone or computer."
+                    act={() =>
+                      attemptTo(async () => setLink(await sync.code()))
+                    }
+                  />
+                )}
+                <Row
+                  icon={Grid3x3}
+                  label="I have a code"
+                  sub="Link this device to an account you already use."
+                  act={() => open("link")}
+                />
+                {synced && (
+                  <Row
+                    icon={X}
+                    label="Stop syncing this device"
+                    sub="Games already here stay in this browser."
+                    act={() => attemptTo(sync.leave)}
+                  />
+                )}
+              </fieldset>
+            </>
+          )}
+          {panel === "link" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void attemptTo(async () => {
+                  await sync.join(code);
+                  setCode("");
+                  open("account");
+                });
+              }}
+            >
+              <label>
+                Code from your other device
+                <input
+                  value={code}
+                  required
+                  autoComplete="off"
+                  maxLength={14}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder="8 characters"
+                />
+              </label>
+              <p>
+                Games on this device are added to that account, and its rank and
+                games appear here.
+              </p>
+              <button type="submit" className="primary" disabled={busy}>
+                Link this device
               </button>
             </form>
           )}
@@ -1036,20 +1504,29 @@ function App() {
           )}
           {panel === "profile" && (
             <>
-              <h3>Practice rank · {level.rank}</h3>
+              <div className="portrait">
+                <Moku />
+                <div>
+                  <h3>{rank}</h3>
+                  <p>
+                    {level.games
+                      ? `From ${level.games} finished ${level.games === 1 ? "game" : "games"} with Moku.`
+                      : "Finish a game with Moku to earn a rank."}
+                  </p>
+                </div>
+              </div>
               <p>
-                Moku adjusts to your results on this device. Win to face a
-                tougher game. Losses give you a little more room.
+                Moku’s moves come from KataGo, a neural-network Go engine. It
+                plays the way people of a chosen rank play, from 30 kyu to 9
+                dan, and sits one stone above you, so expect to win about four
+                games in ten.
               </p>
               <p>
-                Finish a game with Moku to earn a rank. Play at least twice as
-                many turns as the board is wide. Lower kyu numbers mean stronger
-                play.
+                Win and Moku steps up. Lose and it eases off. Early games move
+                your rank in large steps, later ones in small ones. A game
+                counts once it runs twice as many moves as the board is wide.
               </p>
-              <h3>
-                {level.count} ranked {level.count === 1 ? "game" : "games"}
-              </h3>
-              <Row label="Practice with Moku" act={() => open("new")} />
+              <Row label="Play with Moku" act={() => open("new")} />
             </>
           )}
           {panel === "resign" && (
@@ -1068,25 +1545,105 @@ function App() {
           )}
           {panel === "score" && (
             <>
-              <h3>{result(g)}</h3>
+              <h3 className="verdict">
+                {solo
+                  ? (won(g) ? "You win" : "Moku wins") +
+                    " by " +
+                    points(Math.abs(tally.black - tally.white))
+                  : result(g)}
+              </h3>
+              <div
+                className="balance"
+                role="img"
+                aria-label={`Black ${points(tally.black)}, White ${points(tally.white)}`}
+              >
+                <i
+                  style={{
+                    width:
+                      (tally.black / (tally.black + tally.white)) * 100 + "%",
+                  }}
+                />
+              </div>
+              <table className="tally">
+                <thead>
+                  <tr>
+                    <td />
+                    <th scope="col">
+                      <span className="stone c1" />
+                      {solo ? "You" : "Black"}
+                    </th>
+                    <th scope="col">
+                      <span className="stone c2" />
+                      {solo ? "Moku" : "White"}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Stones</th>
+                    <td>{p.board.filter((k) => k === 1).length}</td>
+                    <td>{p.board.filter((k) => k === 2).length}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Territory</th>
+                    <td>{tally.territory.filter((k) => k === 1).length}</td>
+                    <td>{tally.territory.filter((k) => k === 2).length}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">For playing second</th>
+                    <td>–</td>
+                    <td>6½</td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">Total</th>
+                    <td>{points(tally.black)}</td>
+                    <td>{points(tally.white)}</td>
+                  </tr>
+                </tfoot>
+              </table>
               <p>
-                Each stone and each square of surrounded territory counts as one
-                point. Shared space is neutral.
+                Each stone and each point of surrounded territory counts one
+                point. Shared space counts for no one.
               </p>
-              {[1, 2].map((c) => (
-                <p key={c}>
-                  <b>
-                    {color(c)} · {c === 1 ? tally.black : tally.white}
-                  </b>
-                  <br />
-                  {p.board.filter((k) => k === c).length} stones +{" "}
-                  {tally.territory.filter((k) => k === c).length} territory
-                  {c === 2 ? " + 6½ for playing second" : ""}
+              {solo && (
+                <p className="rank-line">
+                  {counted(g) ? (
+                    <>
+                      Your rank:{" "}
+                      <b>
+                        {before.games ? rankName(before.grade) : "Unranked"}
+                      </b>{" "}
+                      → <b>{rankName(level.grade)}</b>
+                    </>
+                  ) : (
+                    `Too short to count toward your rank. A ${sizeLabel(p.size)} game counts from move ${p.size * 2}.`
+                  )}
                 </p>
-              ))}
-              <button className="primary" onClick={() => analyze()}>
-                Review game
-              </button>
+              )}
+              {!!g.moments?.length && (
+                <>
+                  <h3>Turning points</h3>
+                  {[...g.moments]
+                    .sort((a, b) => b.loss - a.loss)
+                    .slice(0, 3)
+                    .map((m) => (
+                      <Row
+                        key={m.ply}
+                        label={`Move ${m.ply + 1} · ${point(g.pos.moves[m.ply], p.size)}`}
+                        sub={`Gave up ${about(m.loss)}. Moku preferred ${point(m.best, p.size)}.`}
+                        act={() => analyze(m.ply, true)}
+                      />
+                    ))}
+                </>
+              )}
+              <div className="actions">
+                <button onClick={() => open("new")}>New game</button>
+                <button className="primary" onClick={() => analyze()}>
+                  Review game
+                </button>
+              </div>
             </>
           )}
           {panel === "rules" && (

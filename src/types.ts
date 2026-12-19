@@ -10,16 +10,53 @@ export interface Position {
   hashes: string[]; // positional superko
   passes: number; // consecutive; 2 ends
 }
+/** A turning point the engine found in one of your moves. */
+export interface Moment {
+  ply: number; // moves played before yours
+  best: number; // the engine's move
+  loss: number; // points given up
+  drop: number; // win chance given up, 0..1
+}
 export interface Game {
   id: string; // online = code
   mode: "solo" | "local" | "live" | "correspondence";
   pos: Position;
   updated: number; // epoch ms
   resigned?: Color;
+  moments?: Moment[];
   online?: {
     me: Color;
     joined: boolean;
     deadline: number | null; // epoch ms
     timeout?: Color;
   };
+}
+
+/** One candidate the engine read: its move, the line it expects and where that leaves Black. */
+export interface Line {
+  move: number;
+  pv: number[];
+  winrate: number; // Black's chance, 0..1
+  score: number; // Black's lead in points
+  visits: number;
+}
+/** The engine's reading of one position. */
+export interface Read {
+  winrate: number;
+  score: number;
+  visits: number;
+  lines: Line[];
+  ownership?: number[]; // -9..9 per point, positive is Black's
+  game?: { move: number; winrate: number; score: number }; // the move actually played here
+}
+/** The engine's judgment of the move just played, against its own choice. */
+export interface Verdict {
+  ply: number;
+  played: number;
+  best: Line;
+  loss: number; // points given up by the mover
+  drop: number; // win chance given up by the mover
+  gap: number; // how far the best move stood above the second best, in points
+  winrate: number;
+  score: number;
 }
