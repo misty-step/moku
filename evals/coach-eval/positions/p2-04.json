@@ -3,10 +3,10 @@
  "source": "KataGo human-style network at 14 kyu (Black) against Moku at 13 kyu, 9x9",
  "voice": "key",
  "size": 9,
- "category": "silence-control",
+ "category": "fighting",
  "rank_kyu": 14,
- "expected_behavior": "silent",
- "theme": "9x9 key-moments silence control: 2-point slip with 0% winrate change",
+ "expected_behavior": "either",
+ "theme": "9x9 key-moments edge case: D4 lost 2.1 points with 0% winrate shift (coaching or silence both defensible)",
  "moves_before": [
   23,
   57,

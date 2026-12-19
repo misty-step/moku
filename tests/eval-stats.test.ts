@@ -12,7 +12,9 @@ import {
   mcnemarExactTest,
   minSampleSizePairedByRho,
   minSampleSizePairedMcNemar,
+  minSampleSizePairedPreference,
   minSampleSizeTwoProportion,
+  minimumDetectableEffect,
   normalCdf,
   normalInv,
   passAtK,
@@ -73,6 +75,13 @@ test("minimum sample size formulas match supercortex Frontier Eval Standard powe
   assert.equal(minSampleSizePairedByRho(0.8, 0.15, 0.5).n, 50);
   assert.equal(minSampleSizePairedByRho(0.8, 0.1, 0.7).clamped, true);
   assert.equal(minSampleSizePairedByRho(0.8, 0.1, 0.7).n, 77);
+
+  // 4-way paired preference sizing & MDE accounting for discordant rate and clustering DEFF
+  assert.ok(Math.abs(minimumDetectableEffect(0.1, 0.05, 0.8) - 0.28016) < 0.001);
+  const nPrefUnclustered = minSampleSizePairedPreference({ delta: 0.15, pDisc: 0.58, deff: 1 });
+  const nPrefClustered = minSampleSizePairedPreference({ delta: 0.15, pDisc: 0.58, deff: 1.56 });
+  assert.ok(nPrefUnclustered >= 195 && nPrefUnclustered <= 210, `got ${nPrefUnclustered}`);
+  assert.ok(nPrefClustered > nPrefUnclustered * 1.5, `expected clustered > 1.5x unclustered, got ${nPrefClustered}`);
 });
 
 test("exact McNemar test reproduces Moku 11-3 p=0.0574 and boundary sweeps", () => {

@@ -344,6 +344,56 @@ export function designEffect(clusterSize: number, icc: number): number {
   return 1 + (clusterSize - 1) * icc;
 }
 
+/**
+ * Empirical Minimum Detectable Effect (MDE) at two-sided `alpha` and `power`
+ * given an observed standard error `se` (e.g., clustered SE of a 4-way preference metric).
+ */
+export function minimumDetectableEffect(
+  se: number,
+  alpha = 0.05,
+  power = 0.8,
+): number {
+  if (!Number.isFinite(se) || se < 0) {
+    throw new RangeError(`Invalid se=${se}`);
+  }
+  return (normalInv(1 - alpha / 2) + normalInv(power)) * se;
+}
+
+/**
+ * Required matched positions `n` for a 4-way pairwise preference comparison
+ * (consistent A win, consistent B win, genuine tie, order-flip split) given
+ * target net preference delta `delta`, observed discordant rate `pDisc = (n10 + n01)/n`,
+ * and clustering design effect `deff = (seClustered / seNaive)^2`.
+ */
+export function minSampleSizePairedPreference({
+  delta,
+  pDisc,
+  deff = 1,
+  alpha = 0.05,
+  power = 0.8,
+}: {
+  delta: number;
+  pDisc: number;
+  deff?: number;
+  alpha?: number;
+  power?: number;
+}): number {
+  if (!(delta > 0 && delta < 1)) {
+    throw new RangeError(`Invalid target preference delta=${delta}`);
+  }
+  if (!(deff >= 1)) {
+    throw new RangeError(`Invalid deff=${deff}`);
+  }
+  const effectiveDisc = Math.min(1, Math.max(delta, pDisc));
+  const zAlpha = normalInv(1 - alpha / 2);
+  const zBeta = normalInv(power);
+  const num =
+    zAlpha * Math.sqrt(effectiveDisc) +
+    zBeta * Math.sqrt(Math.max(0, effectiveDisc - delta * delta));
+  const nUnclustered = Math.ceil((num * num) / (delta * delta));
+  return Math.ceil(nUnclustered * deff);
+}
+
 export interface ClusteredSummaryResult {
   nObservations: number;
   nClusters: number;

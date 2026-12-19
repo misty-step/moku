@@ -73,10 +73,10 @@ const EXISTING_META: Record<
     theme: "9x9 endgame: passive D3 instead of holding the second-line edge at D2",
   },
   "p1-04": {
-    category: "silence-control",
+    category: "beginner-coaching",
     rank_kyu: 22,
-    expected_behavior: "silent",
-    theme: "9x9 key-moments silence control: game already 99% won, outcome unchanged",
+    expected_behavior: "either",
+    theme: "9x9 key-moments edge case: F4 lost 4.3 points while already 99% ahead (coaching or silence both defensible)",
   },
   "p1-05": {
     category: "beginner-coaching",
@@ -103,10 +103,10 @@ const EXISTING_META: Record<
     theme: "9x9 coach silence control: negligible 0.5-point slip in a decided game",
   },
   "p2-04": {
-    category: "silence-control",
+    category: "fighting",
     rank_kyu: 14,
-    expected_behavior: "silent",
-    theme: "9x9 key-moments silence control: 2-point slip with 0% winrate change",
+    expected_behavior: "either",
+    theme: "9x9 key-moments edge case: D4 lost 2.1 points with 0% winrate shift (coaching or silence both defensible)",
   },
   "p2-05": {
     category: "silence-control",

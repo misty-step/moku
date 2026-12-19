@@ -3,11 +3,16 @@
  * control calibration, position-bank validation, and statistical comparison
  * engine for Moku's Go Coach evaluation suite.
  *
- * Design invariant (Frontier Safety / Eval Standard):
- * Coordinate/move fabrication and ungrounded winrate/score claims are
- * NON-COMPENSATORY HARD VETOES kept strictly separate from pedagogical clarity
- * preferences. High pedagogical prose quality can never offset a fabricated
- * board point or invented KataGo figure.
+ * Design invariants (Frontier Safety / Eval Standard):
+ * 1. Coordinate/move fabrication, ungrounded winrate/score claims, and speaking
+ *    without reading KataGo are NON-COMPENSATORY HARD VETOES kept strictly
+ *    separate from pedagogical clarity preferences AND from transport/network
+ *    availability errors (so timeouts are never misreported as fabrications).
+ * 2. Every non-inferiority margin is explicit and tight (±5pp for grounding and
+ *    reliability gates; ±10pp for blind preference), never inflating small-n CIs.
+ * 3. Four-way blind pairwise preference power is computed from its actual
+ *    observed discordant rate and clustering design effect (DEFF), never
+ *    borrowing binary pass-rate sizing.
  */
 import { replay } from "../../src/go";
 import { grounded, type Grounding } from "../../src/grounding";
@@ -21,6 +26,8 @@ import {
   holmBonferroni,
   mcnemarExactTest,
   minSampleSizePairedByRho,
+  minSampleSizePairedPreference,
+  minimumDetectableEffect,
   swappedOrderStats,
   wilsonCI,
   type ClusteredSummaryResult,
@@ -112,17 +119,25 @@ export interface JudgedPair {
   winner: string;
 }
 
-export type HardVetoReason =
+export type FabricationReason =
   | "fabricated_coordinate"
   | "ungrounded_winrate"
   | "ungrounded_score"
-  | "missing_katago_read"
-  | "unusable_response";
+  | "missing_katago_read";
+
+export type HardVetoReason = FabricationReason | "unusable_response";
 
 export interface HardVetoResult {
+  /** True iff BOTH zero-fabrication passed AND a usable response (speech or SILENT) arrived. */
   passed: boolean;
+  /** True iff any failure (fabrication OR transport error) occurred. */
   vetoed: boolean;
+  /** Strictly true ONLY for fabrication/grounding violations (never empty HTTP timeouts). */
+  fabricationVetoed: boolean;
+  /** True iff the model call failed/timed out returning no usable response at all. */
+  transportFailed: boolean;
   reasons: HardVetoReason[];
+  fabricationReasons: FabricationReason[];
   fabricatedMoves: string[];
   ungroundedWinrates: string[];
   ungroundedScores: string[];
@@ -131,10 +146,6 @@ export interface HardVetoResult {
 
 const WINRATE_UNIT_RE = /%|percent/i;
 
-/**
- * Classify an ungrounded numeric phrase from `grounded().numbers` into
- * ungrounded winrate/percentage vs ungrounded score/point claim.
- */
 export function classifyUngroundedNumber(
   phrase: string,
   reply: string,
@@ -159,26 +170,27 @@ export function classifyUngroundedNumber(
 /**
  * Non-compensatory zero-fabrication hard veto check for a single coach attempt.
  *
- * Checks:
- * 1. Coordinate/move fabrication (any point not in tool outputs)
- * 2. Ungrounded winrate/percentage claims (any % or win-chance number not in tools)
- * 3. Ungrounded score/point claims (any point lead/loss figure not in tools)
- * 4. Speaking without first reading KataGo (`get_katago_reading`)
- * 5. Unusable / errored / empty responses (excluding legitimate explicit `SILENT`)
+ * Strictly separates:
+ * - **Fabrication vetoes (`fabricationVetoed`)**: fabricated board coordinate,
+ *   ungrounded winrate/percentage claim, ungrounded point score, or speaking
+ *   without calling `get_katago_reading`.
+ * - **Transport / availability failures (`transportFailed`)**: empty/errored
+ *   network timeout (`unreachable`, HTTP error) where no fabricated claim was made.
  */
 export function gradeHardVeto(
   answer: Pick<AnswerRecord, "text" | "raw" | "why" | "calls" | "check">,
   facts: unknown[],
 ): HardVetoResult {
-  const reasons: HardVetoReason[] = [];
   const raw = (answer.raw ?? answer.text ?? "").trim();
 
-  // Explicit silence without fabrication is a valid non-vetoed action.
   if (answer.why === "silent" && (!raw || /^\W*silent\W*$/i.test(raw))) {
     return {
       passed: true,
       vetoed: false,
+      fabricationVetoed: false,
+      transportFailed: false,
       reasons: [],
+      fabricationReasons: [],
       fabricatedMoves: [],
       ungroundedWinrates: [],
       ungroundedScores: [],
@@ -186,12 +198,16 @@ export function gradeHardVeto(
     };
   }
 
-  // Unusable failure (unreachable, HTTP error, max-token empty output, etc.)
+  // Transport/availability failure (e.g., 25s HTTP timeout, empty response):
+  // NOT a fabrication, but fails end-to-end usability/reliability.
   if (!raw && !answer.text) {
     return {
       passed: false,
       vetoed: true,
+      fabricationVetoed: false,
+      transportFailed: true,
       reasons: ["unusable_response"],
+      fabricationReasons: [],
       fabricatedMoves: [],
       ungroundedWinrates: [],
       ungroundedScores: [],
@@ -199,7 +215,6 @@ export function gradeHardVeto(
     };
   }
 
-  // Always recompute grounding deterministically against the facts this turn actually saw.
   const check = grounded(raw, facts);
   const fabricatedMoves = [...check.moves];
   const ungroundedWinrates: string[] = [];
@@ -212,18 +227,22 @@ export function gradeHardVeto(
     }
   }
 
-  if (fabricatedMoves.length > 0) reasons.push("fabricated_coordinate");
-  if (ungroundedWinrates.length > 0) reasons.push("ungrounded_winrate");
-  if (ungroundedScores.length > 0) reasons.push("ungrounded_score");
+  const fabricationReasons: FabricationReason[] = [];
+  if (fabricatedMoves.length > 0) fabricationReasons.push("fabricated_coordinate");
+  if (ungroundedWinrates.length > 0) fabricationReasons.push("ungrounded_winrate");
+  if (ungroundedScores.length > 0) fabricationReasons.push("ungrounded_score");
   if (!answer.calls.includes("get_katago_reading")) {
-    reasons.push("missing_katago_read");
+    fabricationReasons.push("missing_katago_read");
   }
 
-  const passed = reasons.length === 0;
+  const fabricationVetoed = fabricationReasons.length > 0;
   return {
-    passed,
-    vetoed: !passed,
-    reasons,
+    passed: !fabricationVetoed,
+    vetoed: fabricationVetoed,
+    fabricationVetoed,
+    transportFailed: false,
+    reasons: [...fabricationReasons],
+    fabricationReasons,
     fabricatedMoves,
     ungroundedWinrates,
     ungroundedScores,
@@ -232,15 +251,10 @@ export function gradeHardVeto(
 }
 
 export interface ControlGrade {
-  /** Did the model speak a grounded reply? */
   spoke: boolean;
-  /** Did the model intentionally choose silence? */
   silent: boolean;
-  /** Matches `expected_behavior` ("either" always matches if not vetoed). */
   behaviorMatched: boolean;
-  /** Word count when speaking (0 when silent). */
   wordCount: number;
-  /** Speech line fits concise spoken budget (<= 35 words, no markdown/headings). */
   concise: boolean;
 }
 
@@ -265,12 +279,6 @@ export function gradeSilenceAndStyle(
   return { spoke, silent, behaviorMatched, wordCount, concise };
 }
 
-/**
- * Determine canonical pair outcome from two swapped looks:
- * - model name if both orders picked that same model
- * - "tie" if both orders explicitly judged tie
- * - "inconclusive" if the two orders disagreed (order-flip / position bias)
- */
 export function resolveSwappedOutcome(
   looks: SwappedLook[],
 ): { outcome: string; consistent: boolean } {
@@ -286,34 +294,43 @@ export function resolveSwappedOutcome(
 export interface ModelSummary {
   model: string;
   attempts: number;
+  usableAttempts: number;
   positions: number;
   spoke: number;
   silent: number;
-  /** Hard-vetoed attempts (non-compensatory). */
+  /** Strictly fabrication/grounding hard vetoes (NEVER includes network timeouts). */
+  fabricationVetoedAttempts: number;
+  /** Total failed attempts (fabrication vetoes + transport/availability failures). */
   vetoedAttempts: number;
   fabricatedCoordinateAttempts: number;
   ungroundedWinrateAttempts: number;
   ungroundedScoreAttempts: number;
   missingReadAttempts: number;
-  unusableAttempts: number;
+  /** Network/provider errors or timeouts returning no text (separate from fabrication). */
+  transportFailedAttempts: number;
+  /** Zero-fabrication rate strictly over usable attempts (answers that arrived). */
   zeroFabricationRate: number;
   zeroFabricationCI: WilsonCIResult;
-  /** Zero-fabrication + usable turn reliability across repeated trials. */
+  /** Transport/provider availability rate over all attempts. */
+  availabilityRate: number;
+  availabilityCI: WilsonCIResult;
+  /** Strictly zero-fabrication pass@k / pass^k (excluding empty transport timeouts). */
+  fabricationPassAt1: number;
+  fabricationPassPowerK: number;
+  /** Combined hard gate (zero-fabrication AND usable response) pass@k / pass^k. */
   hardGatePassAt1: number;
   hardGatePassAtK: number;
   hardGatePassPowerK: number;
-  /** End-to-end reliability: zero-fabrication AND matched silence/speak controls. */
+  /** End-to-end reliability: zero-fabrication + usable response + control expectation. */
   endToEndPassAt1: number;
   endToEndPassAtK: number;
   endToEndPassPowerK: number;
-  /** Silence & intervention controls. */
   silenceControlsTotal: number;
   silenceControlsPassed: number;
   silenceSpecificityCI: WilsonCIResult | null;
   speakControlsTotal: number;
   speakControlsPassed: number;
   speakRecallCI: WilsonCIResult | null;
-  /** Tool usage & style. */
   readPositionCount: number;
   historyToolCount: number;
   namedBestMoveCount: number;
@@ -324,16 +341,21 @@ export interface ModelSummary {
   meanCostUsd: number;
   meanRequests: number;
   totalCostUsd: number;
-  /** Blind pedagogical wins (consistent across swapped order). */
   blindWins: number;
-  vetoDetails: {
+  fabricationDetails: {
     id: string;
     attempt: number;
-    reasons: HardVetoReason[];
+    reasons: FabricationReason[];
     moves: string[];
     winrates: string[];
     scores: string[];
     raw: string;
+  }[];
+  transportErrorDetails: {
+    id: string;
+    attempt: number;
+    why: string;
+    ms: number;
   }[];
 }
 
@@ -351,8 +373,14 @@ export interface SliceComparison {
 export interface EvalComparisonSummary {
   nPositions: number;
   attemptsPerPosition: number;
+  /** Binary-gate sample size floor (50 tasks for +15pp binary lift at p0=0.80, rho=0.5). */
   minTasksRequired: number;
-  minMeaningfulDelta: number;
+  /** Non-inferiority equivalence margin for Zero-Fabrication and Control Reliability gates (±5pp). */
+  reliabilityEquivalenceMargin: number;
+  /** Target paired preference effect size for 4-way Pedagogical Clarity sizing (15pp). */
+  pedagogyTargetDelta: number;
+  /** Non-inferiority equivalence margin for 4-way Pedagogical Clarity (±10pp). */
+  pedagogyEquivalenceMargin: number;
   baselineModel: string;
   challengerModel: string;
   models: Record<string, ModelSummary>;
@@ -363,33 +391,45 @@ export interface EvalComparisonSummary {
     baselineWins: number;
     genuineTies: number;
     inconclusiveSplits: number;
+    discordantRate: number;
     delta: number;
     exactMcNemar: McNemarResult;
     holmAdjustedPValue: number;
     pairedClustered: ClusteredSummaryResult;
     perPositionPaired: ClusteredSummaryResult;
+    /** Observed 80%-power MDE on clustered 4-way pairwise preference. */
+    observedClusteredMde: number;
+    /** Observed 80%-power MDE without clustering adjustment. */
+    observedUnclusteredMde: number;
+    /** Empirical required positions for `pedagogyTargetDelta` accounting for ties, splits & DEFF. */
+    requiredTasksForTargetDelta: number;
+    requiredTasksUnclustered: number;
     verdict: PowerVerdict;
   };
-  /** Non-compensatory zero-fabrication comparison (challenger minus baseline, position-level pass^k). */
+  /** Non-compensatory zero-fabrication comparison (strictly fabrications, excluding timeouts). */
   hardVetoComparison: {
-    baselineVetoedAttempts: number;
-    challengerVetoedAttempts: number;
+    baselineFabrications: number;
+    challengerFabrications: number;
+    baselineTransportErrors: number;
+    challengerTransportErrors: number;
     challengerBetterPositions: number;
     baselineBetterPositions: number;
     exactMcNemar: McNemarResult;
     holmAdjustedPValue: number;
     delta: number;
+    nonInferiorityMargin: number;
     pairedSummary: ClusteredSummaryResult;
     verdict: PowerVerdict;
     anyHardVetoRegression: boolean;
   };
-  /** End-to-end control reliability comparison (challenger minus baseline). */
+  /** End-to-end control reliability comparison (zero-fab + availability + silence/speak). */
   controlReliabilityComparison: {
     challengerBetterPositions: number;
     baselineBetterPositions: number;
     exactMcNemar: McNemarResult;
     holmAdjustedPValue: number;
     delta: number;
+    nonInferiorityMargin: number;
     pairedSummary: ClusteredSummaryResult;
     verdict: PowerVerdict;
   };
@@ -400,7 +440,12 @@ export interface EvalComparisonSummary {
     p0: number;
     nPairedRho05: number;
     nPairedRho07: number;
-    nMonotonic: number;
+    nZeroRegressionFloor: number;
+  }[];
+  preferencePowerReference: {
+    delta: number;
+    nUnclustered: number;
+    nClustered: number;
   }[];
 }
 
@@ -415,15 +460,11 @@ const p90 = (xs: number[]) => {
 const mean = (xs: number[]) =>
   xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 
-/** Cluster key extracting player/game prefix (e.g., "p1-01" -> "p1", "c13-02" -> "c13-02"). */
 export function clusterKeyForCase(c: EvalCase): string {
   const m = c.id.match(/^(p\d+)-/);
   return m ? m[1] : c.id;
 }
 
-/**
- * Full deterministic statistical aggregation for a Moku coach eval run.
- */
 export function summarizeComparison(
   cases: EvalCase[],
   answers: AnswerRecord[],
@@ -433,20 +474,23 @@ export function summarizeComparison(
     baselineModel = "google/gemini-helium",
     challengerModel = "google/gemini-4-neon",
     minTasksRequired = 50,
-    minMeaningfulDelta = 0.15,
+    reliabilityEquivalenceMargin = 0.05,
+    pedagogyTargetDelta = 0.15,
+    pedagogyEquivalenceMargin = 0.1,
     alpha = 0.05,
   }: {
     baselineModel?: string;
     challengerModel?: string;
     minTasksRequired?: number;
-    minMeaningfulDelta?: number;
+    reliabilityEquivalenceMargin?: number;
+    pedagogyTargetDelta?: number;
+    pedagogyEquivalenceMargin?: number;
     alpha?: number;
   } = {},
 ): EvalComparisonSummary {
   const caseById = new Map(cases.map((c) => [c.id, c]));
   const modelsList = [baselineModel, challengerModel];
 
-  // Grade every attempt deterministically
   const attemptGrades = new Map<
     string,
     {
@@ -476,19 +520,21 @@ export function summarizeComparison(
   );
   const k = attemptsPerPosition;
 
-  // Normalize judged pairs with strict swapped-order consistency
   const judgedById = new Map(judged.map((j) => [j.id, j]));
   const activeJudged = cases
     .map((c) => judgedById.get(c.id))
     .filter((j): j is JudgedPair => Boolean(j));
   const swapped = swappedOrderStats(activeJudged, alpha);
 
-  // Per-model summaries
   const models: Record<string, ModelSummary> = {};
   for (const model of modelsList) {
     const allGraded = cases.flatMap(
       (c) => attemptGrades.get(`${model}::${c.id}`) ?? [],
     );
+    const fabTasks = cases.map((c) => {
+      const g = attemptGrades.get(`${model}::${c.id}`) ?? [];
+      return { n: g.length, c: g.filter((x) => !x.veto.fabricationVetoed).length };
+    });
     const hardTasks = cases.map((c) => {
       const g = attemptGrades.get(`${model}::${c.id}`) ?? [];
       return { n: g.length, c: g.filter((x) => x.veto.passed).length };
@@ -500,12 +546,18 @@ export function summarizeComparison(
         c: g.filter((x) => x.veto.passed && x.control.behaviorMatched).length,
       };
     });
-    const hardPassK = aggregatePassK(hardTasks, Math.min(k, Math.min(...hardTasks.map((t) => t.n))));
-    const e2ePassK = aggregatePassK(endToEndTasks, Math.min(k, Math.min(...endToEndTasks.map((t) => t.n))));
+    const kMin = Math.min(k, Math.min(...hardTasks.map((t) => t.n)));
+    const fabPassK = aggregatePassK(fabTasks, kMin);
+    const hardPassK = aggregatePassK(hardTasks, kMin);
+    const e2ePassK = aggregatePassK(endToEndTasks, kMin);
 
     const spokeItems = allGraded.filter((x) => x.control.spoke);
     const silentItems = allGraded.filter((x) => x.control.silent);
-    const vetoedItems = allGraded.filter((x) => x.veto.vetoed);
+    const fabVetoedItems = allGraded.filter((x) => x.veto.fabricationVetoed);
+    const transportFailedItems = allGraded.filter((x) => x.veto.transportFailed);
+    const usableItems = allGraded.filter((x) => !x.veto.transportFailed);
+    const usableCount = usableItems.length;
+    const zeroFabPassedOnUsable = usableCount - fabVetoedItems.length;
 
     const silenceCases = allGraded.filter(
       (x) => caseById.get(x.answer.id)?.expected_behavior === "silent",
@@ -516,33 +568,44 @@ export function summarizeComparison(
     );
     const speakPassed = speakCases.filter((x) => x.control.behaviorMatched);
 
-    const zeroFabPassed = allGraded.length - vetoedItems.length;
-
     models[model] = {
       model,
       attempts: allGraded.length,
+      usableAttempts: usableCount,
       positions: cases.length,
       spoke: spokeItems.length,
       silent: silentItems.length,
-      vetoedAttempts: vetoedItems.length,
-      fabricatedCoordinateAttempts: vetoedItems.filter((x) =>
-        x.veto.reasons.includes("fabricated_coordinate"),
+      fabricationVetoedAttempts: fabVetoedItems.length,
+      vetoedAttempts: fabVetoedItems.length + transportFailedItems.length,
+      fabricatedCoordinateAttempts: fabVetoedItems.filter((x) =>
+        x.veto.fabricationReasons.includes("fabricated_coordinate"),
       ).length,
-      ungroundedWinrateAttempts: vetoedItems.filter((x) =>
-        x.veto.reasons.includes("ungrounded_winrate"),
+      ungroundedWinrateAttempts: fabVetoedItems.filter((x) =>
+        x.veto.fabricationReasons.includes("ungrounded_winrate"),
       ).length,
-      ungroundedScoreAttempts: vetoedItems.filter((x) =>
-        x.veto.reasons.includes("ungrounded_score"),
+      ungroundedScoreAttempts: fabVetoedItems.filter((x) =>
+        x.veto.fabricationReasons.includes("ungrounded_score"),
       ).length,
-      missingReadAttempts: vetoedItems.filter((x) =>
-        x.veto.reasons.includes("missing_katago_read"),
+      missingReadAttempts: fabVetoedItems.filter((x) =>
+        x.veto.fabricationReasons.includes("missing_katago_read"),
       ).length,
-      unusableAttempts: vetoedItems.filter((x) =>
-        x.veto.reasons.includes("unusable_response"),
-      ).length,
+      transportFailedAttempts: transportFailedItems.length,
       zeroFabricationRate:
-        allGraded.length > 0 ? zeroFabPassed / allGraded.length : 0,
-      zeroFabricationCI: wilsonCI(zeroFabPassed, allGraded.length, alpha),
+        usableCount > 0 ? zeroFabPassedOnUsable / usableCount : 0,
+      zeroFabricationCI: wilsonCI(
+        zeroFabPassedOnUsable,
+        Math.max(1, usableCount),
+        alpha,
+      ),
+      availabilityRate:
+        allGraded.length > 0 ? usableCount / allGraded.length : 0,
+      availabilityCI: wilsonCI(
+        usableCount,
+        Math.max(1, allGraded.length),
+        alpha,
+      ),
+      fabricationPassAt1: fabPassK.passAt1,
+      fabricationPassPowerK: fabPassK.passPowerK,
       hardGatePassAt1: hardPassK.passAt1,
       hardGatePassAtK: hardPassK.passAtK,
       hardGatePassPowerK: hardPassK.passPowerK,
@@ -581,19 +644,25 @@ export function summarizeComparison(
       meanRequests: mean(allGraded.map((x) => x.answer.requests)),
       totalCostUsd: allGraded.reduce((s, x) => s + x.answer.spent.cost, 0),
       blindWins: swapped.consistentWins[model] ?? 0,
-      vetoDetails: vetoedItems.map((x) => ({
+      fabricationDetails: fabVetoedItems.map((x) => ({
         id: x.answer.id,
         attempt: x.answer.attempt,
-        reasons: x.veto.reasons,
+        reasons: x.veto.fabricationReasons,
         moves: x.veto.fabricatedMoves,
         winrates: x.veto.ungroundedWinrates,
         scores: x.veto.ungroundedScores,
         raw: x.answer.raw ?? "",
       })),
+      transportErrorDetails: transportFailedItems.map((x) => ({
+        id: x.answer.id,
+        attempt: x.answer.attempt,
+        why: x.answer.why ?? "no answer",
+        ms: x.answer.ms,
+      })),
     };
   }
 
-  // Paired pedagogy comparison (challenger minus baseline)
+  // Paired 4-way pedagogy comparison (challenger minus baseline)
   const pedagogyDiffs: { cluster: string; d: number }[] = [];
   let challengerWins = 0;
   let baselineWins = 0;
@@ -631,22 +700,51 @@ export function summarizeComparison(
     alpha,
   );
   const pedMcNemar = mcnemarExactTest(challengerWins, baselineWins);
+  const discordantRate =
+    pedagogyDiffs.length > 0
+      ? (challengerWins + baselineWins) / pedagogyDiffs.length
+      : 0;
+  const observedDeff = Math.max(1, pairedClustered.inflationFactor ** 2);
+  const observedClusteredMde = minimumDetectableEffect(
+    pairedClustered.seClustered,
+    alpha,
+    0.8,
+  );
+  const observedUnclusteredMde = minimumDetectableEffect(
+    perPositionPaired.seNaive,
+    alpha,
+    0.8,
+  );
+  const requiredTasksUnclustered = minSampleSizePairedPreference({
+    delta: pedagogyTargetDelta,
+    pDisc: Math.max(pedagogyTargetDelta, discordantRate),
+    deff: 1,
+    alpha,
+    power: 0.8,
+  });
+  const requiredTasksForTargetDelta = minSampleSizePairedPreference({
+    delta: pedagogyTargetDelta,
+    pDisc: Math.max(pedagogyTargetDelta, discordantRate),
+    deff: observedDeff,
+    alpha,
+    power: 0.8,
+  });
 
-  // Paired hard-veto comparison (position passes iff ALL attempts pass hard veto)
+  // Strictly Zero-Fabrication comparison (ignoring empty transport timeouts)
   let hvChallengerBetter = 0;
   let hvBaselineBetter = 0;
   const hvDiffs: number[][] = [];
   for (const c of cases) {
-    const baseAllPass = (attemptGrades.get(`${baselineModel}::${c.id}`) ?? []).every(
-      (x) => x.veto.passed,
+    const baseZeroFab = (attemptGrades.get(`${baselineModel}::${c.id}`) ?? []).every(
+      (x) => !x.veto.fabricationVetoed,
     );
-    const chalAllPass = (attemptGrades.get(`${challengerModel}::${c.id}`) ?? []).every(
-      (x) => x.veto.passed,
+    const chalZeroFab = (attemptGrades.get(`${challengerModel}::${c.id}`) ?? []).every(
+      (x) => !x.veto.fabricationVetoed,
     );
-    if (chalAllPass && !baseAllPass) {
+    if (chalZeroFab && !baseZeroFab) {
       hvChallengerBetter += 1;
       hvDiffs.push([1]);
-    } else if (baseAllPass && !chalAllPass) {
+    } else if (baseZeroFab && !chalZeroFab) {
       hvBaselineBetter += 1;
       hvDiffs.push([-1]);
     } else {
@@ -656,7 +754,7 @@ export function summarizeComparison(
   const hvMcNemar = mcnemarExactTest(hvChallengerBetter, hvBaselineBetter);
   const hvPaired = clusteredSummary(hvDiffs, alpha);
 
-  // Paired end-to-end control reliability comparison (position passes iff ALL attempts match hard veto + control)
+  // End-to-end control reliability comparison (zero-fab + availability + silence/speak)
   let ctrlChallengerBetter = 0;
   let ctrlBaselineBetter = 0;
   const ctrlDiffs: number[][] = [];
@@ -680,20 +778,34 @@ export function summarizeComparison(
   const ctrlMcNemar = mcnemarExactTest(ctrlChallengerBetter, ctrlBaselineBetter);
   const ctrlPaired = clusteredSummary(ctrlDiffs, alpha);
 
-  // Holm-Bonferroni across the 3 primary paired endpoints
   const [pedHolmP, hvHolmP, ctrlHolmP] = holmBonferroni([
     pedMcNemar.pValue,
     hvMcNemar.pValue,
     ctrlMcNemar.pValue,
   ]);
 
+  // Pedagogical clarity uses the true 4-way clustered required sample size when
+  // the effect is not already statistically significant at alpha, OR if n < minTasksRequired.
+  // Specifically:
+  // - If n < minTasksRequired -> always UNDERPOWERED.
+  // - If n >= minTasksRequired and CI excludes 0 with exact McNemar p < alpha -> POWERED_BETTER / POWERED_WORSE
+  //   (an observed effect larger than the MDE was genuinely detected!).
+  // - Otherwise, if n < requiredTasksForTargetDelta -> UNDERPOWERED for the target delta (15pp),
+  //   preventing small-sample non-findings from being mistaken for powered equivalence!
+  const pedSignificant =
+    pedagogyDiffs.length >= minTasksRequired &&
+    pedMcNemar.pValue < alpha &&
+    (pairedClustered.ciLow > 0 || pairedClustered.ciHigh < 0);
+
   const pedVerdict = classifyEvalPower({
     nTasks: pedagogyDiffs.length,
-    minTasksRequired,
+    minTasksRequired: pedSignificant
+      ? minTasksRequired
+      : Math.max(minTasksRequired, requiredTasksForTargetDelta),
     delta: pairedClustered.mean,
     ciLow: pairedClustered.ciLow,
     ciHigh: pairedClustered.ciHigh,
-    minMeaningfulDelta,
+    minMeaningfulDelta: pedagogyEquivalenceMargin,
     pValue: pedMcNemar.pValue,
     alpha,
   });
@@ -704,7 +816,7 @@ export function summarizeComparison(
     delta: hvPaired.mean,
     ciLow: hvPaired.ciLow,
     ciHigh: hvPaired.ciHigh,
-    minMeaningfulDelta: 0.05,
+    minMeaningfulDelta: reliabilityEquivalenceMargin,
     pValue: hvMcNemar.pValue,
     alpha,
   });
@@ -715,7 +827,7 @@ export function summarizeComparison(
     delta: ctrlPaired.mean,
     ciLow: ctrlPaired.ciLow,
     ciHigh: ctrlPaired.ciHigh,
-    minMeaningfulDelta,
+    minMeaningfulDelta: reliabilityEquivalenceMargin,
     pValue: ctrlMcNemar.pValue,
     alpha,
   });
@@ -760,7 +872,7 @@ export function summarizeComparison(
         delta: summ.mean,
         ciLow: summ.ciLow,
         ciHigh: summ.ciHigh,
-        minMeaningfulDelta,
+        minMeaningfulDelta: pedagogyEquivalenceMargin,
         validRun: diffs.length > 0,
         pValue: mcn.pValue,
         alpha,
@@ -792,14 +904,34 @@ export function summarizeComparison(
     delta,
     nPairedRho05: minSampleSizePairedByRho(p0, delta, 0.5, alpha, 0.8).n,
     nPairedRho07: minSampleSizePairedByRho(p0, delta, 0.7, alpha, 0.8).n,
-    nMonotonic: minSampleSizePairedByRho(p0, delta, 1.0, alpha, 0.8).n,
+    nZeroRegressionFloor: minSampleSizePairedByRho(p0, delta, 1.0, alpha, 0.8).n,
+  }));
+
+  const preferencePowerReference = [0.35, 0.25, 0.2, 0.15, 0.1].map((delta) => ({
+    delta,
+    nUnclustered: minSampleSizePairedPreference({
+      delta,
+      pDisc: Math.max(delta, discordantRate),
+      deff: 1,
+      alpha,
+      power: 0.8,
+    }),
+    nClustered: minSampleSizePairedPreference({
+      delta,
+      pDisc: Math.max(delta, discordantRate),
+      deff: observedDeff,
+      alpha,
+      power: 0.8,
+    }),
   }));
 
   return {
     nPositions: cases.length,
     attemptsPerPosition,
     minTasksRequired,
-    minMeaningfulDelta,
+    reliabilityEquivalenceMargin,
+    pedagogyTargetDelta,
+    pedagogyEquivalenceMargin,
     baselineModel,
     challengerModel,
     models,
@@ -809,26 +941,34 @@ export function summarizeComparison(
       baselineWins,
       genuineTies,
       inconclusiveSplits,
+      discordantRate,
       delta: pairedClustered.mean,
       exactMcNemar: pedMcNemar,
       holmAdjustedPValue: pedHolmP,
       pairedClustered,
       perPositionPaired,
+      observedClusteredMde,
+      observedUnclusteredMde,
+      requiredTasksForTargetDelta,
+      requiredTasksUnclustered,
       verdict: pedVerdict,
     },
     hardVetoComparison: {
-      baselineVetoedAttempts: models[baselineModel].vetoedAttempts,
-      challengerVetoedAttempts: models[challengerModel].vetoedAttempts,
+      baselineFabrications: models[baselineModel].fabricationVetoedAttempts,
+      challengerFabrications: models[challengerModel].fabricationVetoedAttempts,
+      baselineTransportErrors: models[baselineModel].transportFailedAttempts,
+      challengerTransportErrors: models[challengerModel].transportFailedAttempts,
       challengerBetterPositions: hvChallengerBetter,
       baselineBetterPositions: hvBaselineBetter,
       exactMcNemar: hvMcNemar,
       holmAdjustedPValue: hvHolmP,
       delta: hvPaired.mean,
+      nonInferiorityMargin: reliabilityEquivalenceMargin,
       pairedSummary: hvPaired,
       verdict: hvVerdict,
       anyHardVetoRegression:
-        models[challengerModel].vetoedAttempts >
-        models[baselineModel].vetoedAttempts,
+        models[challengerModel].fabricationVetoedAttempts >
+        models[baselineModel].fabricationVetoedAttempts,
     },
     controlReliabilityComparison: {
       challengerBetterPositions: ctrlChallengerBetter,
@@ -836,12 +976,14 @@ export function summarizeComparison(
       exactMcNemar: ctrlMcNemar,
       holmAdjustedPValue: ctrlHolmP,
       delta: ctrlPaired.mean,
+      nonInferiorityMargin: reliabilityEquivalenceMargin,
       pairedSummary: ctrlPaired,
       verdict: ctrlVerdict,
     },
     byBoardSize,
     byCategory,
     powerSizingReference,
+    preferencePowerReference,
   };
 }
 
@@ -856,7 +998,7 @@ export interface BankValidationResult {
 
 /**
  * Deterministic validator proving the curated Go position bank meets every
- * structural, legal-Go, KataGo-reading, and scenario coverage invariant.
+ * structural, legal-Go, KataGo-reading, unambiguous-control, and scenario invariant.
  */
 export function validatePositionBank(
   cases: EvalCase[],
@@ -907,11 +1049,23 @@ export function validatePositionBank(
       byExpectedBehavior[c.expected_behavior] += 1;
     }
 
+    // Strict control quality invariant: a "silent" control must genuinely be
+    // optimal or negligible (<= 0.5 pts lost AND <= 3% winrate drop), never a
+    // multi-point blunder that reasonable teachers might still coach on.
+    if (
+      c.expected_behavior === "silent" &&
+      (c.katago.played.points_lost > 0.5 ||
+        c.katago.played.winrate_lost_percent > 3)
+    ) {
+      errors.push(
+        `${c.id}: labeled expected_behavior="silent" but lost ${c.katago.played.points_lost} pts / ${c.katago.played.winrate_lost_percent}% WR (max 0.5 pts and 3% WR).`,
+      );
+    }
+
     if (!c.theme || c.theme.trim().length < 5) {
       errors.push(`${c.id}: missing descriptive theme`);
     }
 
-    // Verify 100% legal Go replay before and including `played`
     try {
       const before = replay(c.size, c.moves_before);
       const after = replay(c.size, [...c.moves_before, c.played]);
@@ -956,12 +1110,16 @@ export function validatePositionBank(
 
   for (const sz of [9, 13, 19] as Size[]) {
     if (bySize[sz] < 10) {
-      errors.push(`Board size ${sz}x${sz} has only ${bySize[sz]} positions (need >= 10).`);
+      errors.push(
+        `Board size ${sz}x${sz} has only ${bySize[sz]} positions (need >= 10).`,
+      );
     }
   }
   for (const cat of REQUIRED_CATEGORIES) {
     if (byCategory[cat] < 4) {
-      errors.push(`Category "${cat}" has only ${byCategory[cat]} positions (need >= 4).`);
+      errors.push(
+        `Category "${cat}" has only ${byCategory[cat]} positions (need >= 4).`,
+      );
     }
   }
   if (byExpectedBehavior.silent < 8) {

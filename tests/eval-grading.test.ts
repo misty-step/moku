@@ -143,13 +143,17 @@ test("zero-fabrication hard veto passes faithful replies and kills every planted
   assert.equal(noRead.vetoed, true);
   assert.ok(noRead.reasons.includes("missing_katago_read"));
 
-  // Mutant 6: unusable empty/errored output
+  // Mutant 6: transport timeout / unusable empty output -> transportFailed=true, NOT a fabrication!
   const errored = gradeHardVeto(
     { ...baseTurn, text: null, raw: undefined, why: "unreachable" },
     facts,
   );
   assert.equal(errored.vetoed, true);
+  assert.equal(errored.passed, false);
+  assert.equal(errored.transportFailed, true);
+  assert.equal(errored.fabricationVetoed, false);
   assert.ok(errored.reasons.includes("unusable_response"));
+  assert.deepEqual(errored.fabricationReasons, []);
 });
 
 test("silence control & conciseness grading distinguishes optimal silence, concise coaching, and markdown slop", () => {
@@ -305,11 +309,12 @@ test("summarizeComparison keeps zero-fabrication hard vetoes strictly non-compen
 
   // Hard Veto Gate is strictly separate and flags Challenger regression!
   assert.equal(summary.hardVetoComparison.anyHardVetoRegression, true);
-  assert.equal(summary.hardVetoComparison.baselineVetoedAttempts, 0);
-  assert.equal(summary.hardVetoComparison.challengerVetoedAttempts, 16);
+  assert.equal(summary.hardVetoComparison.baselineFabrications, 0);
+  assert.equal(summary.hardVetoComparison.challengerFabrications, 16);
+  assert.equal(summary.hardVetoComparison.baselineTransportErrors, 0);
   assert.equal(summary.hardVetoComparison.verdict.status, "POWERED_WORSE");
-  assert.equal(summary.models["google/gemini-helium"].hardGatePassPowerK, 1);
-  assert.ok(summary.models["google/gemini-4-neon"].hardGatePassPowerK < 0.86);
+  assert.equal(summary.models["google/gemini-helium"].fabricationPassPowerK, 1);
+  assert.ok(summary.models["google/gemini-4-neon"].fabricationPassPowerK < 0.86);
 
   // Underpowered 25-position slice MUST be labeled UNDERPOWERED
   const smallSlice = summarizeComparison(
@@ -320,6 +325,21 @@ test("summarizeComparison keeps zero-fabrication hard vetoes strictly non-compen
   );
   assert.equal(smallSlice.pedagogy.verdict.status, "UNDERPOWERED");
   assert.equal(smallSlice.pedagogy.verdict.powered, false);
+});
+
+test("validatePositionBank rejects multi-point blunders mislabeled as silent controls", () => {
+  const dir = new URL("../evals/coach-eval/positions/", import.meta.url).pathname;
+  const cases: EvalCase[] = readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(dir + f, "utf8")));
+  // Mutate a clear 18.5-point blunder to expected_behavior="silent"
+  const mutated = cases.map((c) =>
+    c.id === "p1-01" ? { ...c, expected_behavior: "silent" as const } : c,
+  );
+  const res = validatePositionBank(mutated, 50);
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => e.includes("p1-01") && e.includes("silent")));
 });
 
 test("curated position bank on disk meets >=50 real Go positions, board sizes, scenarios, and Go legality", () => {
@@ -357,9 +377,16 @@ test("committed coach-eval-report.md and summary.json reflect >=50 positions wit
 
   assert.doesNotMatch(report, /\$\{[^}]+\}/, "Report must not contain uninterpolated template placeholders");
   assert.match(report, /Power Verdict Badge/);
+  assert.match(report, /Pre-Set Non-Inferiority Margin/);
+  assert.match(report, /±5\.0pp/);
   assert.match(report, /Exact McNemar/);
   assert.match(report, /Wilson CI/);
   assert.match(report, /pass\^2/);
   assert.match(report, /Swapped-order consistency/);
   assert.match(report, /Zero-Fabrication Hard Veto Gate/);
+  assert.match(report, /Transport Errors \(Separate\)/);
+  assert.match(report, /Zero-Regression Floor \(ρ = 1/);
+  assert.match(report, /4-Way Blind Pairwise Preference/);
+  assert.equal(summary.summary.hardVetoComparison.baselineFabrications, 0);
+  assert.equal(summary.summary.hardVetoComparison.challengerFabrications, 0);
 });

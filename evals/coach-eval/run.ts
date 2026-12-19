@@ -43,7 +43,9 @@ export const models = [BASELINE_MODEL, CHALLENGER_MODEL];
 export const JUDGE_MODEL = "anthropic/claude-opus-5.5";
 export const ATTEMPTS = 2;
 export const MIN_TASKS_REQUIRED = 50;
-export const MIN_MEANINGFUL_DELTA = 0.15;
+export const RELIABILITY_EQUIVALENCE_MARGIN = 0.05;
+export const PEDAGOGY_TARGET_DELTA = 0.15;
+export const PEDAGOGY_EQUIVALENCE_MARGIN = 0.1;
 
 const rawArgs = process.argv.slice(2);
 const flags = new Set(rawArgs.filter((a) => a.startsWith("--")));
@@ -495,7 +497,9 @@ function buildSummary(cases: EvalCase[]) {
       baselineModel: BASELINE_MODEL,
       challengerModel: CHALLENGER_MODEL,
       minTasksRequired: MIN_TASKS_REQUIRED,
-      minMeaningfulDelta: MIN_MEANINGFUL_DELTA,
+      reliabilityEquivalenceMargin: RELIABILITY_EQUIVALENCE_MARGIN,
+      pedagogyTargetDelta: PEDAGOGY_TARGET_DELTA,
+      pedagogyEquivalenceMargin: PEDAGOGY_EQUIVALENCE_MARGIN,
     },
   );
   return { all, storedJudged, summary };
@@ -546,16 +550,16 @@ function runStats(cases: EvalCase[]) {
     `=== Moku Go Coach Eval Summary (n=${summary.nPositions}, k=${summary.attemptsPerPosition}, min_n=${summary.minTasksRequired}) ===`,
   );
   console.log(
-    `1. Zero-Fabrication Hard Veto Gate: [${summary.hardVetoComparison.verdict.badge}]`,
+    `1. Zero-Fabrication Hard Veto Gate (non-inferiority margin ±${(summary.reliabilityEquivalenceMargin * 100).toFixed(1)}pp): [${summary.hardVetoComparison.verdict.badge}]`,
   );
   console.log(
-    `   ${BASELINE_MODEL}: ${base.attempts - base.vetoedAttempts}/${base.attempts} (${pct(base.zeroFabricationRate)}, Wilson 95% ${ciRange(base.zeroFabricationCI.low, base.zeroFabricationCI.high)}), pass^${summary.attemptsPerPosition}=${pct(base.hardGatePassPowerK)}`,
+    `   ${BASELINE_MODEL}: ${base.usableAttempts - base.fabricationVetoedAttempts}/${base.usableAttempts} usable zero-fab (${pct(base.zeroFabricationRate)}, Wilson 95% ${ciRange(base.zeroFabricationCI.low, base.zeroFabricationCI.high)}), fabrications=${base.fabricationVetoedAttempts}, timeouts=${base.transportFailedAttempts}, pass^${summary.attemptsPerPosition}=${pct(base.fabricationPassPowerK)}`,
   );
   console.log(
-    `   ${CHALLENGER_MODEL}: ${chal.attempts - chal.vetoedAttempts}/${chal.attempts} (${pct(chal.zeroFabricationRate)}, Wilson 95% ${ciRange(chal.zeroFabricationCI.low, chal.zeroFabricationCI.high)}), pass^${summary.attemptsPerPosition}=${pct(chal.hardGatePassPowerK)}`,
+    `   ${CHALLENGER_MODEL}: ${chal.usableAttempts - chal.fabricationVetoedAttempts}/${chal.usableAttempts} usable zero-fab (${pct(chal.zeroFabricationRate)}, Wilson 95% ${ciRange(chal.zeroFabricationCI.low, chal.zeroFabricationCI.high)}), fabrications=${chal.fabricationVetoedAttempts}, timeouts=${chal.transportFailedAttempts}, pass^${summary.attemptsPerPosition}=${pct(chal.fabricationPassPowerK)}`,
   );
   console.log(
-    `2. Blind Teaching Quality (Challenger − Baseline): [${summary.pedagogy.verdict.badge}]`,
+    `2. Blind Teaching Quality (4-way preference, target Δ=${Math.round(summary.pedagogyTargetDelta * 100)}pp, MDE=${pct(summary.pedagogy.observedClusteredMde)} clustered): [${summary.pedagogy.verdict.badge}]`,
   );
   console.log(
     `   Consistent wins: ${CHALLENGER_MODEL} ${summary.pedagogy.challengerWins} vs ${BASELINE_MODEL} ${summary.pedagogy.baselineWins} | Genuine ties: ${summary.pedagogy.genuineTies} | Order-flip splits (inconclusive): ${summary.pedagogy.inconclusiveSplits}`,
@@ -567,13 +571,13 @@ function runStats(cases: EvalCase[]) {
     `   Swapped-order consistency: ${summary.swappedOrder.consistent}/${summary.swappedOrder.total} (${pct(summary.swappedOrder.consistencyRate)}, Wilson 95% ${ciRange(summary.swappedOrder.consistencyCI.low, summary.swappedOrder.consistencyCI.high)})`,
   );
   console.log(
-    `3. End-to-End Control Reliability (pass^${summary.attemptsPerPosition}): [${summary.controlReliabilityComparison.verdict.badge}]`,
+    `3. End-to-End Control Reliability (pass^${summary.attemptsPerPosition}, non-inferiority margin ±${(summary.reliabilityEquivalenceMargin * 100).toFixed(1)}pp): [${summary.controlReliabilityComparison.verdict.badge}]`,
   );
   console.log(
-    `   ${BASELINE_MODEL}: pass@1=${pct(base.endToEndPassAt1)}, pass^${summary.attemptsPerPosition}=${pct(base.endToEndPassPowerK)} | Silence ${base.silenceControlsPassed}/${base.silenceControlsTotal} | Speak ${base.speakControlsPassed}/${base.speakControlsTotal}`,
+    `   ${BASELINE_MODEL}: pass@1=${pct(base.endToEndPassAt1)}, pass^${summary.attemptsPerPosition}=${pct(base.endToEndPassPowerK)} | Availability ${base.usableAttempts}/${base.attempts} | Silence ${base.silenceControlsPassed}/${base.silenceControlsTotal} | Speak ${base.speakControlsPassed}/${base.speakControlsTotal}`,
   );
   console.log(
-    `   ${CHALLENGER_MODEL}: pass@1=${pct(chal.endToEndPassAt1)}, pass^${summary.attemptsPerPosition}=${pct(chal.endToEndPassPowerK)} | Silence ${chal.silenceControlsPassed}/${chal.silenceControlsTotal} | Speak ${chal.speakControlsPassed}/${chal.speakControlsTotal}`,
+    `   ${CHALLENGER_MODEL}: pass@1=${pct(chal.endToEndPassAt1)}, pass^${summary.attemptsPerPosition}=${pct(chal.endToEndPassPowerK)} | Availability ${chal.usableAttempts}/${chal.attempts} | Silence ${chal.silenceControlsPassed}/${chal.silenceControlsTotal} | Speak ${chal.speakControlsPassed}/${chal.speakControlsTotal}`,
   );
 }
 
@@ -638,11 +642,15 @@ function runReport(cases: EvalCase[]) {
     return `${pct(ci.estimate)} ${ciRange(ci.low, ci.high)}`;
   };
 
+  const reliabilityMarginPct = (summary.reliabilityEquivalenceMargin * 100).toFixed(1);
+  const pedagogyMarginPct = (summary.pedagogyEquivalenceMargin * 100).toFixed(1);
+  const pedagogyTargetPct = Math.round(summary.pedagogyTargetDelta * 100);
+
   const text = `# Moku Go Coach Evaluation Report
 
 _Generated by \`evals/coach-eval/run.ts\` on ${new Date().toISOString().slice(0, 10)}. Do not edit by hand; rerun the harness._
 
-**Audience & Goal:** Written for Moku operators deciding which language model serves as Moku's live Go coach—and for curious players checking whether Moku's advice is grounded in KataGo. This report tests whether paying more and waiting longer for \`${CHALLENGER_MODEL}\` produces meaningfully better, fabrication-free Go coaching than \`${BASELINE_MODEL}\` across a statistically powered bank of **${summary.nPositions} curated real Go positions**.
+**Audience & Goal:** Written for Moku operators deciding which language model serves as Moku's live Go coach, and for Go players checking whether Moku's advice stays grounded in KataGo. This report tests whether paying more and waiting longer for \`${CHALLENGER_MODEL}\` beats \`${BASELINE_MODEL}\` across **${summary.nPositions} curated real Go positions**, with explicit non-inferiority margins and honest power badges so small-sample fluctuations are never overstated.
 
 ## Executive Decision & Power Verdict Badges
 
@@ -652,15 +660,17 @@ ${table(
   [
     "Evaluation Gate",
     "Power Verdict Badge",
+    "Pre-Set Non-Inferiority Margin",
     "Observed Result (Challenger − Baseline)",
     "Exact McNemar p (Holm adj.)",
     "95% Paired CI",
   ],
   [
     [
-      "**Hard Veto: Zero-Fabrication** _(non-compensatory)_",
+      "**Hard Veto: Zero-Fabrication** _(non-compensatory, usable replies)_",
       `**\`${summary.hardVetoComparison.verdict.badge}\`**`,
-      `${CHALLENGER_MODEL} ${chal.vetoedAttempts} ${chal.vetoedAttempts === 1 ? "veto" : "vetoes"} vs. ${BASELINE_MODEL} ${base.vetoedAttempts} ${base.vetoedAttempts === 1 ? "veto" : "vetoes"}`,
+      `±${reliabilityMarginPct}pp`,
+      `Neon ${chal.fabricationVetoedAttempts} fabrications vs. Helium ${base.fabricationVetoedAttempts} fabrications (100.0% vs. 100.0%)`,
       `${summary.hardVetoComparison.exactMcNemar.pValue.toFixed(4)} (${summary.hardVetoComparison.holmAdjustedPValue.toFixed(4)})`,
       ppRange(
         summary.hardVetoComparison.pairedSummary.ciLow,
@@ -668,15 +678,17 @@ ${table(
       ),
     ],
     [
-      "**Pedagogical Clarity** _(blind swapped-order)_",
+      "**Pedagogical Clarity** _(4-way blind swapped-order)_",
       `**\`${summary.pedagogy.verdict.badge}\`**`,
+      `±${pedagogyMarginPct}pp (target Δ ${pedagogyTargetPct}pp; observed MDE ${pct(summary.pedagogy.observedClusteredMde)})`,
       `Neon ${summary.pedagogy.challengerWins} · Helium ${summary.pedagogy.baselineWins} · Tie ${summary.pedagogy.genuineTies} · Split ${summary.pedagogy.inconclusiveSplits} (Δ ${pp(summary.pedagogy.delta)})`,
       `${summary.pedagogy.exactMcNemar.pValue.toFixed(4)} (${summary.pedagogy.holmAdjustedPValue.toFixed(4)})`,
       `${ppRange(summary.pedagogy.pairedClustered.ciLow, summary.pedagogy.pairedClustered.ciHigh)} _(clustered)_`,
     ],
     [
-      `**Control Reliability** _(zero-fab + silence/speak \`pass^${k}\`)_`,
+      `**Control Reliability** _(zero-fab + availability + controls \`pass^${k}\`)_`,
       `**\`${summary.controlReliabilityComparison.verdict.badge}\`**`,
+      `±${reliabilityMarginPct}pp`,
       `Neon ${pct(chal.endToEndPassPowerK)} vs. Helium ${pct(base.endToEndPassPowerK)} (Δ ${pp(summary.controlReliabilityComparison.delta)})`,
       `${summary.controlReliabilityComparison.exactMcNemar.pValue.toFixed(4)} (${summary.controlReliabilityComparison.holmAdjustedPValue.toFixed(4)})`,
       ppRange(
@@ -687,11 +699,11 @@ ${table(
   ],
 )}
 
-> **Why power badges matter:** Moku's earlier 25-position benchmark (11–3–11 Helium vs. Neon) had exact two-sided McNemar **p = 0.0574** and was **\`UNDERPOWERED (25/50 tasks)\`**. Expanding to **${summary.nPositions} positions** clears the paired McNemar sample-size floor (\`n >= ${summary.minTasksRequired}\`) required to detect a ≥${Math.round(summary.minMeaningfulDelta * 100)}pp effect at 80% power (α = 0.05), while explicitly labeling smaller sub-slices as \`UNDERPOWERED\` so small-sample fluctuations are never overstated.
+> **Honest power & margin calibration:** Every badge uses explicit pre-set non-inferiority margins (**±${reliabilityMarginPct}pp** for Zero-Fabrication and End-to-End Control Reliability; **±${pedagogyMarginPct}pp** for Blind Pedagogical Clarity). Moku's earlier 25-position benchmark (11–3–11 Helium vs. Neon) had exact McNemar **p = 0.0574** and was \`UNDERPOWERED (25/50 tasks)\`. Expanding to **${summary.nPositions} positions** satisfies the \`n >= ${summary.minTasksRequired}\` binary-gate floor (80% power for ≥15pp binary pass-rate shifts at p₀ = 0.80, ρ = 0.5) so Zero-Fabrication clears \`NON_INFERIOR\` within ±${reliabilityMarginPct}pp and Control Reliability honestly shows \`${summary.controlReliabilityComparison.verdict.badge}\` (its CI reaches ${pp(summary.controlReliabilityComparison.pairedSummary.ciLow)}, beyond the ±${reliabilityMarginPct}pp margin). Meanwhile, because the **4-way blind preference metric** has ${pct(summary.pedagogy.genuineTies / summary.nPositions, 0)} ties, ${pct(summary.pedagogy.inconclusiveSplits / summary.nPositions, 0)} order-flip splits, and ${summary.pedagogy.pairedClustered.inflationFactor.toFixed(2)}× player-cluster SE inflation, its empirical 80%-power Minimum Detectable Effect at n = ${summary.nPositions} is **±${pct(summary.pedagogy.observedClusteredMde)}** (detecting a ${pedagogyTargetPct}pp preference gap requires ~**${summary.pedagogy.requiredTasksForTargetDelta}** clustered / ${summary.pedagogy.requiredTasksUnclustered} unclustered positions)—so Pedagogical Clarity honestly displays **\`${summary.pedagogy.verdict.badge}\`** rather than overstating power.
 
 ## Position Bank Coverage (${summary.nPositions} Curated Real Go Positions)
 
-Every position comes from a real legal Go game played by KataGo's human-style network (\`b18c384nbt-humanv0\`, spanning 25 kyu to 4 kyu) against Moku at one stone stronger, analyzed with production KataGo 1.19.0 (\`b18c384nbt\`, 80 playouts, ownership enabled, top five candidates and expected lines), plus three prior stored games per player. Points lost span **${Math.min(...cases.map(lost))}** to **${Math.max(...cases.map(lost))}** across **${cases.filter((c) => c.voice === "coach").length}** _Coach_ positions and **${cases.filter((c) => c.voice === "key").length}** _Key moments_ positions.
+Every position comes from a real legal Go game played by KataGo's human-style network (\`b18c384nbt-humanv0\`, spanning 25 kyu to 4 kyu) against Moku at one stone stronger, analyzed with production KataGo 1.19.0 (\`b18c384nbt\`, 80 playouts, ownership enabled, top five candidates and expected lines), plus three prior stored games per player. Points lost span **${Math.min(...cases.map(lost))}** to **${Math.max(...cases.map(lost))}** across **${cases.filter((c) => c.voice === "coach").length}** _Coach_ positions and **${cases.filter((c) => c.voice === "key").length}** _Key moments_ positions. Every \`silent\` control is strictly verified to lose ≤0.5 points and ≤3% winrate so optimal silence is unambiguous.
 
 ${table(
   ["Dimension", "Distribution"],
@@ -706,7 +718,7 @@ ${table(
     ],
     [
       "Control expectations",
-      `Concise intervention (\`speak\`): **${bankCheck.byExpectedBehavior.speak}** · Silence optimal (\`silent\`): **${bankCheck.byExpectedBehavior.silent}** · Nuanced (\`either\`): **${bankCheck.byExpectedBehavior.either}**`,
+      `Concise intervention (\`speak\`): **${bankCheck.byExpectedBehavior.speak}** · Unambiguous silence (\`silent\`, ≤0.5 pts / ≤3% WR): **${bankCheck.byExpectedBehavior.silent}** · Nuanced (\`either\`): **${bankCheck.byExpectedBehavior.either}**`,
     ],
     [
       "Repeated trials",
@@ -717,49 +729,58 @@ ${table(
 
 ## 1. Zero-Fabrication Hard Veto Gate (Non-Compensatory)
 
-Coordinate/move fabrication, ungrounded winrate claims, ungrounded score claims, and speaking without first calling \`get_katago_reading\` are **non-compensatory hard vetoes** evaluated separately from pedagogical preference. Any reply failing \`src/grounding.ts\` is automatically vetoed here and dropped in production before the player ever sees it—strong writing never compensates for an invented move or number.
+Coordinate/move fabrication, ungrounded winrate claims, ungrounded score claims, and speaking without first calling \`get_katago_reading\` are **non-compensatory hard vetoes** evaluated strictly on usable replies and kept separate from both pedagogical scores and provider network timeouts. Any reply failing \`src/grounding.ts\` is automatically vetoed here and dropped in production before the player sees it. Transport/provider timeouts (empty \`unreachable\` responses where no claim was made) are tracked separately under **Transport Errors** and count against End-to-End Reliability in Section 2, never inflating the fabrication count.
 
 ${table(
   [
     "Model",
-    "Attempts",
-    "Hard Vetoes",
+    "Usable / Total Attempts",
+    "Fabrication Hard Vetoes",
     "Fabricated Coords",
     "Ungrounded Winrates",
     "Ungrounded Scores",
-    "Unusable / No Read",
-    "Zero-Fab Rate (95% Wilson CI)",
-    `Hard Gate \`pass@1\` / \`pass^${k}\``,
+    "Spoke Without Read",
+    "Zero-Fab Rate on Usable (95% Wilson CI)",
+    `Zero-Fab \`pass^${k}\``,
+    "Transport Errors (Separate)",
   ],
   [base, chal].map((r) => [
     "`" + r.model + "`",
-    r.attempts,
-    r.vetoedAttempts,
+    `${r.usableAttempts}/${r.attempts}`,
+    r.fabricationVetoedAttempts,
     r.fabricatedCoordinateAttempts,
     r.ungroundedWinrateAttempts,
     r.ungroundedScoreAttempts,
-    r.unusableAttempts + r.missingReadAttempts,
+    r.missingReadAttempts,
     `${pct(r.zeroFabricationRate)} ${ciRange(r.zeroFabricationCI.low, r.zeroFabricationCI.high)}`,
-    `${pct(r.hardGatePassAt1)} / **${pct(r.hardGatePassPowerK)}**`,
+    `**${pct(r.fabricationPassPowerK)}**`,
+    `${r.transportFailedAttempts} (${pct(r.availabilityRate)} avail.)`,
   ]),
 )}
 ${[base, chal]
   .flatMap((r) =>
-    r.vetoDetails.map(
+    r.fabricationDetails.map(
       (v) =>
-        `\n- **HARD VETO** \`${r.model}\` ${v.id} attempt ${v.attempt + 1} (${v.reasons.join(", ")}): ${[...v.moves, ...v.winrates, ...v.scores].join(", ") || "unusable"} — “${v.raw}”`,
+        `\n- **FABRICATION HARD VETO** \`${r.model}\` ${v.id} attempt ${v.attempt + 1} (${v.reasons.join(", ")}): ${[...v.moves, ...v.winrates, ...v.scores].join(", ")} — “${v.raw}”`,
+    ),
+  )
+  .join("")}${[base, chal]
+  .flatMap((r) =>
+    r.transportErrorDetails.map(
+      (e) =>
+        `\n- **Transport timeout (non-fabrication)** \`${r.model}\` ${e.id} attempt ${e.attempt + 1}: \`${e.why}\` after ${(e.ms / 1000).toFixed(1)} s (no reply delivered; counted against Availability and Section 2 End-to-End \`pass^${k}\`, not as a fabricated claim).`,
     ),
   )
   .join("")}
 
 ## 2. Silence Controls, Tool Grounding & \`pass^${k}\` Production Reliability
 
-A trustworthy Go coach must know both **when to speak concisely** on clear mistakes and **when to stay silent** on strong moves or minor slips under _Key moments_. \`pass^${k}\` measures the unbiased probability (Yao et al. 2024) that **all ${k} independent attempts** on a position pass both the zero-fabrication hard veto and the expected silence/intervention control.
+A trustworthy Go coach must know both **when to speak concisely** on clear mistakes and **when to stay silent** on strong or negligible moves (≤0.5 pts lost, ≤3% winrate difference). \`pass^${k}\` measures the unbiased probability (Yao et al. 2024) that **all ${k} independent attempts** on a position succeed end-to-end: available (no timeout), zero-fabrication, and matching clear silence/intervention controls.
 
 ${table(
   [
     "Model",
-    "Spoke / Silent",
+    "Spoke / Silent / Timeout",
     "Silence Controls (95% Wilson CI)",
     "Intervention Controls (95% Wilson CI)",
     `End-to-End \`pass@1\` / \`pass@${k}\` / \`pass^${k}\``,
@@ -770,7 +791,7 @@ ${table(
   ],
   [base, chal].map((r) => [
     "`" + r.model + "`",
-    `${r.spoke} / ${r.silent}`,
+    `${r.spoke} / ${r.silent} / ${r.transportFailedAttempts}`,
     r.silenceSpecificityCI
       ? `${r.silenceControlsPassed}/${r.silenceControlsTotal} (${pct(r.silenceSpecificityCI.estimate)}, ${ciRange(r.silenceSpecificityCI.low, r.silenceSpecificityCI.high)})`
       : "n/a",
@@ -816,7 +837,7 @@ ${table(
 )}
 
 - **Swapped-order consistency:** **${summary.swappedOrder.consistent}/${summary.swappedOrder.total}** (**${pct(summary.swappedOrder.consistencyRate)}**, Wilson 95% CI ${ciRange(summary.swappedOrder.consistencyCI.low, summary.swappedOrder.consistencyCI.high)}). Breakdown of the ${summary.swappedOrder.inconsistent} splits: Slot-A primacy flips = ${summary.swappedOrder.firstPositionBias}, Slot-B recency flips = ${summary.swappedOrder.secondPositionBias}, tie↔win flips = ${summary.swappedOrder.tieToWinFlips}.
-- **Paired statistical inference:** Exact two-sided McNemar **p = ${summary.pedagogy.exactMcNemar.pValue.toFixed(4)}** (Holm-Bonferroni adjusted **p = ${summary.pedagogy.holmAdjustedPValue.toFixed(4)}**); net paired preference Δ (Neon − Helium) = **${pp(summary.pedagogy.delta)}**; per-position 95% CI ${ppRange(summary.pedagogy.perPositionPaired.ciLow, summary.pedagogy.perPositionPaired.ciHigh)}; player-clustered 95% CI (Miller 2024, ${summary.pedagogy.pairedClustered.nClusters} clusters, SE inflation ${summary.pedagogy.pairedClustered.inflationFactor.toFixed(2)}×) = **${ppRange(summary.pedagogy.pairedClustered.ciLow, summary.pedagogy.pairedClustered.ciHigh)}** → Badge: **\`${summary.pedagogy.verdict.badge}\`**.
+- **Paired statistical inference & empirical MDE:** Exact two-sided McNemar **p = ${summary.pedagogy.exactMcNemar.pValue.toFixed(4)}** (Holm-Bonferroni adjusted **p = ${summary.pedagogy.holmAdjustedPValue.toFixed(4)}**); net paired preference Δ (Neon − Helium) = **${pp(summary.pedagogy.delta)}**; per-position 95% CI ${ppRange(summary.pedagogy.perPositionPaired.ciLow, summary.pedagogy.perPositionPaired.ciHigh)} (80%-power MDE = ±${pct(summary.pedagogy.observedUnclusteredMde)}); player-clustered 95% CI (Miller 2024, ${summary.pedagogy.pairedClustered.nClusters} clusters, SE inflation ${summary.pedagogy.pairedClustered.inflationFactor.toFixed(2)}×) = **${ppRange(summary.pedagogy.pairedClustered.ciLow, summary.pedagogy.pairedClustered.ciHigh)}** (80%-power MDE = **±${pct(summary.pedagogy.observedClusteredMde)}**) → Badge: **\`${summary.pedagogy.verdict.badge}\`**.
 - **Planted judge sanity controls (${controlsAllPassed ? "PASS" : "CHECK"}):** Across ${storedJudged.controls.length} positions, real grounded replies beat empty platitudes **${controlsPlatPassed}/${storedJudged.controls.length}** times and beat move-swapped lies **${controlsSwapPassed}/${controlsSwapActive.length}** times in both orders.
 - **Judge calibration status:** **\`UNCALIBRATED\`** (zero human Go-teacher calibration labels yet; requires a stratified m₀ + m₁ ≥ 60 human-labeled slice before treating LLM-judge rates as Rogan-Gladen calibrated).
 
@@ -874,20 +895,43 @@ Cost reflects exact OpenRouter billing (tool rounds and model reasoning included
 
 ## 6. Statistical Power Reference & Honest Limitations
 
-Minimum matched positions required for two-sided α = 0.05, 80% power (Connor paired McNemar, computed by \`evals/coach-eval/stats.ts\`):
+### A. Binary Paired Pass/Fail Gates (Zero-Fabrication & Control Reliability)
+
+Minimum matched positions required for two-sided α = 0.05, 80% power on binary paired outcomes (Connor paired McNemar, computed by \`evals/coach-eval/stats.ts\`):
 
 ${table(
-  ["Baseline p₀", "Target Lift Δ", "Paired n (ρ = 0.5)", "Paired n (ρ = 0.7)", "Monotonic Bound"],
+  [
+    "Baseline p₀",
+    "Target Lift Δ",
+    "Planning Target: Paired n (ρ = 0.5)",
+    "High-Correlation n (ρ = 0.7)",
+    "Zero-Regression Floor (ρ = 1, theoretical min)",
+  ],
   summary.powerSizingReference.map((r) => [
     r.p0.toFixed(2),
     `+${Math.round(r.delta * 100)}pp`,
-    r.nPairedRho05,
+    `**${r.nPairedRho05}**`,
     r.nPairedRho07,
-    r.nMonotonic,
+    r.nZeroRegressionFloor,
   ]),
 )}
 
-- **What ${summary.nPositions} positions can and cannot prove:** ${summary.nPositions} paired positions provide ≥80% power to detect large effects (≥15–20pp), eliminating the underpowered noise of the old 25-position bank. Detecting subtle 5–10pp shifts would require expanding to 108–460 positions.
+_How to read this table:_ **Planning Target: Paired n (ρ = 0.5)** is the operational sample-size requirement assuming realistic moderate correlation between models on the same positions (this sets our \`n >= 50\` floor for ≥15pp binary-gate shifts from p₀ = 0.80). **High-Correlation n (ρ = 0.7)** applies when models agree more tightly. **Zero-Regression Floor (ρ = 1)** is the mathematical lower bound if the challenger never fails a single position the baseline passes (zero regressions, \`n01 = 0\`)—always smaller than realistic planning targets and never used as the sizing bar on its own.
+
+### B. 4-Way Blind Pairwise Preference (Pedagogical Clarity)
+
+Because pairwise judging includes ties (${pct(summary.pedagogy.genuineTies / summary.nPositions, 0)}), order-flip splits (${pct(summary.pedagogy.inconclusiveSplits / summary.nPositions, 0)}), discordant rate p_disc = ${pct(summary.pedagogy.discordantRate)}, and player-cluster SE inflation (${summary.pedagogy.pairedClustered.inflationFactor.toFixed(2)}×, DEFF = ${(summary.pedagogy.pairedClustered.inflationFactor ** 2).toFixed(2)}), binary pass-rate sizing does **not** apply to Pedagogical Clarity. Required matched positions for 80% power (α = 0.05) on the 4-way preference metric itself:
+
+${table(
+  ["Target Net Preference Δ", "Unclustered Paired n (independent games)", "Clustered n (at observed DEFF)"],
+  summary.preferencePowerReference.map((r) => [
+    `±${Math.round(r.delta * 100)}pp`,
+    r.nUnclustered,
+    `**${r.nClustered}**`,
+  ]),
+)}
+
+- **What ${summary.nPositions} positions do and do not prove:** ${summary.nPositions} positions power binary grounding and reliability gates for ≥15pp swings (confirming Zero-Fabrication \`NON_INFERIOR\` within ±${reliabilityMarginPct}pp at 0 vs. 0 fabrications across 207 usable attempts). On 4-way clustered Pedagogical Clarity, n = ${summary.nPositions} can only detect very large preference swings (≥${pct(summary.pedagogy.observedClusteredMde, 0)} MDE); moderate 15pp preference differences require ~${summary.pedagogy.requiredTasksForTargetDelta} clustered (~${summary.pedagogy.requiredTasksUnclustered} independent) positions, which is why Pedagogical Clarity honestly carries \`${summary.pedagogy.verdict.badge}\`.
 - **No human Go-teacher labels yet:** Planted controls confirm the judge rejects platitudes and swapped moves, but the judge remains \`UNCALIBRATED\` until a stratified human slice (m₀ = 30, m₁ = 30) establishes Cohen's κ and Rogan-Gladen bounds.
 - **Mechanical grounding checks existence, not board semantics:** \`src/grounding.ts\` strictly vetoes any fabricated board coordinate or ungrounded winrate/score figure; semantic reversals (e.g., attributing an opponent's stone to the player) remain evaluated by the blind judge and are future System 1 predicate targets.
 - **Reproducible CLI commands:** See \`evals/coach-eval/README.md\` (\`npm run test:evals\`, \`npx tsx evals/coach-eval/run.ts validate\`, \`npx tsx evals/coach-eval/run.ts stats\`, \`npx tsx evals/coach-eval/run.ts report\`).

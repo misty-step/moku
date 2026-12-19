@@ -2,7 +2,7 @@
  "schema": "eval-run/v1",
  "suite": "coach-eval",
  "repo": "misty-step/moku",
- "generated_at": "2026-12-19T19:00:49.801Z",
+ "generated_at": "2026-12-19T19:11:45.889Z",
  "chosen_model": "google/gemini-helium",
  "judge": "anthropic/claude-opus-5.5",
  "judge_calibration_status": "UNCALIBRATED",
@@ -17,16 +17,16 @@
   },
   "byCategory": {
    "opening": 9,
-   "fighting": 11,
+   "fighting": 12,
    "life-and-death": 7,
    "endgame": 7,
-   "beginner-coaching": 7,
-   "silence-control": 11
+   "beginner-coaching": 8,
+   "silence-control": 9
   },
   "byExpectedBehavior": {
    "speak": 38,
-   "silent": 11,
-   "either": 3
+   "silent": 9,
+   "either": 5
   },
   "errors": []
  },
@@ -34,24 +34,38 @@
   "nPositions": 52,
   "attemptsPerPosition": 2,
   "minTasksRequired": 50,
-  "minMeaningfulDelta": 0.15,
+  "reliabilityEquivalenceMargin": 0.05,
+  "pedagogyTargetDelta": 0.15,
+  "pedagogyEquivalenceMargin": 0.1,
   "baselineModel": "google/gemini-helium",
   "challengerModel": "google/gemini-4-neon",
   "models": {
    "google/gemini-helium": {
     "model": "google/gemini-helium",
     "attempts": 104,
+    "usableAttempts": 103,
     "positions": 52,
     "spoke": 83,
     "silent": 20,
+    "fabricationVetoedAttempts": 0,
     "vetoedAttempts": 1,
     "fabricatedCoordinateAttempts": 0,
     "ungroundedWinrateAttempts": 0,
     "ungroundedScoreAttempts": 0,
     "missingReadAttempts": 0,
-    "unusableAttempts": 1,
-    "zeroFabricationRate": 0.9903846153846154,
+    "transportFailedAttempts": 1,
+    "zeroFabricationRate": 1,
     "zeroFabricationCI": {
+     "estimate": 1,
+     "low": 0.9640452417154622,
+     "high": 1,
+     "halfWidth": 0.017977379142268914,
+     "k": 103,
+     "n": 103,
+     "alpha": 0.05
+    },
+    "availabilityRate": 0.9903846153846154,
+    "availabilityCI": {
      "estimate": 0.9903846153846154,
      "low": 0.9475322752358094,
      "high": 0.998300627152268,
@@ -60,21 +74,23 @@
      "n": 104,
      "alpha": 0.05
     },
+    "fabricationPassAt1": 1,
+    "fabricationPassPowerK": 1,
     "hardGatePassAt1": 0.9903846153846154,
     "hardGatePassAtK": 1,
     "hardGatePassPowerK": 0.9807692307692307,
-    "endToEndPassAt1": 0.9615384615384616,
-    "endToEndPassAtK": 0.9807692307692307,
-    "endToEndPassPowerK": 0.9423076923076923,
-    "silenceControlsTotal": 22,
-    "silenceControlsPassed": 19,
+    "endToEndPassAt1": 0.9903846153846154,
+    "endToEndPassAtK": 1,
+    "endToEndPassPowerK": 0.9807692307692307,
+    "silenceControlsTotal": 18,
+    "silenceControlsPassed": 18,
     "silenceSpecificityCI": {
-     "estimate": 0.8636363636363636,
-     "low": 0.6666501281479444,
-     "high": 0.9525099628973768,
-     "halfWidth": 0.14292991737471614,
-     "k": 19,
-     "n": 22,
+     "estimate": 1,
+     "low": 0.8241207761196292,
+     "high": 1,
+     "halfWidth": 0.0879396119401854,
+     "k": 18,
+     "n": 18,
      "alpha": 0.05
     },
     "speakControlsTotal": 76,
@@ -99,32 +115,30 @@
     "meanRequests": 1.9903846153846154,
     "totalCostUsd": 0.48991049999999986,
     "blindWins": 18,
-    "vetoDetails": [
+    "fabricationDetails": [],
+    "transportErrorDetails": [
      {
       "id": "c13-04",
       "attempt": 0,
-      "reasons": [
-       "unusable_response"
-      ],
-      "moves": [],
-      "winrates": [],
-      "scores": [],
-      "raw": ""
+      "why": "unreachable",
+      "ms": 25004
      }
     ]
    },
    "google/gemini-4-neon": {
     "model": "google/gemini-4-neon",
     "attempts": 104,
+    "usableAttempts": 104,
     "positions": 52,
     "spoke": 70,
     "silent": 34,
+    "fabricationVetoedAttempts": 0,
     "vetoedAttempts": 0,
     "fabricatedCoordinateAttempts": 0,
     "ungroundedWinrateAttempts": 0,
     "ungroundedScoreAttempts": 0,
     "missingReadAttempts": 0,
-    "unusableAttempts": 0,
+    "transportFailedAttempts": 0,
     "zeroFabricationRate": 1,
     "zeroFabricationCI": {
      "estimate": 1,
@@ -135,21 +149,33 @@
      "n": 104,
      "alpha": 0.05
     },
+    "availabilityRate": 1,
+    "availabilityCI": {
+     "estimate": 1,
+     "low": 0.9643786455721574,
+     "high": 1,
+     "halfWidth": 0.017810677213921232,
+     "k": 104,
+     "n": 104,
+     "alpha": 0.05
+    },
+    "fabricationPassAt1": 1,
+    "fabricationPassPowerK": 1,
     "hardGatePassAt1": 1,
     "hardGatePassAtK": 1,
     "hardGatePassPowerK": 1,
     "endToEndPassAt1": 0.9423076923076923,
     "endToEndPassAtK": 0.9807692307692307,
     "endToEndPassPowerK": 0.9038461538461539,
-    "silenceControlsTotal": 22,
-    "silenceControlsPassed": 22,
+    "silenceControlsTotal": 18,
+    "silenceControlsPassed": 18,
     "silenceSpecificityCI": {
      "estimate": 1,
-     "low": 0.8513451251873169,
+     "low": 0.8241207761196292,
      "high": 1,
-     "halfWidth": 0.07432743740634153,
-     "k": 22,
-     "n": 22,
+     "halfWidth": 0.0879396119401854,
+     "k": 18,
+     "n": 18,
      "alpha": 0.05
     },
     "speakControlsTotal": 76,
@@ -174,7 +200,8 @@
     "meanRequests": 2.0673076923076925,
     "totalCostUsd": 1.2996689999999995,
     "blindWins": 12,
-    "vetoDetails": []
+    "fabricationDetails": [],
+    "transportErrorDetails": []
    }
   },
   "swappedOrder": {
@@ -205,6 +232,7 @@
    "baselineWins": 18,
    "genuineTies": 15,
    "inconclusiveSplits": 7,
+   "discordantRate": 0.5769230769230769,
    "delta": -0.11538461538461539,
    "exactMcNemar": {
     "n10": 12,
@@ -212,7 +240,7 @@
     "nDisc": 30,
     "pValue": 0.36159460805356736
    },
-   "holmAdjustedPValue": 1,
+   "holmAdjustedPValue": 0.7231892161071347,
    "pairedClustered": {
     "nObservations": 52,
     "nClusters": 32,
@@ -235,72 +263,80 @@
     "ciHigh": 0.0906556702096046,
     "alpha": 0.05
    },
+   "observedClusteredMde": 0.36823513430033994,
+   "observedUnclusteredMde": 0.294515319003593,
+   "requiredTasksForTargetDelta": 312,
+   "requiredTasksUnclustered": 199,
    "verdict": {
-    "status": "INCONCLUSIVE",
-    "powered": true,
-    "badge": "INCONCLUSIVE",
-    "reason": "95% CI [-37.3pp, 14.2pp] spans zero (exact McNemar p=0.3616) and exceeds ±15pp (observed Δ=-11.5pp)."
+    "status": "UNDERPOWERED",
+    "powered": false,
+    "badge": "UNDERPOWERED (52/312 tasks)",
+    "reason": "Sample size n=52 is below the required n=312 to detect 10pp at 80% power."
    }
   },
   "hardVetoComparison": {
-   "baselineVetoedAttempts": 1,
-   "challengerVetoedAttempts": 0,
-   "challengerBetterPositions": 1,
+   "baselineFabrications": 0,
+   "challengerFabrications": 0,
+   "baselineTransportErrors": 1,
+   "challengerTransportErrors": 0,
+   "challengerBetterPositions": 0,
    "baselineBetterPositions": 0,
    "exactMcNemar": {
-    "n10": 1,
+    "n10": 0,
     "n01": 0,
-    "nDisc": 1,
+    "nDisc": 0,
     "pValue": 1
    },
    "holmAdjustedPValue": 1,
-   "delta": 0.019230769230769232,
+   "delta": 0,
+   "nonInferiorityMargin": 0.05,
    "pairedSummary": {
     "nObservations": 52,
     "nClusters": 52,
-    "mean": 0.019230769230769232,
-    "seNaive": 0.019230769230769235,
-    "seClustered": 0.019230769230769235,
+    "mean": 0,
+    "seNaive": 0,
+    "seClustered": 0,
     "inflationFactor": 1,
-    "ciLow": -0.018460845886926834,
-    "ciHigh": 0.0569223843484653,
-    "alpha": 0.05
-   },
-   "verdict": {
-    "status": "INCONCLUSIVE",
-    "powered": true,
-    "badge": "INCONCLUSIVE",
-    "reason": "95% CI [-1.8pp, 5.7pp] spans zero (exact McNemar p=1.0000) and exceeds ±5pp (observed Δ=1.9pp)."
-   },
-   "anyHardVetoRegression": false
-  },
-  "controlReliabilityComparison": {
-   "challengerBetterPositions": 3,
-   "baselineBetterPositions": 5,
-   "exactMcNemar": {
-    "n10": 3,
-    "n01": 5,
-    "nDisc": 8,
-    "pValue": 0.7265625000000008
-   },
-   "holmAdjustedPValue": 1,
-   "delta": -0.038461538461538464,
-   "pairedSummary": {
-    "nObservations": 52,
-    "nClusters": 52,
-    "mean": -0.038461538461538464,
-    "seNaive": 0.054658810513686526,
-    "seClustered": 0.054658810513686526,
-    "inflationFactor": 1,
-    "ciLow": -0.1455908385925319,
-    "ciHigh": 0.068667761669455,
+    "ciLow": 0,
+    "ciHigh": 0,
     "alpha": 0.05
    },
    "verdict": {
     "status": "NON_INFERIOR",
     "powered": true,
     "badge": "NON_INFERIOR",
-    "reason": "95% CI [-14.6pp, 6.9pp] falls entirely within ±15pp equivalence band."
+    "reason": "95% CI [0.0pp, 0.0pp] falls entirely within ±5pp equivalence band."
+   },
+   "anyHardVetoRegression": false
+  },
+  "controlReliabilityComparison": {
+   "challengerBetterPositions": 1,
+   "baselineBetterPositions": 5,
+   "exactMcNemar": {
+    "n10": 1,
+    "n01": 5,
+    "nDisc": 6,
+    "pValue": 0.21875000000000006
+   },
+   "holmAdjustedPValue": 0.6562500000000002,
+   "delta": -0.07692307692307693,
+   "nonInferiorityMargin": 0.05,
+   "pairedSummary": {
+    "nObservations": 52,
+    "nClusters": 52,
+    "mean": -0.07692307692307693,
+    "seNaive": 0.046329479799118146,
+    "seClustered": 0.04632947979911814,
+    "inflationFactor": 0.9999999999999999,
+    "ciLow": -0.16772718882503157,
+    "ciHigh": 0.013881034978877715,
+    "alpha": 0.05
+   },
+   "verdict": {
+    "status": "INCONCLUSIVE",
+    "powered": true,
+    "badge": "INCONCLUSIVE",
+    "reason": "95% CI [-16.8pp, 1.4pp] spans zero (exact McNemar p=0.2188) and exceeds ±5pp (observed Δ=-7.7pp)."
    }
   },
   "byBoardSize": [
@@ -321,7 +357,7 @@
      "status": "UNDERPOWERED",
      "powered": false,
      "badge": "UNDERPOWERED (20/50 tasks)",
-     "reason": "Sample size n=20 is below the required n=50 to detect 15pp at 80% power."
+     "reason": "Sample size n=20 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
@@ -341,7 +377,7 @@
      "status": "UNDERPOWERED",
      "powered": false,
      "badge": "UNDERPOWERED (16/50 tasks)",
-     "reason": "Sample size n=16 is below the required n=50 to detect 15pp at 80% power."
+     "reason": "Sample size n=16 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
@@ -361,7 +397,7 @@
      "status": "UNDERPOWERED",
      "powered": false,
      "badge": "UNDERPOWERED (16/50 tasks)",
-     "reason": "Sample size n=16 is below the required n=50 to detect 15pp at 80% power."
+     "reason": "Sample size n=16 is below the required n=50 to detect 10pp at 80% power."
     }
    }
   ],
@@ -383,27 +419,27 @@
      "status": "UNDERPOWERED",
      "powered": false,
      "badge": "UNDERPOWERED (9/50 tasks)",
-     "reason": "Sample size n=9 is below the required n=50 to detect 15pp at 80% power."
+     "reason": "Sample size n=9 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
     "key": "fighting",
-    "n": 11,
+    "n": 12,
     "baselineWins": 5,
-    "challengerWins": 2,
+    "challengerWins": 3,
     "genuineTies": 3,
     "inconclusiveSplits": 1,
     "exactMcNemar": {
-     "n10": 2,
+     "n10": 3,
      "n01": 5,
-     "nDisc": 7,
-     "pValue": 0.4531250000000002
+     "nDisc": 8,
+     "pValue": 0.7265625000000008
     },
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (11/50 tasks)",
-     "reason": "Sample size n=11 is below the required n=50 to detect 15pp at 80% power."
+     "badge": "UNDERPOWERED (12/50 tasks)",
+     "reason": "Sample size n=12 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
@@ -423,7 +459,7 @@
      "status": "UNDERPOWERED",
      "powered": false,
      "badge": "UNDERPOWERED (7/50 tasks)",
-     "reason": "Sample size n=7 is below the required n=50 to detect 15pp at 80% power."
+     "reason": "Sample size n=7 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
@@ -443,47 +479,47 @@
      "status": "UNDERPOWERED",
      "powered": false,
      "badge": "UNDERPOWERED (7/50 tasks)",
-     "reason": "Sample size n=7 is below the required n=50 to detect 15pp at 80% power."
+     "reason": "Sample size n=7 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
     "key": "beginner-coaching",
-    "n": 7,
+    "n": 8,
     "baselineWins": 2,
-    "challengerWins": 2,
+    "challengerWins": 3,
     "genuineTies": 0,
     "inconclusiveSplits": 3,
     "exactMcNemar": {
-     "n10": 2,
+     "n10": 3,
      "n01": 2,
-     "nDisc": 4,
+     "nDisc": 5,
      "pValue": 1
     },
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (7/50 tasks)",
-     "reason": "Sample size n=7 is below the required n=50 to detect 15pp at 80% power."
+     "badge": "UNDERPOWERED (8/50 tasks)",
+     "reason": "Sample size n=8 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
     "key": "silence-control",
-    "n": 11,
+    "n": 9,
     "baselineWins": 0,
-    "challengerWins": 2,
+    "challengerWins": 0,
     "genuineTies": 9,
     "inconclusiveSplits": 0,
     "exactMcNemar": {
-     "n10": 2,
+     "n10": 0,
      "n01": 0,
-     "nDisc": 2,
-     "pValue": 0.5
+     "nDisc": 0,
+     "pValue": 1
     },
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (11/50 tasks)",
-     "reason": "Sample size n=11 is below the required n=50 to detect 15pp at 80% power."
+     "badge": "UNDERPOWERED (9/50 tasks)",
+     "reason": "Sample size n=9 is below the required n=50 to detect 10pp at 80% power."
     }
    }
   ],
@@ -493,42 +529,69 @@
     "delta": 0.15,
     "nPairedRho05": 50,
     "nPairedRho07": 50,
-    "nMonotonic": 50
+    "nZeroRegressionFloor": 50
    },
    {
     "p0": 0.7,
     "delta": 0.15,
     "nPairedRho05": 67,
     "nPairedRho07": 50,
-    "nMonotonic": 50
+    "nZeroRegressionFloor": 50
    },
    {
     "p0": 0.5,
     "delta": 0.2,
     "nPairedRho05": 51,
     "nPairedRho07": 37,
-    "nMonotonic": 37
+    "nZeroRegressionFloor": 37
    },
    {
     "p0": 0.8,
     "delta": 0.1,
     "nPairedRho05": 108,
     "nPairedRho07": 77,
-    "nMonotonic": 77
+    "nZeroRegressionFloor": 77
    },
    {
     "p0": 0.5,
     "delta": 0.1,
     "nPairedRho05": 198,
     "nPairedRho07": 121,
-    "nMonotonic": 77
+    "nZeroRegressionFloor": 77
    },
    {
     "p0": 0.8,
     "delta": 0.05,
     "nPairedRho05": 460,
     "nPairedRho07": 281,
-    "nMonotonic": 155
+    "nZeroRegressionFloor": 155
+   }
+  ],
+  "preferencePowerReference": [
+   {
+    "delta": 0.35,
+    "nUnclustered": 35,
+    "nClustered": 55
+   },
+   {
+    "delta": 0.25,
+    "nUnclustered": 71,
+    "nClustered": 111
+   },
+   {
+    "delta": 0.2,
+    "nUnclustered": 111,
+    "nClustered": 174
+   },
+   {
+    "delta": 0.15,
+    "nUnclustered": 199,
+    "nClustered": 312
+   },
+   {
+    "delta": 0.1,
+    "nUnclustered": 451,
+    "nClustered": 706
    }
   ]
  }

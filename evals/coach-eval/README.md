@@ -47,15 +47,15 @@ npx tsx evals/coach-eval/curate.ts
 
 ## Non-Compensatory Hard Veto & Power Verdict Badges
 
-1. **Zero-Fabrication Hard Veto (Non-Compensatory):** Every reply is checked mechanically by `src/grounding.ts` and `evals/coach-eval/grading.ts`. Any fabricated board coordinate, ungrounded winrate/percentage claim, ungrounded point margin, missing `get_katago_reading` tool call, or unusable error triggers a hard veto—never averaged away by pedagogical clarity scores.
+1. **Zero-Fabrication Hard Veto (Non-Compensatory):** Every usable reply is checked mechanically by `src/grounding.ts` and `evals/coach-eval/grading.ts`. Any fabricated board coordinate, ungrounded winrate/percentage claim, ungrounded point margin, or speech without calling `get_katago_reading` triggers a fabrication hard veto—never averaged away by pedagogical clarity scores. Transport/provider timeouts (`unreachable`, empty response) are tracked separately under Availability and End-to-End Reliability (`pass^k`), never mislabeled as fabrications.
 2. **Swapped-Order Bias Consistency:** Blind pairwise judging (`anthropic/claude-opus-5.5`) evaluates every non-identical pair in both A/B and B/A order. A win counts only on order consensus; order-flip splits are tracked explicitly as `inconclusive` (never conflated with genuine ties) alongside primacy vs. recency position bias counts.
-3. **Production Reliability (`pass^k`):** Each model runs `k = 2` attempts per position. `pass^k` reports the unbiased probability that all `k` attempts pass both the zero-fabrication hard veto and clear silence/intervention controls.
-4. **Honest Power Verdict Badges:** Every comparison gate and sub-slice is classified strictly as:
+3. **Production Reliability (`pass^k`) & Unambiguous Controls:** Each model runs `k = 2` attempts per position. `pass^k` reports the unbiased probability that all `k` attempts pass zero-fabrication, availability, and clear silence/intervention controls. Every `silent` control is validated to have `<= 0.5` points lost and `<= 3%` winrate difference.
+4. **Honest Power Verdict Badges & Explicit Equivalence Margins:** Non-inferiority margins are explicit (**±5.0pp** for Zero-Fabrication and Control Reliability; **±10.0pp** for Pedagogical Clarity), and 4-way blind preference power is computed from its actual observed discordant rate and clustering DEFF (never borrowing binary pass-rate sizing):
    - `POWERED_BETTER` — `n >= min_tasks_required`, 95% paired CI strictly above 0, and exact two-sided McNemar `p < 0.05`.
    - `POWERED_WORSE` — `n >= min_tasks_required`, 95% paired CI strictly below 0, and exact two-sided McNemar `p < 0.05`.
-   - `NON_INFERIOR` — `n >= min_tasks_required` and 95% paired CI falls entirely inside `±min_meaningful_delta`.
-   - `INCONCLUSIVE` — `n >= min_tasks_required`, 95% CI spans 0 (or exact McNemar `p >= 0.05`) and exceeds the equivalence band.
-   - `UNDERPOWERED` — `n < min_tasks_required` (prevents small-sample slices, such as the legacy 25-position `11–3` `p = 0.0574` slice, from being overstated).
+   - `NON_INFERIOR` — `n >= min_tasks_required` and 95% paired CI falls entirely inside the stated `±margin` equivalence band.
+   - `INCONCLUSIVE` — `n >= min_tasks_required`, 95% CI spans 0 (or exact McNemar `p >= 0.05`) and exceeds the equivalence margin.
+   - `UNDERPOWERED` — `n < min_tasks_required` (including 4-way clustered preference when `n` is below the Connor + DEFF sample size needed for the target Δ, and all sub-slices).
 
 ## Decision Rule
 

@@ -12,7 +12,9 @@ suites:
     min_tasks_required: 50
     k_trials: 2
     primary_metric: blind_preference_with_zero_fabrication_veto
-    min_meaningful_delta: 0.15
+    reliability_equivalence_margin: 0.05
+    pedagogy_target_delta: 0.15
+    pedagogy_equivalence_margin: 0.10
     hard_vetoes:
       - fabricated_coordinate
       - ungrounded_winrate
