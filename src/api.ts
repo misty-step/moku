@@ -8,10 +8,14 @@ import { ledger, sgf, summary, unpack } from "./record";
 import { finished } from "./study";
 import type { Game } from "./types";
 
-const json = (data: unknown, status = 200, headers: HeadersInit = {}) =>
-  Response.json(data, {
+// Indented, so a person opening an endpoint in a browser can read it too.
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data, null, 2) + "\n", {
     status,
-    headers: { "cache-control": "no-store", ...headers },
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+    },
   });
 const docs = "/agents.md";
 const problem = (status: number, error: string) =>
