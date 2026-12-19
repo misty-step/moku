@@ -1450,7 +1450,9 @@ h3.verdict {
   .reads button[aria-pressed="true"] {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  .reads button span:last-child {
+  /* On a phone each candidate keeps the figure that tells them apart: the
+     score. The bar above already gives the win chance. */
+  .reads button span:first-of-type {
     display: none;
   }
   .reads button span {
