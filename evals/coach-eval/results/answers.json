@@ -551,15 +551,12 @@
   "model": "google/gemini-helium",
   "id": "p3-04",
   "attempt": 0,
-  "text": null,
-  "why": "ungrounded",
+  "text": "G4 let White take G5, dropping your winrate by 24 points. G5 was the stronger move there.",
   "raw": "G4 let White take G5, dropping your winrate by 24 points. G5 was the stronger move there.",
   "check": {
-   "ok": false,
+   "ok": true,
    "moves": [],
-   "numbers": [
-    "24 points"
-   ]
+   "numbers": []
   },
   "calls": [
    "get_katago_reading"

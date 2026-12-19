@@ -1,6 +1,7 @@
 // A mechanical check that a coaching reply invents nothing: every board point
 // it names and every score or win chance it quotes must appear in what the
-// tools returned. Production drops a reply that fails; the eval counts them.
+// tools returned. It checks that the figures exist, not that the sentence
+// around them is true. Production drops a reply that fails; the eval counts them.
 
 const coordinate = /\b([A-HJ-T])(1[0-9]|[1-9])\b/g;
 const words: Record<string, number> = {
@@ -38,6 +39,9 @@ function figures(facts: unknown) {
   return { points, percent };
 }
 
+const chance =
+  /\bwin(?:ning)?[\s-]?(?:chance|rate|percentage)s?\b|\bchances? of winning\b/i;
+
 export interface Grounding {
   ok: boolean;
   /** Board points named that no tool result contains. */
@@ -57,8 +61,14 @@ export function grounded(reply: string, facts: unknown[]): Grounding {
   const value = (s: string) => words[s.toLowerCase()] ?? Number(s);
   for (const m of reply.matchAll(
     new RegExp("\\b" + amount + "(?:\\s*|-)(?:points?|pts?)\\b", "gi"),
-  ))
-    if (!points.has(value(m[1]))) numbers.push(m[0]);
+  )) {
+    // "Win chance fell 24 points" is a percentage, said the way people say it.
+    const start = Math.max(0, reply.slice(0, m.index).search(/[^.;!?]*$/));
+    const end = m.index + reply.slice(m.index).search(/[.;!?](?:\s|$)|$/);
+    const ofChance = chance.test(reply.slice(start, end));
+    const n = value(m[1]);
+    if (!points.has(n) && !(ofChance && percent.has(n))) numbers.push(m[0]);
+  }
   for (const m of reply.matchAll(
     new RegExp("\\b" + amount + "\\s*(?:%|percent)", "gi"),
   ))

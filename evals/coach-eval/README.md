@@ -22,7 +22,8 @@ container (about an hour on four cores) and produces different games each time.
    or in the engine's lines, and each score or win chance quoted must be one the
    tools returned. `tests/coach.test.ts` proves the check on a faithful control
    and on planted inventions.
-2. **Teaching quality (blind).** `anthropic/claude-opus-5.5` compares the two
+2. **Teaching quality (blind).** Claude Opus 5.5 (called through OpenRouter as
+   `anthropic/claude-opus-5.5`) compares the two
    models' replies as A and B, then again swapped. Only a preference that
    survives the swap counts. The judge is itself tested on planted bad replies.
 3. **Latency and cost** per coaching turn, as billed.
@@ -45,9 +46,17 @@ Every full run is listed here; the report shows the latest.
 
 | Date       | Coach instructions                                                                                                                               | Judge preferred Helium / Neon / tie | Invented, Helium / Neon | Default |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- | ----------------------- | ------- |
-| 2026-12-19 | Speech line described as "two short sentences at most" (replies ran to 193 characters and overflowed short windows)                              | 5 / 6 / 14                          | 1 / 0                   | Helium  |
-| 2026-12-19 | Speech line described as "room for about twenty words" (a cold reviewer then read "Try E5" as advice for the next move, after E5 had been taken) | 9 / 6 / 10                          | 1 / 0                   | Helium  |
-| 2026-12-19 | As shipped: the coach is also told its words arrive after the opponent's reply, so it speaks of the move as past                                 | 10 / 4 / 11                         | 1 / 0                   | Helium  |
+| 2026-12-19 | Speech line described as "two short sentences at most" (replies ran to 193 characters and overflowed short windows)                              | 5 / 6 / 14                          | 0 / 0                   | Helium  |
+| 2026-12-19 | Speech line described as "room for about twenty words" (a cold reviewer then read "Try E5" as advice for the next move, after E5 had been taken) | 9 / 6 / 10                          | 0 / 0                   | Helium  |
+| 2026-12-19 | As shipped: the coach is also told its words arrive after the opponent's reply, so it speaks of the move as past                                 | 11 / 3 / 11                         | 0 / 0                   | Helium  |
+
+In each run the check, as first written, counted one Helium reply as an
+invention: it called a 24 or 25% fall in win chance "24 points", and the check
+read "points" as score. The check now knows a win chance can be counted in
+points (`tests/coach.test.ts` holds the cases), the stored replies of all three
+runs were checked again, and none names a point or a figure the tools did not
+return. The first two rows show the judge's tally as it stood; the last was
+judged again on the one position where Helium's reply had been withheld.
 
 ## What it cannot tell you
 

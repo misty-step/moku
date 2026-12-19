@@ -1,6 +1,6 @@
 {
  "judge": "anthropic/claude-opus-5.5",
- "cost": 1.202156,
+ "cost": 1.242236,
  "judged": [
   {
    "id": "p1-01",
@@ -215,16 +215,16 @@
    "looks": [
     {
      "first": "google/gemini-helium",
-     "better": "google/gemini-4-neon",
-     "reason": "A 24% drop in win chance is large enough to count as a key moment, so a comment is justified. Reply B matches the reading: about 1.1 points lost, a 24% winrate drop, and G5 as the engine's top choice. The ownership shift (G5 falling from 85% to 14%) backs its point that G4 left G5 open. It is brief and accurate, though light on why G5 matters. Silence would miss a meaningful moment."
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate, brief and suited to a key moment: a 24% win-chance drop with G5 as the best move. Reply A says G4 lets White take G5, which the ownership shift supports (G5 falls from 85% to 14% Black). That gives the learner a concrete consequence on the board. Reply B only says G5 was 'left open', though it correctly adds the 1.1-point loss. Neither explains what G5 achieves or uses the learner's history, so A is only marginally better."
     },
     {
      "first": "google/gemini-4-neon",
-     "better": "google/gemini-4-neon",
-     "reason": "The move dropped Black's winning chances by 24 points, from 39% to 15%. That is a real swing even at the Key moments setting, so a comment is warranted. Reply A is accurate: it names G5 as the point left open, which matches the reading's ownership shift of G5 from 85% to 14%. It also correctly states about a point lost and the 24% drop. It is thin on explanation but true and short. Silence misses a meaningful moment."
+     "better": "google/gemini-helium",
+     "reason": "Both replies flag G5 correctly, and a 24-point winrate drop justifies speaking at Key moments. B is slightly more concrete and precise. 'Let White take G5' matches the ownership shift (G5 falls from 85% to 14% Black). B also states the drop correctly as 24 percentage points, while A's '24%' is loosely worded. A's 'cost about a point' is accurate but adds little. Neither explains what G5 does on the board."
     }
    ],
-   "winner": "google/gemini-4-neon"
+   "winner": "google/gemini-helium"
   },
   {
    "id": "p3-05",

@@ -212,7 +212,8 @@ function App() {
   // The address a sign-in link was just sent to.
   const [mailed, setMailed] = useState("");
   const [keys, setKeys] = useState<ApiKey[] | null>(null);
-  const [keyName, setKeyName] = useState("");
+  // A name is already there, so one press makes a key.
+  const [keyName, setKeyName] = useState("My agent");
   const [keyMay, setKeyMay] = useState(keyScopes.map((k) => k.id));
   // A key just made: shown once, here, and never again.
   const [made, setMade] = useState<ApiKey | null>(null);
@@ -1645,7 +1646,7 @@ function App() {
                   void attemptTo(async () => {
                     setNotice("");
                     setMade(await sync.createKey(keyName.trim(), keyMay));
-                    setKeyName("");
+                    setKeyName("My agent");
                     setKeys(await sync.keys());
                   });
                 }}
@@ -1658,7 +1659,7 @@ function App() {
                     maxLength={32}
                     autoComplete="off"
                     onChange={(e) => setKeyName(e.target.value)}
-                    placeholder="My study agent"
+                    placeholder="My agent"
                   />
                 </label>
                 <fieldset className="checks">

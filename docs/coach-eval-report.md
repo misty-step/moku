@@ -16,19 +16,17 @@ Each reply is checked mechanically: every board point it names must be a stone o
 
 | Model                  | Attempts | Spoke | Chose silence | Invented a move or figure | No usable answer | Read the position first | Looked at the player's history | Named the engine's first choice |
 | ---------------------- | -------- | ----- | ------------- | ------------------------- | ---------------- | ----------------------- | ------------------------------ | ------------------------------- |
-| `google/gemini-helium` | 50       | 37    | 12            | 1                         | 0                | 50/50                   | 0/50                           | 37/37                           |
+| `google/gemini-helium` | 50       | 38    | 12            | 0                         | 0                | 50/50                   | 0/50                           | 38/38                           |
 | `google/gemini-4-neon` | 50       | 25    | 25            | 0                         | 0                | 50/50                   | 3/50                           | 25/25                           |
-
-- `google/gemini-helium`, p3-04, attempt 1: named 24 points — “G4 let White take G5, dropping your winrate by 24 points. G5 was the stronger move there.”
 
 ## 2. Teaching quality (blind, order swapped)
 
-`anthropic/claude-opus-5.5` saw each position's reading, the player's past mistakes, the setting and the two first-attempt replies as A and B, without model names, and then again with A and B swapped. A model wins a position only if it is preferred both times; anything else is a tie.
+Claude Opus 5.5 (the intent's `claude/opus-5-5`, called through OpenRouter, where it is named `anthropic/claude-opus-5.5`) saw each position's reading, the player's past mistakes, the setting and the two first-attempt replies as A and B, without model names, and then again with A and B swapped. A model wins a position only if it is preferred both times; anything else is a tie.
 
 |                                                              | Positions |
 | ------------------------------------------------------------ | --------- |
-| `google/gemini-helium` preferred in both orders              | 10        |
-| `google/gemini-4-neon` preferred in both orders              | 4         |
+| `google/gemini-helium` preferred in both orders              | 11        |
+| `google/gemini-4-neon` preferred in both orders              | 3         |
 | Tie (judged equal, or the preference flipped with the order) | 11        |
 | …of which the preference flipped with the order              | 3         |
 
@@ -47,8 +45,8 @@ Cost is what OpenRouter billed, tool rounds and the model's thinking included. L
 
 Written in `evals/coach-eval/README.md` before the first run: Helium is the default unless Neon is preferred in at least five more positions than Helium, or invents something in at least three fewer attempts.
 
-- Blind preference: Neon 4, Helium 10 (difference -6, bar 5).
-- Invented moves or figures: Helium 1, Neon 0 (difference 1, bar 3).
+- Blind preference: Neon 3, Helium 11 (difference -8, bar 5).
+- Invented moves or figures: Helium 0, Neon 0 (difference 0, bar 3).
 - Neon costs 2.6× as much per turn and takes 2.9× as long.
 
 ## What this does not show
@@ -56,10 +54,10 @@ Written in `evals/coach-eval/README.md` before the first run: Helium is the defa
 - **No human labels.** The judge was checked against planted defects, not against a Go teacher's own preferences. Treat the quality column as a screen, not a verdict.
 - **Twenty-five positions, one judge.** A difference of a few positions either way is noise.
 - **The players are KataGo's human-style network**, not people. Their mistakes are typical of each rank but their games are not anyone's real history.
-- **The accuracy check errs toward silence.** It reads “N points” as a score, so a reply that calls a 25% fall in win chance “25 points” is counted as an invention and dropped, even though the figure was in the reading. Each counted reply is quoted above so you can judge it yourself.
+- **The accuracy check is mechanical.** It confirms that every point and figure in a reply exists in what the tools returned, not that the sentence around them is sound; the judge's planted-swap control is what tests for that. When the check itself was corrected, the stored replies were checked again (`run.ts recheck`) and any position whose shown reply changed was judged again.
 - **Generation used a lighter search** (12 playouts a move, larger boards stopped early) than production play. The positions under test were read at the production setting.
 
-Judging cost $1.2022; the answers cost $0.8625.
+Judging cost $1.2422; the answers cost $0.8625.
 
 ## Every reply
 
@@ -143,9 +141,9 @@ Judging cost $1.2022; the answers cost $0.8625.
 
 ### p3-04 · 9×9 · Key moments · G4 lost 1.1 points (engine: G5)
 
-- `google/gemini-helium`: (Moku says nothing.)
+- `google/gemini-helium`: G4 let White take G5, dropping your winrate by 24 points. G5 was the stronger move there.
 - `google/gemini-4-neon`: G4 left G5 open and cost about a point, dropping your win chance by 24%. Playing G5 directly was better.
-- Judge: **`google/gemini-4-neon`** — A 24% drop in win chance is large enough to count as a key moment, so a comment is justified. Reply B matches the reading: about 1.1 points lost, a 24% winrate drop, and G5 as the engine's top choice. The ownership shift (G5 falling from 85% to 14%) backs its point that G4 left G5 open. It is brief and accurate, though light on why G5 matters. Silence would miss a meaningful moment.
+- Judge: **`google/gemini-helium`** — Both replies are accurate, brief and suited to a key moment: a 24% win-chance drop with G5 as the best move. Reply A says G4 lets White take G5, which the ownership shift supports (G5 falls from 85% to 14% Black). That gives the learner a concrete consequence on the board. Reply B only says G5 was 'left open', though it correctly adds the 1.1-point loss. Neither explains what G5 achieves or uses the learner's history, so A is only marginally better.
 
 ### p3-05 · 9×9 · Coach · G6 lost 0.3 points (engine: F4)
 

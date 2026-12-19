@@ -3,6 +3,7 @@
 // precomputed KataGo readings and player histories instead of a live engine.
 //
 //   OPENROUTER_API_KEY=... npx tsx evals/coach-eval/run.ts [answers] [judge] [report]
+//   OPENROUTER_API_KEY=... npx tsx evals/coach-eval/run.ts recheck report   # after changing src/grounding.ts
 //
 // With no step named, all three run. Results land in results/, the report in
 // docs/coach-eval-report.md. The decision rule is in README.md and was written
@@ -15,6 +16,7 @@ import {
   existsSync,
 } from "node:fs";
 import { coach, historyTools, type Turn, type Voice } from "../../src/coach";
+import { grounded } from "../../src/grounding";
 import { vertex } from "../../src/kata";
 import { unpack } from "../../src/record";
 import type { Game, Size, Stored } from "../../src/types";
@@ -172,35 +174,31 @@ interface Judged {
   looks: { first: string; better: string; reason: string }[];
   winner: string; // a model, or "tie"
 }
+let cost = 0;
+/** Two looks at one pair of replies, the second with the order swapped. */
+async function pair(c: Case, texts: Record<string, string>, names: string[]) {
+  const looks = [];
+  for (const order of [names, [...names].reverse()]) {
+    const v = await ask(
+      judge,
+      rubric,
+      brief(c, texts[order[0]], texts[order[1]]),
+    );
+    cost += v.cost;
+    looks.push({
+      first: order[0],
+      better: v.better === "tie" ? "tie" : order[v.better === "A" ? 0 : 1],
+      reason: v.reason,
+    });
+  }
+  // A win counts only when it survives swapping the order.
+  const winner = looks[0].better === looks[1].better ? looks[0].better : "tie";
+  return { id: c.id, looks, winner };
+}
 async function judging() {
   const all = load<Answer[]>("answers").filter((a) => a.attempt === 0);
   const of = (model: string, id: string) =>
     all.find((a) => a.model === model && a.id === id)!;
-  let cost = 0;
-  const pair = async (
-    c: Case,
-    texts: Record<string, string>,
-    names: string[],
-  ) => {
-    const looks = [];
-    for (const order of [names, [...names].reverse()]) {
-      const v = await ask(
-        judge,
-        rubric,
-        brief(c, texts[order[0]], texts[order[1]]),
-      );
-      cost += v.cost;
-      looks.push({
-        first: order[0],
-        better: v.better === "tie" ? "tie" : order[v.better === "A" ? 0 : 1],
-        reason: v.reason,
-      });
-    }
-    // A win counts only when it survives swapping the order.
-    const winner =
-      looks[0].better === looks[1].better ? looks[0].better : "tie";
-    return { id: c.id, looks, winner };
-  };
   const judged: Judged[] = await pool(cases, 5, (c) =>
     pair(
       c,
@@ -259,6 +257,47 @@ const mean = (xs: number[]) =>
   xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
 const seconds = (ms: number) => (ms / 1000).toFixed(1) + " s";
 const dollars = (n: number) => "$" + n.toFixed(4);
+
+/** The accuracy check is deterministic, so when the check itself is corrected
+ * the stored replies are checked again rather than asked for again. Positions
+ * where that changes what the judge was shown are judged again. */
+async function recheck() {
+  const before = load<Answer[]>("answers");
+  const after = before.map((a): Answer => {
+    if (!a.raw || a.why === "silent") return a;
+    const c = cases.find((c) => c.id === a.id)!;
+    const offered = tools(c) as Record<string, (args: object) => unknown>;
+    const check = grounded(a.raw, [
+      { played: vertex(c.played, c.size) },
+      ...a.calls.map((name) => offered[name]({})),
+    ]);
+    return check.ok
+      ? { ...a, text: a.raw, why: undefined, check }
+      : { ...a, text: null, why: "ungrounded", check };
+  });
+  const moved = after.filter((a, i) => seen(a) !== seen(before[i]));
+  for (const a of moved)
+    console.log("rechecked", a.model, a.id, a.attempt, a.why ?? "grounded");
+  save("answers", after);
+  const stored = load<{ judged: Judged[]; cost: number }>("judged");
+  cost = stored.cost;
+  for (const id of new Set(moved.filter((a) => !a.attempt).map((a) => a.id))) {
+    const c = cases.find((c) => c.id === id)!;
+    const again = await pair(
+      c,
+      Object.fromEntries(
+        models.map((m) => [
+          m,
+          seen(after.find((a) => a.model === m && a.id === id && !a.attempt)!),
+        ]),
+      ),
+      models,
+    );
+    stored.judged[stored.judged.findIndex((j) => j.id === id)] = again;
+    console.log("judged again", id, again.winner);
+  }
+  save("judged", { ...stored, cost });
+}
 
 function report() {
   const all = load<Answer[]>("answers");
@@ -373,7 +412,7 @@ ${rows
 
 ## 2. Teaching quality (blind, order swapped)
 
-\`${judge}\` saw each position's reading, the player's past mistakes, the setting and the two first-attempt replies as A and B, without model names, and then again with A and B swapped. A model wins a position only if it is preferred both times; anything else is a tie.
+Claude Opus 5.5 (the intent's \`claude/opus-5-5\`, called through OpenRouter, where it is named \`${judge}\`) saw each position's reading, the player's past mistakes, the setting and the two first-attempt replies as A and B, without model names, and then again with A and B swapped. A model wins a position only if it is preferred both times; anything else is a tie.
 
 ${table(
   ["", "Positions"],
@@ -422,7 +461,7 @@ Written in \`evals/coach-eval/README.md\` before the first run: Helium is the de
 - **No human labels.** The judge was checked against planted defects, not against a Go teacher's own preferences. Treat the quality column as a screen, not a verdict.
 - **Twenty-five positions, one judge.** A difference of a few positions either way is noise.
 - **The players are KataGo's human-style network**, not people. Their mistakes are typical of each rank but their games are not anyone's real history.
-- **The accuracy check errs toward silence.** It reads “N points” as a score, so a reply that calls a 25% fall in win chance “25 points” is counted as an invention and dropped, even though the figure was in the reading. Each counted reply is quoted above so you can judge it yourself.
+- **The accuracy check is mechanical.** It confirms that every point and figure in a reply exists in what the tools returned, not that the sentence around them is sound; the judge's planted-swap control is what tests for that. When the check itself was corrected, the stored replies were checked again (\`run.ts recheck\`) and any position whose shown reply changed was judged again.
 - **Generation used a lighter search** (12 playouts a move, larger boards stopped early) than production play. The positions under test were read at the production setting.
 
 Judging cost ${dollars(judgeCost)}; the answers cost ${dollars(all.reduce((s, a) => s + a.spent.cost, 0))}.
@@ -447,6 +486,7 @@ const steps = process.argv.slice(2);
 const want = (s: string) => !steps.length || steps.includes(s);
 if (want("answers")) await answers();
 if (want("judge")) await judging();
+if (steps.includes("recheck")) await recheck();
 if (want("report")) {
   if (!existsSync(file("judged"))) throw new Error("Run the judge step first.");
   report();

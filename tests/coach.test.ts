@@ -54,6 +54,31 @@ test("the grounding check passes a faithful reply and catches each kind of inven
     "15%",
   ]);
   assert.equal(grounded("E7 keeps a 9-point lead.", [reading]).ok, false);
+  // A win chance may be counted in "points"; a score may not borrow from it.
+  const swing = [
+    { points_lost: 1.1, winrate_lost_percent: 24, moves: "G4 G5" },
+  ];
+  assert.equal(
+    grounded("G4 let White take G5, dropping your winrate by 24 points.", swing)
+      .ok,
+    true,
+  );
+  assert.equal(
+    grounded("G4 cost about a point. Your win chance fell 24 points.", swing)
+      .ok,
+    true,
+  );
+  assert.deepEqual(grounded("G4 cost 24 points.", swing).numbers, [
+    "24 points",
+  ]);
+  assert.deepEqual(
+    grounded("Your win chance held. G4 cost 24 points.", swing).numbers,
+    ["24 points"],
+  );
+  assert.deepEqual(
+    grounded("G4 dropped your winrate by 30 points.", swing).numbers,
+    ["30 points"],
+  );
   // With no tool results there is nothing to stand on.
   assert.equal(grounded("E7 is better.", []).ok, false);
 });
