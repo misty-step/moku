@@ -14,8 +14,10 @@ import {
   Flag,
   Grid3x3,
   History,
+  KeyRound,
   Layers,
   Lightbulb,
+  LogOut,
   Maximize,
   Menu,
   MessageCircle,
@@ -25,8 +27,8 @@ import {
   Plus,
   Puzzle,
   ScanEye,
-  Smartphone,
   Sun,
+  Trash2,
   Undo2,
   UserRound,
   UserRoundCheck,
@@ -59,14 +61,13 @@ import {
   won,
   type Puzzle as Lesson,
 } from "./study";
-import { useSync } from "./sync";
+import { useSync, type ApiKey } from "./sync";
 import {
   about,
   ask,
   gloss,
   overlay,
   point,
-  remark,
   reply,
   voices,
   wake,
@@ -89,7 +90,7 @@ type Panel =
   | "profile"
   | "voice"
   | "account"
-  | "link";
+  | "keys";
 type Pop = "look" | "more" | "theme";
 const themes = { auto: Monitor, light: Sun, dark: Moon };
 const labelTheme = { auto: "System", light: "Light", dark: "Dark" };
@@ -156,19 +157,31 @@ const ago = (t: number) => {
       : "earlier today";
 };
 
-// A device link (/?link=CODE) opens straight onto "Link this device", with the
-// code filled in and still waiting for a deliberate tap. Read once, then
-// removed from the address bar.
-const linked = (() => {
-  const given = new URLSearchParams(location.search).get("link") ?? "";
-  if (given) history.replaceState(null, "", location.pathname);
-  return /^[A-HJ-NP-Z2-9]{8}$/.test(given) ? given : "";
+// What a personal API key may read, as the player chooses it.
+const keyScopes = [
+  { id: "profile", name: "Profile and rank" },
+  { id: "games", name: "Game history and moves" },
+  { id: "analysis", name: "KataGo analysis of your games" },
+];
+const dated = (t: number) =>
+  new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+// An emailed sign-in link lands back here: on Account, saying how it went.
+// Read once, then removed from the address bar.
+const arrived = (() => {
+  const query = new URLSearchParams(location.search);
+  const how = query.has("signed-in")
+    ? "in"
+    : query.has("sign-in-failed") || query.has("error")
+      ? "failed"
+      : "";
+  if (how) history.replaceState(null, "", location.pathname);
+  return how;
 })();
 function App() {
   const { games, game: g, select, save, merge, warning } = useLibrary();
   const sync = useSync(games, merge);
-  const synced = !!sync.me?.account;
-  const [panel, setPanel] = useState<Panel | null>(linked ? "link" : null);
+  const synced = !!sync.me?.user;
+  const [panel, setPanel] = useState<Panel | null>(arrived ? "account" : null);
   const [pop, setPop] = useState<Pop | null>(null);
   const [theme, setTheme] = useState<keyof typeof themes>(
     localStorage.theme || "auto",
@@ -193,13 +206,21 @@ function App() {
   const [mute, setMute] = useState(localStorage.muted === "yes");
   const [full, setFull] = useState(false);
   const [size, setSize] = useState<Size>(g.pos.size);
-  const [code, setCode] = useState(linked);
-  // A one-time code, and how many devices there were when it was made.
-  const [link, setLink] = useState<{ code: string; devices: number } | null>(
-    null,
-  );
+  const [code, setCode] = useState("");
+  const [email, setEmail] = useState("");
+  // The address a sign-in link was just sent to.
+  const [mailed, setMailed] = useState("");
+  const [keys, setKeys] = useState<ApiKey[] | null>(null);
+  const [keyName, setKeyName] = useState("");
+  const [keyMay, setKeyMay] = useState(keyScopes.map((k) => k.id));
+  // A key just made: shown once, here, and never again.
+  const [made, setMade] = useState<ApiKey | null>(null);
   const [notice, setNotice] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(
+    arrived === "failed"
+      ? "That sign-in link has expired or was already used. Ask for a new one."
+      : "",
+  );
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState<{
     index: number;
@@ -224,7 +245,10 @@ function App() {
   const [pick, setPick] = useState(0);
   const [land, setLand] = useState(false);
   const [reads, setReads] = useState<Record<string, Read | "failed">>({});
-  const [glosses, setGlosses] = useState<Record<string, string | null>>({});
+  // What the coach said about a move in review: waiting, its words, or nothing.
+  const [glosses, setGlosses] = useState<
+    Record<string, string | null | undefined>
+  >({});
   const [, setClock] = useState(0);
   const level = useMemo(() => progress(games), [games]);
   const p = useMemo(() => {
@@ -275,7 +299,10 @@ function App() {
     setPanel(which);
     setErr("");
     setNotice("");
-    setLink(null);
+    setMailed("");
+    setMade(null);
+    if (which === "keys")
+      sync.keys().then(setKeys, () => setErr("Couldn’t load your keys."));
   }
   function toggle(which: Pop) {
     setPop(pop === which ? null : which);
@@ -490,13 +517,27 @@ function App() {
               ]
             : earlier;
         setStall(null);
-        const text = you && remark(you, voice, g.pos.size, 1);
-        setSaid(
-          text && you
-            ? { text, verdict: you, game: g.id, at: pos.moves.length }
-            : null,
-        );
+        setSaid(null);
         commit({ ...g, pos, moments, updated: Date.now() });
+        // The engine measured a cost: ask the coach whether it has something
+        // to say. Its words arrive when ready, if the board hasn't moved on.
+        if (you && you.loss > 0 && voice !== "silent" && sync.me?.coach) {
+          const at = pos.moves.length;
+          void gloss(
+            replay(g.pos.size, g.pos.moves.slice(0, you.ply)),
+            you.played,
+            voice,
+            g.id,
+          ).then(
+            (text) =>
+              text &&
+              setSaid((now) =>
+                now && now.at > at
+                  ? now
+                  : { text, verdict: you, game: g.id, at },
+              ),
+          );
+        }
       },
       () => live && setStall("failed"),
     );
@@ -523,28 +564,30 @@ function App() {
       clearTimeout(timer);
     };
   }, [asking, key, reads[key] === undefined]);
-  // With a translator configured, add one plain sentence to a clear mistake.
+  // In review, the coach looks at the move the game continued with, once the
+  // player has rested on it, and says what it makes of it or nothing at all.
+  const told = key + ":" + voice;
   useEffect(() => {
     const best = read?.lines[0];
     if (
       !sync.me?.coach ||
+      voice === "silent" ||
       !read?.game ||
       read.game.final ||
       !best ||
-      key in glosses
+      read.game.move === best.move ||
+      told in glosses
     )
       return;
-    const sign = p.turn === 1 ? 1 : -1;
-    const loss = sign * (best.score - read.game.score);
-    if (loss < 2) return;
-    setGlosses((all) => ({ ...all, [key]: null }));
-    void gloss(p, {
-      played: read.game.move,
-      best,
-      loss,
-      drop: sign * (best.winrate - read.game.winrate),
-    }).then((text) => setGlosses((all) => ({ ...all, [key]: text })));
-  }, [read, key, sync.me?.coach]);
+    const played = read.game.move;
+    const timer = setTimeout(() => {
+      setGlosses((all) => ({ ...all, [told]: undefined }));
+      void gloss(p, played, voice, g.id).then((text) =>
+        setGlosses((all) => ({ ...all, [told]: text })),
+      );
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [read, told, sync.me?.coach]);
   const prev = useRef(g);
   useEffect(() => {
     if (
@@ -619,7 +662,7 @@ function App() {
           review.branch.length +
           (review.branch.length === 1 ? " move" : " moves")
         : moment && next !== undefined
-          ? `Turning point: ${point(next, p.size)} gave up ${about(moment.loss)}. Moku preferred ${point(moment.best, p.size)}.`
+          ? `${point(next, p.size)} lost ${about(moment.loss)} · KataGo’s choice: ${point(moment.best, p.size)}`
           : p.passes === 2
             ? "Step back to explore another move."
             : "Place a stone to try a variation."
@@ -665,9 +708,7 @@ function App() {
           ? won(g)
             ? "rueful"
             : "pleased"
-          : speaking && !speaking.verdict.loss
-            ? "pleased"
-            : "idle";
+          : "idle";
   const voiceName = voices.find((v) => v.id === voice)!.name;
   const rank = level.games
     ? (level.settled ? "" : "About ") + rankName(level.grade)
@@ -685,7 +726,7 @@ function App() {
     profile: "Your progress",
     voice: "Moku’s voice",
     account: "Account",
-    link: "Link this device",
+    keys: "Personal API keys",
   };
   const sizes = (
     <div className="choices" aria-label="Board size">
@@ -731,10 +772,21 @@ function App() {
     [games, g.id],
   );
   const accountLine = synced
-    ? sync.me!.account!.devices > 1
-      ? `Synced across ${sync.me!.account!.devices} devices`
-      : "Sync is on for this device"
+    ? "Signed in · your games follow you"
     : "Guest · saved in this browser only";
+  const copy = (text: string, done: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => setNotice(done),
+      () => setErr("Couldn’t copy. Select the text instead."),
+    );
+  const forAgent = (k: string) =>
+    [
+      "You can read my Go games, rank and KataGo analysis on Moku. It is read-only.",
+      `Documentation: ${location.origin}/agents.md`,
+      `Base URL: ${location.origin}/api/v1`,
+      `Send this header with every request: Authorization: Bearer ${k}`,
+      "Start with GET /api/v1/me, then GET /api/v1/games.",
+    ].join("\n");
   let across: ReactNode;
   if (lesson || review)
     across = (
@@ -853,7 +905,7 @@ function App() {
             onClick={() => open("account")}
           >
             {synced ? <UserRoundCheck /> : <UserRound />}
-            <span>{synced ? "Synced" : "Guest"}</span>
+            <span>{synced ? "Signed in" : "Guest"}</span>
           </button>
           <Icon label="Menu" icon={Menu} act={() => open("menu")} />
           <Icon
@@ -912,7 +964,8 @@ function App() {
               choose={setPick}
               land={land}
               setLand={setLand}
-              gloss={glosses[key]}
+              gloss={glosses[told]}
+              considering={told in glosses && glosses[told] === undefined}
               retry={() => setReads(({ [key]: _, ...rest }) => rest)}
               close={() => {
                 setAsking(false);
@@ -1145,7 +1198,7 @@ function App() {
           back={
             panel === "invite" || panel === "join"
               ? () => open("new")
-              : panel === "link"
+              : panel === "keys"
                 ? () => open("account")
                 : ["rules", "profile", "puzzles", "voice", "account"].includes(
                       panel,
@@ -1273,8 +1326,8 @@ function App() {
                   {accountLine}
                   <small>
                     {synced
-                      ? "Your games follow you to your other devices."
-                      : "Turn on sync to keep them on your other devices."}
+                      ? "Sign in on another device to find them there."
+                      : "Sign in to keep them and find them on any device."}
                   </small>
                 </span>
                 <ChevronRight />
@@ -1302,8 +1355,8 @@ function App() {
               </fieldset>
               <p>
                 The clock starts when your friend joins. If time runs out, that
-                player loses. Return in this browser, or on a device synced to
-                your account, to keep your seat.
+                player loses. Return in this browser, or sign in on another
+                device, to keep your seat.
               </p>
             </>
           )}
@@ -1371,14 +1424,11 @@ function App() {
               <div className="portrait">
                 {synced ? <UserRoundCheck /> : <UserRound />}
                 <div>
-                  <h3>{synced ? accountLine : "You’re playing as a guest"}</h3>
+                  <h3>{synced ? "Signed in" : "You’re playing as a guest"}</h3>
                   <p>
                     {synced
-                      ? (sync.me!.account!.signedIn ? "Signed in. " : "") +
-                        "Your rank and games are kept in your Moku account. Last synced " +
-                        ago(sync.syncedAt) +
-                        "."
-                      : "Your rank and games are saved in this browser only. Clearing its data would lose them."}
+                      ? `${sync.me!.user!.email}. Your rank and games are kept in your account and follow you to any device you sign in on. Last synced ${ago(sync.syncedAt)}.`
+                      : "Your rank and games are saved in this browser only. Sign in to keep them and to pick them up on any device."}
                   </p>
                 </div>
               </div>
@@ -1392,121 +1442,235 @@ function App() {
                   <dd>{games.length}</dd>
                 </div>
                 <div>
-                  <dt>Devices</dt>
-                  <dd>{synced ? sync.me!.account!.devices : "This one"}</dd>
+                  <dt>Passkeys</dt>
+                  <dd>{synced ? sync.me!.user!.passkeys : "None"}</dd>
                 </div>
               </dl>
-              <fieldset disabled={busy}>
-                {sync.me?.clerk && !sync.me.account?.signedIn && (
-                  <button
-                    className="primary"
-                    onClick={() => attemptTo(sync.signIn)}
-                  >
-                    Sign in
-                  </button>
-                )}
-                {!synced ? (
-                  <button
-                    className={sync.me?.clerk ? "tinted wide" : "primary"}
-                    onClick={() => attemptTo(sync.start)}
-                  >
-                    {sync.me?.clerk
-                      ? "Sync without signing in"
-                      : "Turn on sync"}
-                  </button>
-                ) : link && sync.me!.account!.devices > link.devices ? (
-                  <div className="code" role="status">
-                    <strong>Linked</strong>
-                    <p>
-                      Your other device is on this account now. Games from
-                      either one appear on both.
-                    </p>
-                  </div>
-                ) : link ? (
-                  <div className="code">
-                    <strong>{link.code}</strong>
-                    <p>
-                      On your other device, open Account, choose “I have a code”
-                      and enter this, or open the link there. It works once, for
-                      ten minutes.
-                    </p>
-                    <button
-                      className="plain tinted"
-                      onClick={() =>
-                        navigator.clipboard
-                          .writeText(location.origin + "/?link=" + link.code)
-                          .then(
-                            () => setNotice("Link copied."),
-                            () => setErr("Couldn’t copy. Use the code."),
-                          )
-                      }
-                    >
-                      <Copy />
-                      {notice || "Copy link"}
-                    </button>
-                  </div>
-                ) : (
+              {arrived === "in" && synced && !err && (
+                <p role="status">
+                  You’re signed in. The games in this browser are now in your
+                  account.
+                </p>
+              )}
+              {synced ? (
+                <fieldset disabled={busy}>
                   <Row
-                    icon={Smartphone}
-                    label="Add another device"
-                    sub="Get a one-time code for your phone or computer."
+                    icon={KeyRound}
+                    label="Add a passkey"
+                    sub="Next time, sign in with your fingerprint, face or device PIN."
                     act={() =>
-                      attemptTo(async () =>
-                        setLink({
-                          code: (await sync.code()).code,
-                          devices: sync.me!.account!.devices,
-                        }),
-                      )
+                      attemptTo(async () => {
+                        await sync.addPasskey();
+                        setNotice("Passkey added.");
+                      })
                     }
                   />
-                )}
-                <Row
-                  icon={Grid3x3}
-                  label="I have a code"
-                  sub="Link this device to an account you already use."
-                  act={() => open("link")}
-                />
-                {synced && (
                   <Row
-                    icon={X}
-                    label="Stop syncing this device"
+                    icon={ScanEye}
+                    label="Personal API keys"
+                    sub="Let your own agent read your games and analysis."
+                    act={() => open("keys")}
+                  />
+                  <Row
+                    icon={LogOut}
+                    label="Sign out"
                     sub="Games already here stay in this browser."
                     act={() => attemptTo(sync.leave)}
                   />
-                )}
-              </fieldset>
+                  {notice && <p role="status">{notice}</p>}
+                </fieldset>
+              ) : !sync.me?.signIn.on ? (
+                <p>Sign-in isn’t set up on this copy of Moku.</p>
+              ) : mailed ? (
+                <div className="code" role="status">
+                  <strong>Check your email</strong>
+                  <p>
+                    A sign-in link is on its way to {mailed}. It works once, for
+                    ten minutes. Open it on this device to bring these games
+                    with you.
+                  </p>
+                  <button
+                    className="plain tinted"
+                    onClick={() => setMailed("")}
+                  >
+                    Use a different address
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {sync.me.signIn.email && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void attemptTo(async () => {
+                          await sync.sendLink(email.trim());
+                          setMailed(email.trim());
+                        });
+                      }}
+                    >
+                      <label>
+                        Email
+                        <input
+                          type="email"
+                          value={email}
+                          required
+                          autoComplete="email"
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@example.com"
+                        />
+                      </label>
+                      <button type="submit" className="primary" disabled={busy}>
+                        Email me a sign-in link
+                      </button>
+                      <p>
+                        No password. New here? The same link creates your
+                        account and keeps the games on this device.
+                      </p>
+                    </form>
+                  )}
+                  <fieldset disabled={busy}>
+                    <Row
+                      icon={KeyRound}
+                      label="Sign in with a passkey"
+                      sub="For an account you’ve already added one to."
+                      act={() => attemptTo(sync.passkeySignIn)}
+                    />
+                  </fieldset>
+                </>
+              )}
             </>
           )}
-          {panel === "link" && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void attemptTo(async () => {
-                  await sync.join(code);
-                  setCode("");
-                  open("account");
-                });
-              }}
-            >
-              <label>
-                Code from your other device
-                <input
-                  value={code}
-                  required
-                  autoComplete="off"
-                  maxLength={14}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="8 characters"
-                />
-              </label>
+          {panel === "keys" && (
+            <>
               <p>
-                Games on this device are added to that account, and its rank and
-                games appear here.
+                A key lets an agent you trust read your rank, your games and
+                KataGo’s analysis of them. It can’t play, change or delete
+                anything.{" "}
+                <a href="/agents.md" target="_blank" rel="noreferrer">
+                  How the API works
+                </a>
               </p>
-              <button type="submit" className="primary" disabled={busy}>
-                Link this device
-              </button>
-            </form>
+              {made?.key && (
+                <div className="code key">
+                  <strong>Copy this key now</strong>
+                  <code>{made.key}</code>
+                  <p>
+                    This is the only time it’s shown. Moku keeps a fingerprint
+                    of it, not the key.
+                  </p>
+                  <div className="actions stacked">
+                    <button onClick={() => copy(made.key!, "Key copied.")}>
+                      <Copy />
+                      Copy key
+                    </button>
+                    <button
+                      onClick={() =>
+                        copy(
+                          forAgent(made.key!),
+                          "Instructions copied. Paste them to your agent.",
+                        )
+                      }
+                    >
+                      <Copy />
+                      Copy for my agent
+                    </button>
+                  </div>
+                  {notice && <p role="status">{notice}</p>}
+                </div>
+              )}
+              <h3>Your keys</h3>
+              {keys === null ? (
+                <p>Loading…</p>
+              ) : keys.length ? (
+                <ul className="keys">
+                  {keys.map((k) => (
+                    <li key={k.id}>
+                      <span>
+                        {k.name}
+                        <small>
+                          {k.start}… · made {dated(k.created)} ·{" "}
+                          {k.used ? "last used " + dated(k.used) : "never used"}
+                        </small>
+                        <small>
+                          Reads:{" "}
+                          {keyScopes
+                            .filter((x) => k.scopes.includes(x.id))
+                            .map((x) => x.name)
+                            .join(" · ")}
+                        </small>
+                      </span>
+                      <button
+                        className="plain tinted"
+                        aria-label={"Revoke " + k.name}
+                        disabled={busy}
+                        onClick={() =>
+                          attemptTo(async () => {
+                            await sync.revokeKey(k.id);
+                            if (made?.id === k.id) setMade(null);
+                            setKeys(await sync.keys());
+                          })
+                        }
+                      >
+                        <Trash2 />
+                        Revoke
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No keys yet.</p>
+              )}
+              <h3>New key</h3>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void attemptTo(async () => {
+                    setNotice("");
+                    setMade(await sync.createKey(keyName.trim(), keyMay));
+                    setKeyName("");
+                    setKeys(await sync.keys());
+                  });
+                }}
+              >
+                <label>
+                  Name
+                  <input
+                    value={keyName}
+                    required
+                    maxLength={32}
+                    autoComplete="off"
+                    onChange={(e) => setKeyName(e.target.value)}
+                    placeholder="My study agent"
+                  />
+                </label>
+                <fieldset className="checks">
+                  <legend>It may read</legend>
+                  {keyScopes.map((k) => (
+                    <label key={k.id}>
+                      <input
+                        type="checkbox"
+                        checked={keyMay.includes(k.id)}
+                        onChange={(e) =>
+                          setKeyMay(
+                            e.target.checked
+                              ? [...keyMay, k.id]
+                              : keyMay.filter((x) => x !== k.id),
+                          )
+                        }
+                      />
+                      {k.name}
+                    </label>
+                  ))}
+                </fieldset>
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={busy || !keyMay.length}
+                >
+                  Create key
+                </button>
+              </form>
+            </>
           )}
           {err && <p role="alert">{err}</p>}
           {panel === "puzzles" && (
@@ -1684,7 +1848,7 @@ function App() {
                       <Row
                         key={m.ply}
                         label={`Move ${m.ply + 1} · ${point(g.pos.moves[m.ply], p.size)}`}
-                        sub={`Gave up ${about(m.loss)}. Moku preferred ${point(m.best, p.size)}.`}
+                        sub={`Lost ${about(m.loss)} · KataGo’s choice: ${point(m.best, p.size)}`}
                         act={() => analyze(m.ply, true)}
                       />
                     ))}

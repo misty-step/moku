@@ -11,7 +11,10 @@
     "ENVIRONMENT": "production",
     // Misty Step's shared PostHog project token (public). Events carry project=moku.
     "POSTHOG_KEY": "phc_T4uZxvPkGIYwKTvAtxbQwDvuKZ734dIgM6yZQwb1SK2",
+    // Sign-in links are sent from here through Cloudflare Email Sending.
+    "EMAIL_FROM": "moku@forms.mistystep.io",
   },
+  "send_email": [{ "name": "EMAIL", "remote": true }],
   "d1_databases": [
     {
       "binding": "DB",
@@ -20,8 +23,8 @@
       "migrations_dir": "migrations",
     },
   ],
-  // Engine calls per visitor per minute, and paid translator calls per
-  // visitor per minute. COACH_DAILY_CALLS (default 1000) caps the whole day.
+  // Engine calls per visitor per minute, and paid coaching turns per visitor
+  // per minute. COACH_DAILY_CALLS (default 300) caps the whole day.
   "ratelimits": [
     {
       "name": "LIMIT",

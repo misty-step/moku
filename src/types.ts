@@ -22,6 +22,7 @@ export interface Game {
   mode: "solo" | "local" | "live" | "correspondence";
   pos: Position;
   updated: number; // epoch ms
+  started?: number; // epoch ms; absent on games begun before it was kept
   resigned?: Color;
   moments?: Moment[];
   online?: {
@@ -31,6 +32,10 @@ export interface Game {
     timeout?: Color;
   };
 }
+/** A game as it is stored and synced: the move record, not the derived board. */
+export type Stored = Omit<Game, "pos"> & {
+  pos: { size: Size; moves: number[] };
+};
 
 /** One candidate the engine read: its move, the line it expects and where that leaves Black. */
 export interface Line {

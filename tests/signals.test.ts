@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker";
-import { explain, facts } from "../src/coach";
 import { replay } from "../src/go";
 import { point, type KataTurn } from "../src/kata";
 import { d1 } from "./d1";
@@ -264,77 +263,51 @@ test("engine calls need a browser key, a readable position and stay within the r
   assert.equal(s.queries.length, 1);
 });
 
-test("the optional translator only rewords engine facts, and is silent without a key", async () => {
-  // The position the player faced, before choosing G3.
-  const pos = replay(9, [40, 20]);
-  const data = {
-    played: 60,
-    best: 22,
-    pv: [22, 23, 31],
-    loss: 4.2,
-    drop: 0.12,
-  };
-  let asked: any = null;
-  const send = (async (_url: string, init: RequestInit) => {
-    asked = JSON.parse(init.body as string);
+/** A stand-in for the model: it calls the tools named, then says `words`. */
+function scripted(words: string, tools = ["get_katago_reading"]) {
+  const asked: any[] = [];
+  const reply = (body: any) => {
+    asked.push(body);
+    const called = body.messages.some((m: any) => m.role === "tool");
     return Response.json({
       choices: [
         {
-          message: {
-            content: " E7 presses the corner while G3 leaves it open. ",
-          },
+          message:
+            called || !tools.length
+              ? { content: words }
+              : {
+                  content: null,
+                  tool_calls: tools.map((name, i) => ({
+                    id: "call" + i,
+                    function: { name, arguments: "{}" },
+                  })),
+                },
         },
       ],
+      usage: { prompt_tokens: 400, completion_tokens: 20, cost: 0.001 },
     });
-  }) as typeof fetch;
-  assert.equal(await explain({}, pos, data, send), null);
-  assert.equal(asked, null);
-  const text = await explain(
-    { OPENROUTER_API_KEY: "sk-test" },
-    pos,
-    data,
-    send,
-  );
-  assert.equal(text, "E7 presses the corner while G3 leaves it open.");
-  const prompt = asked!.messages[1].content as string;
-  assert.equal(prompt, facts(pos, data));
-  assert.match(prompt, /The player chose G3\./);
-  assert.match(prompt, /The engine prefers E7, expecting: E7 F7 E6\./);
-  assert.match(prompt, /about 4\.2 points and 12 points of win chance/);
-  assert.match(prompt, /\n\.\.O\.\.\.\.\.\.\n/);
-  assert.match(prompt, /Black is to play\./);
-  // Hidden reasoning is off, so the allowance goes to the answer itself.
-  assert.deepEqual(asked!.reasoning, { enabled: false });
-  assert(asked!.max_tokens >= 150);
-  // A failed call teaches nothing rather than inventing something, and says
-  // why so the failure can be reported.
-  const why: string[] = [];
-  const attempt = (send: typeof fetch) =>
-    explain({ OPENROUTER_API_KEY: "sk-test" }, pos, data, send, (reason) =>
-      why.push(reason),
-    );
-  const broken = (async () =>
-    new Response("no", { status: 500 })) as typeof fetch;
-  assert.equal(await attempt(broken), null);
-  // What a model that ran out of room while thinking sends back.
-  const empty = (async () =>
-    Response.json({
-      choices: [{ finish_reason: "length", message: { content: null } }],
-    })) as typeof fetch;
-  assert.equal(await attempt(empty), null);
-  const down = (async () => {
-    throw new TypeError("fetch failed");
-  }) as typeof fetch;
-  assert.equal(await attempt(down), null);
-  assert.deepEqual(why, ["answered 500", "gave no text", "unreachable"]);
-});
+  };
+  return { asked, reply };
+}
+// Any position: E7 is the engine's choice, three points better than the rest.
+const engine = (q: any) =>
+  q.analyzeTurns.map((n: number) => ({
+    ...turn(n, [
+      ["E7", n % 2 ? -5 : 1, 40],
+      ["G3", -2, 12],
+    ]),
+    ownership: Array(81).fill(0.2),
+  }));
 
-test("a translator that fails is reported, and the player just gets no extra sentence", async (t) => {
-  const s = station({
-    POSTHOG_KEY: "phc_test",
-    SENTRY_DSN: "https://pub1234@o1.ingest.sentry.io/4507",
-    OPENROUTER_API_KEY: "sk-test",
-  });
+test("a coach that fails is reported, and Moku just says nothing", async (t) => {
+  const s = station(
+    {
+      POSTHOG_KEY: "phc_test",
+      SENTRY_DSN: "https://pub1234@o1.ingest.sentry.io/4507",
+      OPENROUTER_API_KEY: "sk-test",
+    },
+    engine,
+  );
   t.mock.method(
     globalThis,
     "fetch",
@@ -350,103 +323,197 @@ test("a translator that fails is reported, and the player just gets no extra sen
   const response = await s.call("/moku/explain", {
     size: 9,
     moves: [40, 20],
-    played: 80,
-    best: 22,
-    pv: [22, 47],
-    loss: 12.7,
-    drop: 0.85,
+    played: 60,
+    voice: "coach",
   });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { text: null });
   const envelope = s.sent.find((x) => x.url.includes("sentry.io"))!;
   const event = JSON.parse(envelope.body.split("\n")[2]);
-  assert.equal(event.tags.operation, "coach gave no text");
+  assert.equal(event.tags.operation, "coach no answer");
   assert.equal(event.release, "abc123");
 });
 
-test("the translator is paid for once per lesson, within a visitor's limit and the day's allowance", async (t) => {
-  const s = station({
-    POSTHOG_KEY: "phc_test",
-    OPENROUTER_API_KEY: "sk-test",
-    COACH_DAILY_CALLS: "2",
+test("the coach reads the position through its tools, and its words are checked against them", async (t) => {
+  const s = station({ OPENROUTER_API_KEY: "sk-test" }, engine);
+  let model = scripted("E7 keeps the corner; G3 gives up 3 points.");
+  t.mock.method(globalThis, "fetch", async (_: unknown, init: RequestInit) =>
+    model.reply(JSON.parse(init.body as string)),
+  );
+  const ask = async (moves: number[], voice = "coach", played = 60) =>
+    (
+      (await (
+        await s.call("/moku/explain", { size: 9, moves, played, voice })
+      ).json()) as { text: string | null }
+    ).text;
+  assert.equal(
+    await ask([40, 20]),
+    "E7 keeps the corner; G3 gives up 3 points.",
+  );
+  const [first, second] = model.asked;
+  assert.equal(first.model, "google/gemini-helium");
+  // A guest has no history, so only the engine's reading is on offer.
+  assert.deepEqual(
+    first.tools.map((x: any) => x.function.name),
+    ["get_katago_reading"],
+  );
+  assert.match(
+    first.messages[1].content,
+    /Black, the player, just played G3 as move 3\./,
+  );
+  assert.match(
+    first.messages[1].content,
+    /Coach: Moku points out a better move/,
+  );
+  assert.match(first.messages[1].content, /guest with no stored games/);
+  // What the tool handed back is the engine's own reading of that position.
+  const reading = JSON.parse(second.messages.at(-1).content);
+  assert.equal(s.queries.at(-1).maxVisits, 80);
+  assert.deepEqual(s.queries.at(-1).analyzeTurns, [2, 3]);
+  assert.equal(reading.to_play, "Black");
+  assert.equal(reading.black_stones, "E5");
+  assert.equal(reading.white_stones, "C7");
+  assert.deepEqual(reading.played, {
+    move: "G3",
+    winrate_percent: 50,
+    lead_points: -2,
+    points_lost: 3,
+    winrate_lost_percent: 0,
   });
-  let paid = 0;
+  assert.equal(reading.candidates[0].move, "E7");
+  assert.equal(reading.candidates[0].expected_line, "E7");
+  assert.equal(reading.ownership_shift.length, 8);
+
+  // A reply naming a point or a figure the tools never gave is dropped.
+  model = scripted("A1 was the vital point, worth 3 points.");
+  assert.equal(await ask([40, 21]), null);
+  model = scripted("E7 was worth 40 points more.");
+  assert.equal(await ask([40, 22]), null);
+  // So is one from a model that never looked.
+  model = scripted("E7 is bigger than G3.", []);
+  assert.equal(await ask([40, 23]), null);
+  // The model may decide the move deserves no comment at this setting.
+  model = scripted("SILENT");
+  assert.equal(await ask([40, 24], "key"), null);
+  assert.match(
+    model.asked[0].messages[1].content,
+    /Key moments: Moku speaks only when/,
+  );
+  // Silent players are never charged for, or shown, a lesson.
+  model = scripted("E7 is better than G3.");
+  assert.equal(await ask([40, 25], "silent"), null);
+  assert.equal(model.asked.length, 0);
+  // An illegal move has no lesson.
+  assert.equal(await ask([40, 25], "coach", 40), null);
+  assert.equal(model.asked.length, 0);
+});
+
+test("haiku and sonnet are never used, whatever the deployment asks for", async (t) => {
+  for (const [asked, used] of [
+    ["anthropic/claude-haiku-5.5", "google/gemini-helium"],
+    ["anthropic/claude-sonnet-5.5", "google/gemini-helium"],
+    ["google/gemini-4-neon", "google/gemini-4-neon"],
+  ]) {
+    const s = station(
+      { OPENROUTER_API_KEY: "sk-test", COACH_MODEL: asked },
+      engine,
+    );
+    const model = scripted("E7 is better than G3.");
+    t.mock.method(globalThis, "fetch", async (_: unknown, init: RequestInit) =>
+      model.reply(JSON.parse(init.body as string)),
+    );
+    await s.call("/moku/explain", {
+      size: 9,
+      moves: [40, 20],
+      played: 60,
+      voice: "coach",
+    });
+    assert.equal(model.asked[0].model, used);
+    assert.equal(
+      ((await (await s.get("/coach/usage")).json()) as any).model,
+      used,
+    );
+  }
+});
+
+test("a coaching turn is paid for once per move, within a visitor's limit and the day's allowance", async (t) => {
+  const s = station(
+    {
+      POSTHOG_KEY: "phc_test",
+      OPENROUTER_API_KEY: "sk-test",
+      COACH_DAILY_CALLS: "2",
+    },
+    engine,
+  );
+  let turns = 0;
   t.mock.method(
     globalThis,
     "fetch",
     async (url: URL | string, init: RequestInit) => {
       if (String(url).includes("openrouter.ai")) {
-        paid++;
-        return Response.json({
-          choices: [{ message: { content: "E7 takes the centre." } }],
-          usage: { prompt_tokens: 400, completion_tokens: 20, cost: 0.00005 },
-        });
+        const body = JSON.parse(init.body as string);
+        if (body.messages.length === 2) turns++;
+        return scripted("E7 takes the centre.").reply(body);
       }
       s.sent.push({ url: String(url), body: String(init.body), type: null });
       return new Response("{}");
     },
   );
-  const ask = async (moves: number[], played = 80) =>
+  const ask = async (moves: number[], voice = "coach") =>
     (
       (await (
-        await s.call("/moku/explain", {
-          size: 9,
-          moves,
-          played,
-          best: 22,
-          pv: [22, 47],
-          loss: 12.7,
-          drop: 0.85,
-        })
+        await s.call("/moku/explain", { size: 9, moves, played: 60, voice })
       ).json()) as { text: string | null }
     ).text;
-  // The first asking is paid for; the same lesson again is served from store.
+  // The first asking is paid for; the same move again is served from store.
   assert.equal(await ask([40, 20]), "E7 takes the centre.");
   assert.equal(await ask([40, 20]), "E7 takes the centre.");
-  assert.equal(paid, 1);
+  assert.equal(turns, 1);
   // A visitor over their own limit gets nothing new, at no cost.
   s.lessons(0);
   assert.equal(await ask([40, 21]), null);
-  assert.equal(paid, 1);
-  // The day's allowance is two paid calls: the third new lesson is refused.
+  assert.equal(turns, 1);
+  // The day's allowance is two paid turns: the third new one is refused.
   s.lessons(Infinity);
   assert.equal(await ask([40, 21]), "E7 takes the centre.");
   assert.equal(await ask([40, 23]), null);
-  assert.equal(paid, 2);
-  // What was already written is still free after the allowance is gone.
+  assert.equal(turns, 2);
+  // What was already said is still free after the allowance is gone.
   assert.equal(await ask([40, 21]), "E7 takes the centre.");
 
   const seen = (await (await s.get("/coach/usage")).json()) as any;
   assert.equal(seen.on, true);
-  assert.equal(seen.daily_call_limit, 2);
-  assert.equal(seen.model, "anthropic/claude-haiku-5.5");
+  assert.equal(seen.daily_turn_limit, 2);
+  assert.equal(seen.model, "google/gemini-helium");
+  // Each turn was two requests to the model: one to call the tool, one to answer.
   assert.deepEqual(seen.days, [
     {
       day: new Date().toISOString().slice(0, 10),
-      calls: 2,
+      turns: 2,
       cached: 2,
       refused: 2,
-      prompt_tokens: 800,
-      completion_tokens: 40,
-      cost_usd: 0.0001,
+      prompt_tokens: 1600,
+      completion_tokens: 80,
+      cost_usd: 0.004,
     },
   ]);
-  // Each answer is also an event carrying its source and cost.
+  // Each answer is also an event carrying its source, tools and cost.
   const events = s.sent
     .map((x) => JSON.parse(x.body))
     .filter((e) => e.event === "coach_explained")
     .map((e) => [
       e.properties.source,
+      e.properties.tools,
       e.properties.cost_usd,
       e.properties.project,
     ]);
   assert.deepEqual(events, [
-    ["model", 0.00005, "moku"],
-    ["saved", undefined, "moku"],
-    ["busy", undefined, "moku"],
-    ["model", 0.00005, "moku"],
-    ["capped", undefined, "moku"],
-    ["saved", undefined, "moku"],
+    ["model", "get_katago_reading", 0.002, "moku"],
+    ["saved", undefined, undefined, "moku"],
+    ["busy", undefined, undefined, "moku"],
+    ["model", "get_katago_reading", 0.002, "moku"],
+    ["capped", undefined, undefined, "moku"],
+    ["saved", undefined, undefined, "moku"],
   ]);
 });
 
@@ -457,7 +524,7 @@ test("health says which optional services a deployment has, never their values",
     posthog: false,
     sentry: false,
     coach: false,
-    clerk: false,
+    signIn: { on: false, email: false },
   });
   const full = await (
     await station({
@@ -471,7 +538,7 @@ test("health says which optional services a deployment has, never their values",
     posthog: true,
     sentry: true,
     coach: true,
-    clerk: false,
+    signIn: { on: false, email: false },
   });
   assert.doesNotMatch(full, /sk-secret|pub1234|phc_test/);
 });

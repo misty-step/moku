@@ -148,11 +148,13 @@ function line(m: KataMove, size: Size): Line {
   };
 }
 
-/** The top candidates with the lines behind them, for Ask Moku. */
+/** The top candidates with the lines behind them: three for Ask Moku, five
+ * for the coach. */
 export function reading(
   turn: KataTurn,
   size: Size,
   next?: { move: number; turn: KataTurn },
+  count = 3,
 ): Read {
   const moves = ranked(turn);
   const solid = moves.filter((m) => m.visits > 1);
@@ -160,7 +162,9 @@ export function reading(
     winrate: turn.rootInfo.winrate,
     score: turn.rootInfo.scoreLead,
     visits: turn.rootInfo.visits,
-    lines: (solid.length ? solid : moves).slice(0, 3).map((m) => line(m, size)),
+    lines: (solid.length ? solid : moves)
+      .slice(0, count)
+      .map((m) => line(m, size)),
     ownership: turn.ownership?.map((o) => Math.round(o * 9)),
   };
   if (next) {

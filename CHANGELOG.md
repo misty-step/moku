@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.0
+
+Moku's coach now reads the position for itself before it speaks, and you can
+sign in by email to keep your games on every device and hand your own agent a
+key to them.
+
+- The coach is a real tool-using agent. It calls `get_katago_reading` for the move just played and, when it wants them, `get_recent_games` and `get_recurring_blunders` for the player's own history, then decides whether the move deserves a word at the player's setting and what to say. All three tools are read-only.
+- Deleted the hand-written coaching sentences and the loss thresholds that decided when Moku spoke. There is no fallback prose: when the model is silent, slow, over budget or says something the engine did not show, Moku says nothing.
+- Every reply is checked against the tool outputs before it is shown: a board point or a figure that the tools did not return drops the reply.
+- Removed `anthropic/claude-haiku-5.5`. The default coach model is `google/gemini-helium`, chosen over `google/gemini-4-neon` by the benchmark in `evals/coach-eval/` (25 positions, deterministic accuracy, blind judged quality, latency and cost); the result is in `docs/coach-eval-report.md`. `COACH_MODEL` refuses Haiku and Sonnet models.
+- Sign in with an emailed link, then add a passkey. Games played as a guest move into the account on first sign-in and follow it to every device. Built on Better Auth with Cloudflare D1; mail goes out through Cloudflare Email Sending.
+- Personal API keys in Account: create a named key with chosen scopes, see it once, revoke it any time. `GET /api/v1/me`, `/api/v1/games` and `/api/v1/games/:id` answer `Authorization: Bearer <key>` with rank, record, moves, SGF and KataGo's key moments. `/agents.md` is the guide to hand an agent.
+- Removed device-linking codes and the dormant Clerk wiring; `migrations/0003_sign_in.sql` drops their tables and keeps every stored game.
+- The Worker needs one new secret, `BETTER_AUTH_SECRET`. Without it the game still plays and sign-in reports that it is not set up.
+
 ## 2.0.1
 
 - Reviewing the pass that ended a game now reports the result it produced instead of an engine estimate of the position, and Ask Moku says what passing would settle whenever the other side has just passed.

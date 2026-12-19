@@ -32,6 +32,7 @@ export function Insight({
   land,
   setLand,
   gloss,
+  considering = false,
   retry,
   close,
 }: {
@@ -44,6 +45,8 @@ export function Insight({
   land: boolean;
   setLand: (on: boolean) => void;
   gloss?: string | null;
+  /** The coach is looking at this move and hasn't answered yet. */
+  considering?: boolean;
   retry: () => void;
   close: () => void;
 }) {
@@ -138,7 +141,13 @@ export function Insight({
               </p>
             )
           )}
-          {gloss && <p className="gloss">{gloss}</p>}
+          {gloss ? (
+            <p className="gloss">{gloss}</p>
+          ) : (
+            considering && (
+              <p className="gloss waiting">Moku is looking at this move…</p>
+            )
+          )}
           <footer>
             <button
               className="plain tinted"

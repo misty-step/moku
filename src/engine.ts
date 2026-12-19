@@ -5,6 +5,9 @@ const answer = (data: unknown, status = 200) => Response.json(data, { status });
  * networks are loaded, and lets it sleep after ten quiet minutes. */
 export class Engine {
   private starting?: Promise<void>;
+  // Recent answers by query. Asking again about the same position returns the
+  // same reading, so Ask Moku and the coach quote one set of numbers.
+  private answers = new Map<string, string>();
 
   constructor(private state: DurableObjectState) {
     const container = state.container;
@@ -62,12 +65,21 @@ export class Engine {
       return answer({ ready: false });
     }
     try {
+      const query = await request.text();
+      const known = this.answers.get(query);
+      if (known) return new Response(known);
       await this.ready();
-      return await this.port.fetch("http://engine/analyze", {
+      const response = await this.port.fetch("http://engine/analyze", {
         method: "POST",
-        body: await request.text(),
+        body: query,
         signal: AbortSignal.timeout(50_000),
       });
+      if (!response.ok) return response;
+      const text = await response.text();
+      this.answers.set(query, text);
+      if (this.answers.size > 64)
+        this.answers.delete(this.answers.keys().next().value!);
+      return new Response(text);
     } catch {
       return answer({ error: "The engine is not answering." }, 503);
     }

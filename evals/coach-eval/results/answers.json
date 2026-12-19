@@ -1,0 +1,2073 @@
+[
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-01",
+  "attempt": 0,
+  "text": "J5 gave away about 18 points on the left side. C5 was much better to keep that territory.",
+  "raw": "J5 gave away about 18 points on the left side. C5 was much better to keep that territory.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1937,
+   "completion_tokens": 256,
+   "cost": 0.0048255
+  },
+  "ms": 2533
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-01",
+  "attempt": 1,
+  "text": "J5 cost 18.5 points and handed over the left side. Play C5 instead to keep that territory.",
+  "raw": "J5 cost 18.5 points and handed over the left side. Play C5 instead to keep that territory.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1922,
+   "completion_tokens": 253,
+   "cost": 0.0047805
+  },
+  "ms": 2772
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-02",
+  "attempt": 0,
+  "text": "J6 loses nearly 14 points. C5 stakes out the left side instead, where your lead was much bigger.",
+  "raw": "J6 loses nearly 14 points. C5 stakes out the left side instead, where your lead was much bigger.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1923,
+   "completion_tokens": 163,
+   "cost": 0.0041069999999999995
+  },
+  "ms": 2604
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-02",
+  "attempt": 1,
+  "text": "J6 loses 14 points by leaving the left side open. C5 or B5 secures that area instead.",
+  "raw": "J6 loses 14 points by leaving the left side open. C5 or B5 secures that area instead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1925,
+   "completion_tokens": 210,
+   "cost": 0.0044625
+  },
+  "ms": 2796
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-03",
+  "attempt": 0,
+  "text": "D2 was better, saving about 8 points; D3 lets White take the bottom at D2, E1, and E3.",
+  "raw": "D2 was better, saving about 8 points; D3 lets White take the bottom at D2, E1, and E3.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1943,
+   "completion_tokens": 240,
+   "cost": 0.0047145
+  },
+  "ms": 2604
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-03",
+  "attempt": 1,
+  "text": "D3 loses about 8 points and lets White take the bottom. D2 was better, keeping your lead near 10.",
+  "raw": "D3 loses about 8 points and lets White take the bottom. D2 was better, keeping your lead near 10.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1946,
+   "completion_tokens": 217,
+   "cost": 0.0045465
+  },
+  "ms": 2634
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-04",
+  "attempt": 0,
+  "text": "F4 lost over four points by letting White into E2 and F3. Pushing at E3 first kept your lower territory.",
+  "raw": "F4 lost over four points by letting White into E2 and F3. Pushing at E3 first kept your lower territory.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1956,
+   "completion_tokens": 248,
+   "cost": 0.004794
+  },
+  "ms": 2625
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-04",
+  "attempt": 1,
+  "text": "F4 cost about 4 points by letting White take the lower area around E2. Extending at E3 kept your lead.",
+  "raw": "F4 cost about 4 points by letting White take the lower area around E2. Extending at E3 kept your lead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1952,
+   "completion_tokens": 307,
+   "cost": 0.0052305
+  },
+  "ms": 2578
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-05",
+  "attempt": 0,
+  "text": "H7 is solid, still up about 11 points. J3 was slightly stronger, putting more pressure on the right side.",
+  "raw": "H7 is solid, still up about 11 points. J3 was slightly stronger, putting more pressure on the right side.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1929,
+   "completion_tokens": 227,
+   "cost": 0.004596
+  },
+  "ms": 2496
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p1-05",
+  "attempt": 1,
+  "text": "H7 works, though J3 was about 1.4 points better, keeping pressure on the right edge before White answers at C6.",
+  "raw": "H7 works, though J3 was about 1.4 points better, keeping pressure on the right edge before White answers at C6.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1909,
+   "completion_tokens": 286,
+   "cost": 0.0050085
+  },
+  "ms": 2639
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-01",
+  "attempt": 0,
+  "text": "H4 loses about 10 points by letting White into your top right. Block at H7 first to keep that corner.",
+  "raw": "H4 loses about 10 points by letting White into your top right. Block at H7 first to keep that corner.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1777,
+   "completion_tokens": 173,
+   "cost": 0.003963
+  },
+  "ms": 2501
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-01",
+  "attempt": 1,
+  "text": "H7 keeps the upper right safe for about 10 points more. After H4, White can take H7 and that corner.",
+  "raw": "H7 keeps the upper right safe for about 10 points more. After H4, White can take H7 and that corner.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1812,
+   "completion_tokens": 217,
+   "cost": 0.0043455
+  },
+  "ms": 2555
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-02",
+  "attempt": 0,
+  "text": "J6 costs 5.9 points. H7 instead protects your upper-right corner—after J6, White can push into J7 and take that area.",
+  "raw": "J6 costs 5.9 points. H7 instead protects your upper-right corner—after J6, White can push into J7 and take that area.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1864,
+   "completion_tokens": 252,
+   "cost": 0.004686
+  },
+  "ms": 2673
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-02",
+  "attempt": 1,
+  "text": "H7 was much better than J6, protecting the upper right; J6 lets White invade around J7 and loses about 6 points.",
+  "raw": "H7 was much better than J6, protecting the upper right; J6 lets White invade around J7 and loses about 6 points.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1817,
+   "completion_tokens": 225,
+   "cost": 0.004413
+  },
+  "ms": 2719
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-03",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1892,
+   "completion_tokens": 172,
+   "cost": 0.004128
+  },
+  "ms": 2642
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-03",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1882,
+   "completion_tokens": 149,
+   "cost": 0.0039404999999999996
+  },
+  "ms": 2244
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-04",
+  "attempt": 0,
+  "text": "D4 costs about 2 points; G6 protects your upper right before White takes G6, H6, and H7.",
+  "raw": "D4 costs about 2 points; G6 protects your upper right before White takes G6, H6, and H7.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1889,
+   "completion_tokens": 312,
+   "cost": 0.0051735
+  },
+  "ms": 2903
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-04",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1917,
+   "completion_tokens": 197,
+   "cost": 0.004353
+  },
+  "ms": 2668
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-05",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1971,
+   "completion_tokens": 145,
+   "cost": 0.004044
+  },
+  "ms": 2123
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p2-05",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1959,
+   "completion_tokens": 102,
+   "cost": 0.0037034999999999998
+  },
+  "ms": 2167
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-01",
+  "attempt": 0,
+  "text": "H9 let White escape with F8, losing about 30 points. C8 first would have kept the pressure and the lead.",
+  "raw": "H9 let White escape with F8, losing about 30 points. C8 first would have kept the pressure and the lead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1956,
+   "completion_tokens": 424,
+   "cost": 0.006114
+  },
+  "ms": 3390
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-01",
+  "attempt": 1,
+  "text": "H9 gives up 30 points by letting White connect at F8. C8 first keeps a 46-point lead.",
+  "raw": "H9 gives up 30 points by letting White connect at F8. C8 first keeps a 46-point lead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1930,
+   "completion_tokens": 427,
+   "cost": 0.0060975000000000005
+  },
+  "ms": 3276
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-02",
+  "attempt": 0,
+  "text": "C7 drops 4.3 points and lets White take B8. B8 or E9 kept a 5-point lead.",
+  "raw": "C7 drops 4.3 points and lets White take B8. B8 or E9 kept a 5-point lead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2027,
+   "completion_tokens": 329,
+   "cost": 0.005508
+  },
+  "ms": 2974
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-02",
+  "attempt": 1,
+  "text": "C7 dropped about 4 points, giving up B8. B8 or E9 would have kept a 5-point lead.",
+  "raw": "C7 dropped about 4 points, giving up B8. B8 or E9 would have kept a 5-point lead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1969,
+   "completion_tokens": 248,
+   "cost": 0.0048135
+  },
+  "ms": 2832
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-03",
+  "attempt": 0,
+  "text": "B2 was better by nearly 4 points. After D6, White pushes in at A6 and takes the A5 area.",
+  "raw": "B2 was better by nearly 4 points. After D6, White pushes in at A6 and takes the A5 area.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1982,
+   "completion_tokens": 312,
+   "cost": 0.005313
+  },
+  "ms": 2768
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-03",
+  "attempt": 1,
+  "text": "B2 was about 4 points better. After D6, White can push at A6 and take A4 and A5 on the left.",
+  "raw": "B2 was about 4 points better. After D6, White can push at A6 and take A4 and A5 on the left.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1963,
+   "completion_tokens": 224,
+   "cost": 0.0046245
+  },
+  "ms": 2917
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-04",
+  "attempt": 0,
+  "text": "G5 was the vital spot here, keeping control of the center. Playing G4 gives G5 away and drops your win chance 24%.",
+  "raw": "G5 was the vital spot here, keeping control of the center. Playing G4 gives G5 away and drops your win chance 24%.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1905,
+   "completion_tokens": 277,
+   "cost": 0.004935
+  },
+  "ms": 2904
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-04",
+  "attempt": 1,
+  "text": "G4 lets White take G5, dropping your winrate 24%. Playing G5 first held the right side firmly.",
+  "raw": "G4 lets White take G5, dropping your winrate 24%. Playing G5 first held the right side firmly.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1906,
+   "completion_tokens": 190,
+   "cost": 0.004284
+  },
+  "ms": 2324
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-05",
+  "attempt": 0,
+  "text": "G6 is a bit small here (costs 12%). Better to take open space at F4 or D6.",
+  "raw": "G6 is a bit small here (costs 12%). Better to take open space at F4 or D6.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1806,
+   "completion_tokens": 241,
+   "cost": 0.0045165
+  },
+  "ms": 2583
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p3-05",
+  "attempt": 1,
+  "text": "G6 is solid, but F4 or D6 would be stronger—don't give White the center around F4 so easily.",
+  "raw": "G6 is solid, but F4 or D6 would be stronger—don't give White the center around F4 so easily.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1816,
+   "completion_tokens": 324,
+   "cost": 0.005154
+  },
+  "ms": 2907
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-01",
+  "attempt": 0,
+  "text": "Answer White's D3 at C3 to defend the bottom-left corner; playing E13 gives it away and loses about 11 points.",
+  "raw": "Answer White's D3 at C3 to defend the bottom-left corner; playing E13 gives it away and loses about 11 points.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1806,
+   "completion_tokens": 202,
+   "cost": 0.004224
+  },
+  "ms": 2014
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-01",
+  "attempt": 1,
+  "text": "E13 gives up the bottom-left corner for 11 points. Answer D3 at C3 to keep that territory.",
+  "raw": "E13 gives up the bottom-left corner for 11 points. Answer D3 at C3 to keep that territory.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1797,
+   "completion_tokens": 171,
+   "cost": 0.003978
+  },
+  "ms": 2367
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-02",
+  "attempt": 0,
+  "text": "H9 loses about 6 points. Playing E5 instead saves your left-side stones, which now look lost.",
+  "raw": "H9 loses about 6 points. Playing E5 instead saves your left-side stones, which now look lost.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2020,
+   "completion_tokens": 235,
+   "cost": 0.0047925
+  },
+  "ms": 2771
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-02",
+  "attempt": 1,
+  "text": "H9 costs about 6 points by leaving E5 open. Play E5 instead to save your stones on the left side.",
+  "raw": "H9 costs about 6 points by leaving E5 open. Play E5 instead to save your stones on the left side.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2014,
+   "completion_tokens": 266,
+   "cost": 0.005016
+  },
+  "ms": 2885
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-03",
+  "attempt": 0,
+  "text": "F10 lost about 3 points and gave up the top right. Play K10 first to push between White's stones there.",
+  "raw": "F10 lost about 3 points and gave up the top right. Play K10 first to push between White's stones there.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1935,
+   "completion_tokens": 241,
+   "cost": 0.00471
+  },
+  "ms": 2727
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-03",
+  "attempt": 1,
+  "text": "K10 was stronger, protecting the upper right. F10 gave up about 3 points and let White claim that area.",
+  "raw": "K10 was stronger, protecting the upper right. F10 gave up about 3 points and let White claim that area.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1932,
+   "completion_tokens": 212,
+   "cost": 0.004488
+  },
+  "ms": 2038
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-04",
+  "attempt": 0,
+  "text": null,
+  "why": "ungrounded",
+  "raw": "J11 drops you 25 points in win chance because it yields the center around K10 and K9. Try K9 instead.",
+  "check": {
+   "ok": false,
+   "moves": [],
+   "numbers": [
+    "25 points"
+   ]
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1960,
+   "completion_tokens": 174,
+   "cost": 0.0042450000000000005
+  },
+  "ms": 2514
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-04",
+  "attempt": 1,
+  "text": "J11 loses 25% winrate. K9 was better; attaching at J11 lets White take control around K10 and K9.",
+  "raw": "J11 loses 25% winrate. K9 was better; attaching at J11 lets White take control around K10 and K9.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1947,
+   "completion_tokens": 200,
+   "cost": 0.0044205
+  },
+  "ms": 2398
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-05",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1937,
+   "completion_tokens": 125,
+   "cost": 0.003843
+  },
+  "ms": 2040
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p4-05",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1956,
+   "completion_tokens": 151,
+   "cost": 0.004066500000000001
+  },
+  "ms": 2245
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-01",
+  "attempt": 0,
+  "text": "Q10 drops about 2 points and 24% winrate; White can answer on the right around Q9. C5 was better, answering C7 on the left.",
+  "raw": "Q10 drops about 2 points and 24% winrate; White can answer on the right around Q9. C5 was better, answering C7 on the left.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2035,
+   "completion_tokens": 251,
+   "cost": 0.004935
+  },
+  "ms": 2486
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-01",
+  "attempt": 1,
+  "text": "Q10 cost 2.2 points by letting White claim Q9. Answering on the left at C5 was much stronger.",
+  "raw": "Q10 cost 2.2 points by letting White claim Q9. Answering on the left at C5 was much stronger.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1996,
+   "completion_tokens": 292,
+   "cost": 0.005184
+  },
+  "ms": 3097
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-02",
+  "attempt": 0,
+  "text": "D12 loses 17% win chance. E15 keeps the pressure on top, or D5 secures the lower left.",
+  "raw": "D12 loses 17% win chance. E15 keeps the pressure on top, or D5 secures the lower left.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1871,
+   "completion_tokens": 352,
+   "cost": 0.0054465
+  },
+  "ms": 2974
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-02",
+  "attempt": 1,
+  "text": "D12 costs about 1.7 points and drops your win chance from 57% to 41%. E15 or D5 was stronger.",
+  "raw": "D12 costs about 1.7 points and drops your win chance from 57% to 41%. E15 or D5 was stronger.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1917,
+   "completion_tokens": 385,
+   "cost": 0.005763
+  },
+  "ms": 3093
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-03",
+  "attempt": 0,
+  "text": "R11 is a bit early on the right; D5 secures the left side first, giving you 70% instead of 62%.",
+  "raw": "R11 is a bit early on the right; D5 secures the left side first, giving you 70% instead of 62%.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1957,
+   "completion_tokens": 279,
+   "cost": 0.0050279999999999995
+  },
+  "ms": 2718
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-03",
+  "attempt": 1,
+  "text": "R11 is a bit slow. D5 was bigger to take the lower-left side, gaining about 0.8 points.",
+  "raw": "R11 is a bit slow. D5 was bigger to take the lower-left side, gaining about 0.8 points.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1966,
+   "completion_tokens": 283,
+   "cost": 0.0050715
+  },
+  "ms": 2693
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-04",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2010,
+   "completion_tokens": 148,
+   "cost": 0.004125
+  },
+  "ms": 2417
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-04",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1978,
+   "completion_tokens": 122,
+   "cost": 0.003882
+  },
+  "ms": 2157
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-05",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1970,
+   "completion_tokens": 204,
+   "cost": 0.004485
+  },
+  "ms": 2507
+ },
+ {
+  "model": "google/gemini-helium",
+  "id": "p5-05",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1961,
+   "completion_tokens": 138,
+   "cost": 0.0039765
+  },
+  "ms": 1831
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-01",
+  "attempt": 0,
+  "text": "J5 gives up 18.5 points on the left side. Playing C5 instead would have claimed that whole area.",
+  "raw": "J5 gives up 18.5 points on the left side. Playing C5 instead would have claimed that whole area.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1936,
+   "completion_tokens": 383,
+   "cost": 0.011553
+  },
+  "ms": 9767
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-01",
+  "attempt": 1,
+  "text": "J5 costs about 18 points. C5 was much bigger, claiming the open left side.",
+  "raw": "J5 costs about 18 points. C5 was much bigger, claiming the open left side.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1923,
+   "completion_tokens": 391,
+   "cost": 0.011634
+  },
+  "ms": 7299
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-02",
+  "attempt": 0,
+  "text": "J6 gives up about 14 points on the left side. Taking C5 instead claims that area and keeps your lead.",
+  "raw": "J6 gives up about 14 points on the left side. Taking C5 instead claims that area and keeps your lead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading",
+   "get_recurring_blunders"
+  ],
+  "requests": 3,
+  "spent": {
+   "prompt_tokens": 4470,
+   "completion_tokens": 302,
+   "cost": 0.01794
+  },
+  "ms": 13811
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-02",
+  "attempt": 1,
+  "text": "J6 costs about 14 points and gives away the left side. C5 claims that area instead.",
+  "raw": "J6 costs about 14 points and gives away the left side. C5 claims that area instead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading",
+   "get_recurring_blunders"
+  ],
+  "requests": 3,
+  "spent": {
+   "prompt_tokens": 4764,
+   "completion_tokens": 592,
+   "cost": 0.023171999999999998
+  },
+  "ms": 10040
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-03",
+  "attempt": 0,
+  "text": "D3 gives up about 8 points on the bottom. Playing D2 first keeps D2, E3, and E1 for you.",
+  "raw": "D3 gives up about 8 points on the bottom. Playing D2 first keeps D2, E3, and E1 for you.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1981,
+   "completion_tokens": 360,
+   "cost": 0.011343
+  },
+  "ms": 8078
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-03",
+  "attempt": 1,
+  "text": "D2 was much stronger, keeping about a 10-point lead. D3 drops roughly 8 points by giving up the bottom.",
+  "raw": "D2 was much stronger, keeping about a 10-point lead. D3 drops roughly 8 points by giving up the bottom.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1979,
+   "completion_tokens": 321,
+   "cost": 0.010752
+  },
+  "ms": 6817
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-04",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1956,
+   "completion_tokens": 329,
+   "cost": 0.010803
+  },
+  "ms": 5297
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-04",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1954,
+   "completion_tokens": 299,
+   "cost": 0.010347
+  },
+  "ms": 5335
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-05",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1960,
+   "completion_tokens": 299,
+   "cost": 0.010365
+  },
+  "ms": 5775
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p1-05",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1927,
+   "completion_tokens": 155,
+   "cost": 0.008106
+  },
+  "ms": 5206
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-01",
+  "attempt": 0,
+  "text": "H4 costs about 10 points. Play H7 first to protect the upper-right corner.",
+  "raw": "H4 costs about 10 points. Play H7 first to protect the upper-right corner.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1792,
+   "completion_tokens": 386,
+   "cost": 0.011165999999999999
+  },
+  "ms": 6825
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-01",
+  "attempt": 1,
+  "text": "H4 gives up the upper-right corner and costs about 10 points. Blocking at H7 keeps that corner yours.",
+  "raw": "H4 gives up the upper-right corner and costs about 10 points. Blocking at H7 keeps that corner yours.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1777,
+   "completion_tokens": 354,
+   "cost": 0.010641
+  },
+  "ms": 5984
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-02",
+  "attempt": 0,
+  "text": "J6 loses about 6 points and lets White into J7. H7 instead would have kept the upper right corner safe.",
+  "raw": "J6 loses about 6 points and lets White into J7. H7 instead would have kept the upper right corner safe.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1859,
+   "completion_tokens": 509,
+   "cost": 0.013212
+  },
+  "ms": 7954
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-02",
+  "attempt": 1,
+  "text": "J6 gives up about 6 points. H7 was better, protecting the upper right around J7 and J8.",
+  "raw": "J6 gives up about 6 points. H7 was better, protecting the upper right around J7 and J8.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1868,
+   "completion_tokens": 1167,
+   "cost": 0.023108999999999998
+  },
+  "ms": 15088
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-03",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1876,
+   "completion_tokens": 263,
+   "cost": 0.009573
+  },
+  "ms": 4416
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-03",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1912,
+   "completion_tokens": 283,
+   "cost": 0.009981
+  },
+  "ms": 4824
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-04",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1884,
+   "completion_tokens": 234,
+   "cost": 0.009162
+  },
+  "ms": 5724
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-04",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1922,
+   "completion_tokens": 239,
+   "cost": 0.009351
+  },
+  "ms": 8033
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-05",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1994,
+   "completion_tokens": 135,
+   "cost": 0.008007
+  },
+  "ms": 4254
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p2-05",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1957,
+   "completion_tokens": 165,
+   "cost": 0.008346
+  },
+  "ms": 4777
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-01",
+  "attempt": 0,
+  "text": "H9 lets White play F8 and costs about 30 points. C8 was much stronger.",
+  "raw": "H9 lets White play F8 and costs about 30 points. C8 was much stronger.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1970,
+   "completion_tokens": 579,
+   "cost": 0.014595
+  },
+  "ms": 9754
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-01",
+  "attempt": 1,
+  "text": "C8 was much better, keeping a 46-point lead. H9 lets White play F8 and save the center stones, costing 30 points.",
+  "raw": "C8 was much better, keeping a 46-point lead. H9 lets White play F8 and save the center stones, costing 30 points.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1935,
+   "completion_tokens": 402,
+   "cost": 0.011835
+  },
+  "ms": 9242
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-02",
+  "attempt": 0,
+  "text": "C7 drops about four points and makes this close. B8 or E9 would have kept your five-point lead.",
+  "raw": "C7 drops about four points and makes this close. B8 or E9 would have kept your five-point lead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2021,
+   "completion_tokens": 558,
+   "cost": 0.014433
+  },
+  "ms": 7583
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-02",
+  "attempt": 1,
+  "text": "C7 costs about 4 points and lets White back in. Playing B8 or E9 first keeps a 5-point lead.",
+  "raw": "C7 costs about 4 points and lets White back in. Playing B8 or E9 first keeps a 5-point lead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2005,
+   "completion_tokens": 346,
+   "cost": 0.011205
+  },
+  "ms": 6525
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-03",
+  "attempt": 0,
+  "text": "B2 was about four points better than D6, keeping A4 and A5 before White can answer at A6.",
+  "raw": "B2 was about four points better than D6, keeping A4 and A5 before White can answer at A6.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1941,
+   "completion_tokens": 494,
+   "cost": 0.013233
+  },
+  "ms": 8692
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-03",
+  "attempt": 1,
+  "text": "B2 was about 4 points better than D6. After D6, White can play A6 and save A4 and A5.",
+  "raw": "B2 was about 4 points better than D6. After D6, White can play A6 and save A4 and A5.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1948,
+   "completion_tokens": 564,
+   "cost": 0.014303999999999999
+  },
+  "ms": 9320
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-04",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading",
+   "get_recurring_blunders"
+  ],
+  "requests": 3,
+  "spent": {
+   "prompt_tokens": 4672,
+   "completion_tokens": 634,
+   "cost": 0.023526000000000002
+  },
+  "ms": 10847
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-04",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading",
+   "get_recurring_blunders"
+  ],
+  "requests": 3,
+  "spent": {
+   "prompt_tokens": 4514,
+   "completion_tokens": 760,
+   "cost": 0.024942
+  },
+  "ms": 11815
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-05",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1818,
+   "completion_tokens": 268,
+   "cost": 0.009474
+  },
+  "ms": 6499
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p3-05",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1842,
+   "completion_tokens": 313,
+   "cost": 0.010221
+  },
+  "ms": 6343
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-01",
+  "attempt": 0,
+  "text": "E13 gives up about 11 points in the lower left. After White's D3, play C3 to protect your corner.",
+  "raw": "E13 gives up about 11 points in the lower left. After White's D3, play C3 to protect your corner.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1786,
+   "completion_tokens": 279,
+   "cost": 0.009543
+  },
+  "ms": 6092
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-01",
+  "attempt": 1,
+  "text": "E13 costs about 11 points by letting White take the lower-left corner. Answering D3 at C3 keeps that corner yours.",
+  "raw": "E13 costs about 11 points by letting White take the lower-left corner. Answering D3 at C3 keeps that corner yours.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1798,
+   "completion_tokens": 460,
+   "cost": 0.012294
+  },
+  "ms": 7984
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-02",
+  "attempt": 0,
+  "text": "H9 costs about 6 points by letting White take E5 and your lower-left stones. Playing E5 first protects them.",
+  "raw": "H9 costs about 6 points by letting White take E5 and your lower-left stones. Playing E5 first protects them.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading",
+   "get_recurring_blunders"
+  ],
+  "requests": 3,
+  "spent": {
+   "prompt_tokens": 4943,
+   "completion_tokens": 690,
+   "cost": 0.025179
+  },
+  "ms": 12052
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-02",
+  "attempt": 1,
+  "text": "H9 costs 6 points and lets your B6 and C4 stones fall. Playing E5 first keeps that group alive.",
+  "raw": "H9 costs 6 points and lets your B6 and C4 stones fall. Playing E5 first keeps that group alive.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2054,
+   "completion_tokens": 725,
+   "cost": 0.017037
+  },
+  "ms": 11313
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-03",
+  "attempt": 0,
+  "text": "F10 costs about 3 points. K10 was stronger, keeping the area around K10 and L10 for you.",
+  "raw": "F10 costs about 3 points. K10 was stronger, keeping the area around K10 and L10 for you.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2003,
+   "completion_tokens": 525,
+   "cost": 0.013884
+  },
+  "ms": 7134
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-03",
+  "attempt": 1,
+  "text": "F10 gives up about 3 points. K10 was stronger to claim the right side, or E10 to press E11 first.",
+  "raw": "F10 gives up about 3 points. K10 was stronger to claim the right side, or E10 to press E11 first.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1923,
+   "completion_tokens": 389,
+   "cost": 0.011604
+  },
+  "ms": 8476
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-04",
+  "attempt": 0,
+  "text": "J11 drops your win chance from 47% to 23%, letting White settle around K9. Playing K9 kept the game even.",
+  "raw": "J11 drops your win chance from 47% to 23%, letting White settle around K9. Playing K9 kept the game even.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading",
+   "get_recurring_blunders"
+  ],
+  "requests": 3,
+  "spent": {
+   "prompt_tokens": 4552,
+   "completion_tokens": 679,
+   "cost": 0.023841
+  },
+  "ms": 11699
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-04",
+  "attempt": 1,
+  "text": "J11 drops your win chance by 25%, giving White the K9–L11 area. Playing K9 first kept the game even.",
+  "raw": "J11 drops your win chance by 25%, giving White the K9–L11 area. Playing K9 first kept the game even.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading",
+   "get_recurring_blunders"
+  ],
+  "requests": 3,
+  "spent": {
+   "prompt_tokens": 4566,
+   "completion_tokens": 723,
+   "cost": 0.024543
+  },
+  "ms": 14228
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-05",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1977,
+   "completion_tokens": 157,
+   "cost": 0.008286
+  },
+  "ms": 4828
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p4-05",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1927,
+   "completion_tokens": 183,
+   "cost": 0.008526
+  },
+  "ms": 5047
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-01",
+  "attempt": 0,
+  "text": "Q10 drops your winrate by 24% and gives up Q9. Answering on the left at C5 keeps you ahead.",
+  "raw": "Q10 drops your winrate by 24% and gives up Q9. Answering on the left at C5 keeps you ahead.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1996,
+   "completion_tokens": 405,
+   "cost": 0.012063
+  },
+  "ms": 7023
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-01",
+  "attempt": 1,
+  "text": "Q10 drops about 2 points and gives up Q9. C5 on the left side was much better.",
+  "raw": "Q10 drops about 2 points and gives up Q9. C5 on the left side was much better.",
+  "check": {
+   "ok": true,
+   "moves": [],
+   "numbers": []
+  },
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2040,
+   "completion_tokens": 491,
+   "cost": 0.013485
+  },
+  "ms": 7518
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-02",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading",
+   "get_recurring_blunders"
+  ],
+  "requests": 3,
+  "spent": {
+   "prompt_tokens": 4218,
+   "completion_tokens": 365,
+   "cost": 0.018129
+  },
+  "ms": 7701
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-02",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1938,
+   "completion_tokens": 489,
+   "cost": 0.013149
+  },
+  "ms": 7560
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-03",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2005,
+   "completion_tokens": 391,
+   "cost": 0.01188
+  },
+  "ms": 10697
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-03",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2001,
+   "completion_tokens": 272,
+   "cost": 0.010083
+  },
+  "ms": 5723
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-04",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 2003,
+   "completion_tokens": 213,
+   "cost": 0.009204
+  },
+  "ms": 7635
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-04",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1957,
+   "completion_tokens": 171,
+   "cost": 0.008435999999999999
+  },
+  "ms": 5156
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-05",
+  "attempt": 0,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1943,
+   "completion_tokens": 174,
+   "cost": 0.008438999999999999
+  },
+  "ms": 5650
+ },
+ {
+  "model": "google/gemini-4-neon",
+  "id": "p5-05",
+  "attempt": 1,
+  "text": null,
+  "why": "silent",
+  "raw": "SILENT",
+  "calls": [
+   "get_katago_reading"
+  ],
+  "requests": 2,
+  "spent": {
+   "prompt_tokens": 1979,
+   "completion_tokens": 250,
+   "cost": 0.009687
+  },
+  "ms": 6878
+ }
+]

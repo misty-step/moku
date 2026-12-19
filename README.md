@@ -4,7 +4,7 @@ Open a board and play Black. Moku takes White. A tap plays a stone; keyboard
 players can focus the board, move with the arrows and press Enter. **More**
 holds a hint and review, **Menu** a new game or puzzle, **Games** your boards,
 and the **Account** chip shows whether your rank and games live in this browser
-or follow you between devices.
+or in an account that follows you between devices.
 
 ## What Moku is
 
@@ -23,25 +23,37 @@ about its play or its advice is hand-written.
   plausible moves. From 1 dan up, each candidate is also discounted by the
   points the search says it gives away. Moku passes only when the search says
   passing is best.
-- **Coaching.** After your move the Worker compares it with the engine's
-  choice. Moku speaks only when the engine measures a real loss, and the
-  sentence carries that move and that number. **Moku's voice** sets how much:
-  _Silent_, _Key moments_ (a move that changes the game) or _Coach_ (anything
-  worth learning). There are no stock lines.
+- **Moku's voice.** After your move the Worker compares it with the engine's
+  choice. When the engine measures a cost, a coach reads the position and
+  decides whether it deserves a word. The coach is a language model with three
+  read-only tools and nothing else: `get_katago_reading` (KataGo's reading of
+  that position: every stone, the win chance and lead, the top five candidates
+  with their lines, and the points whose owner your move changed most),
+  `get_recent_games` and `get_recurring_blunders` (your own stored games and
+  the moves in them the engine marked, with the boards they were played on).
+  It chooses which to call and what to say. **Moku's voice** tells it how much
+  you want to hear: _Silent_ (it is never asked), _Key moments_ or _Coach_.
+  There are no stock lines and no rules about what makes a good lesson. One
+  check stands behind it: a reply naming a point or quoting a figure the tools
+  did not return is dropped, and Moku says nothing.
 - **Ask Moku.** A hint, "See why" and review all show the same thing: the
   engine's top candidates, the line it expects after each, the win chance and
   score for each, how the move played in the game compares, and an optional
-  territory estimate. The playout count is printed under it.
-- **Translator (optional).** With `OPENROUTER_API_KEY` bound, a language
-  model rewords those engine facts into a sentence or two for clear mistakes.
-  It is given only the board and the engine's numbers, and the feature is
-  absent without the key. Its spend is fenced in four ways: each call is
-  small (200 tokens of reply, no model reasoning), a lesson once written is
-  stored and reused for free, each visitor gets six new lessons a minute, and
-  `COACH_DAILY_CALLS` (default 1000, under ten US cents a day at current
-  prices) caps paid calls per UTC day. Past any limit Moku simply adds nothing.
-  `GET /api/coach/usage` shows calls, reuse, refusals, tokens and cost by day,
-  and every answer is a `coach_explained` event in PostHog with its cost.
+  territory estimate, with the coach's words beneath when it had any. The
+  playout count is printed under it.
+- **What the coach costs.** It needs `OPENROUTER_API_KEY`; without it Moku
+  plays and reads but does not speak. The model is `COACH_MODEL`, by default
+  `google/gemini-helium`, chosen by the benchmark in
+  [`docs/coach-eval-report.md`](docs/coach-eval-report.md); Claude Haiku and
+  Sonnet are refused whatever the variable says. A turn is a few requests to
+  the model (one to look, one to answer) and costs about half a US cent.
+  Spend is fenced four ways: a turn may make at most five requests, what was
+  said about a move is stored and reused for free, each visitor gets six new
+  turns a minute, and `COACH_DAILY_CALLS` (default 300, about a dollar and a
+  half a day at most) caps paid turns per UTC day. Past any limit Moku simply
+  says nothing. `GET /api/coach/usage` shows turns, reuse, refusals, tokens and
+  cost by day, and every turn is a `coach_explained` event in PostHog with the
+  tools it used and what it cost.
 
 ## How it runs
 
@@ -52,25 +64,31 @@ The Cloudflare Worker (`src/worker.ts`) serves the Vite build and the API.
 | Engine       | `container/`, `src/engine.ts`               | KataGo (CPU, Eigen AVX2) in a Cloudflare Container behind the `Engine` Durable Object. Sleeps after 10 idle minutes; the page wakes it on load and Moku says so while it starts. |
 | Engine logic | `src/kata.ts`, `src/rank.ts`                | Queries, rank profiles, move choice, verdicts. Pure functions.                                                                                                                   |
 | Friend games | `Match` Durable Object                      | One SQLite object per invite; enforces seats, order, legality and clocks.                                                                                                        |
-| Accounts     | D1 `moku`, `src/accounts.ts`, `migrations/` | Accounts, linked devices, game records, one-time codes.                                                                                                                          |
+| Coach        | `src/coach.ts`, `src/grounding.ts`          | The model, its tools and the check on what it says. Benchmarked by `evals/coach-eval/`.                                                                                          |
+| Accounts     | D1 `moku`, `src/auth.ts`, `src/accounts.ts` | Better Auth for people, sessions, passkeys and API keys; game records beside them.                                                                                               |
+| Personal API | `src/api.ts`, `public/agents.md`            | A player's own rank, games and analysis, read-only, by key.                                                                                                                      |
 | Signals      | `src/telemetry.ts`, `src/signals.ts`        | Browser → `/api/events` → PostHog and Sentry.                                                                                                                                    |
 
 **Accounts and sync.** Every browser has a random key; the server knows only
-its hash. A guest's rank and games live in that browser. _Turn on sync_ creates
-an account, and _Add another device_ gives an 8-character code that works once
-within ten minutes. Linked devices share games (the newer copy of a game wins),
-the rank computed from them, and their seats in friend games. _Stop syncing_
-unlinks a device; an account with no devices is deleted with its games. The
-code can also travel as a link (`/?link=CODE`), which opens on the linking
-step with the code filled in and still asks for a tap.
+its hash. A guest's rank and games live in that browser. Sign-in is
+[Better Auth](https://better-auth.com) running on the same D1 database. A
+player enters an email address and opens the one-time link Moku sends (through
+Cloudflare Email Sending, valid for ten minutes); the first link creates the
+account. The browser then uploads the games it already held, so nothing a
+guest played is lost, and every signed-in device shares games (the newer copy
+of a game wins), the rank computed from them, and seats in friend games. Once
+signed in, a player can add a passkey and use it instead of email next time.
+_Sign out_ makes the browser a guest again and leaves its games where they
+are. Sign-in needs the `BETTER_AUTH_SECRET` secret; without it the Account
+drawer says sign-in isn't set up and play is unaffected.
 
-**Clerk.** Sign-in is built and waits for keys. Set `CLERK_PUBLISHABLE_KEY` as
-a Worker variable and add the Clerk frontend host it names to `script-src` and
-`connect-src` in `public/_headers`. The Account drawer then offers _Sign in_;
-the Worker verifies the session token against that instance's public keys and
-links the device to the account for that Clerk user. Until then, device codes
-are the way to sync. The server side is covered by tests; the browser side has
-not been exercised against a live Clerk instance.
+**Personal API.** Under Account, a signed-in player can create up to ten
+personal API keys, each named and limited to what it may read (profile, game
+history, KataGo analysis). A key is shown once, stored only as a hash, and can
+be revoked at any time. With it, an agent of the player's choosing can call
+`GET /api/v1/me`, `/api/v1/games` and `/api/v1/games/{id}`. The guide written
+for that agent is served at [`/agents.md`](public/agents.md), and _Copy for my
+agent_ puts the key, the address and the first calls to make on the clipboard.
 
 **Signals.** Events use a closed list of names and plain values, carry
 `project: "moku"`, the release and the environment, and create no person
@@ -80,15 +98,17 @@ profiles. Uncaught browser errors and Worker failures go to PostHog as
 to `POST /api/events` lists the status each destination returned, the Worker
 logs every delivery, and `/api/health` says which optional services are bound.
 
-| Variable                            | Kind                   | Purpose                                                           |
-| ----------------------------------- | ---------------------- | ----------------------------------------------------------------- |
-| `REVISION`                          | var, set by deploy     | Commit shown by `/api/health` and on every signal                 |
-| `ENVIRONMENT`                       | var                    | `production` or `preview`                                         |
-| `POSTHOG_KEY`                       | var                    | Public PostHog project token                                      |
-| `SENTRY_DSN`                        | secret, optional       | Sentry error reporting                                            |
-| `CLERK_PUBLISHABLE_KEY`             | var, optional          | Turns on Clerk sign-in                                            |
-| `OPENROUTER_API_KEY`, `COACH_MODEL` | secret / var, optional | Turns on the translator                                           |
-| `COACH_DAILY_CALLS`                 | var, optional          | Paid translator calls allowed per day (default 1000, 0 pauses it) |
+| Variable                            | Kind                   | Purpose                                                          |
+| ----------------------------------- | ---------------------- | ---------------------------------------------------------------- |
+| `REVISION`                          | var, set by deploy     | Commit shown by `/api/health` and on every signal                |
+| `ENVIRONMENT`                       | var                    | `production` or `preview`                                        |
+| `POSTHOG_KEY`                       | var                    | Public PostHog project token                                     |
+| `SENTRY_DSN`                        | secret, optional       | Sentry error reporting                                           |
+| `BETTER_AUTH_SECRET`                | secret                 | Signs session cookies. Sign-in is off without it                 |
+| `EMAIL`, `EMAIL_FROM`               | binding / var          | Cloudflare Email Sending and the address sign-in links come from |
+| `ORIGIN`                            | var, optional          | The public address, when a proxy in front renames it (previews)  |
+| `OPENROUTER_API_KEY`, `COACH_MODEL` | secret / var, optional | Turns on the coach, and names its model                          |
+| `COACH_DAILY_CALLS`                 | var, optional          | Paid coaching turns allowed per day (default 300, 0 pauses it)   |
 
 ## Develop
 
@@ -99,15 +119,21 @@ preview after rebuilding the client.
 
 With the local Worker running:
 
-- `npm run test:browser` drives headed Chrome as several devices: voices,
-  engine reads, boards and rooms, scoring, puzzles, account linking and both
-  kinds of friend game. Screenshots go in `test-results/`.
+- `npm run test:browser` drives headed Chrome as several devices: voices and
+  the coach's words, engine reads, boards and rooms, scoring, puzzles, signing
+  in by emailed link on two devices, a passkey, a personal API key used and
+  revoked, and both kinds of friend game. Screenshots go in `test-results/`.
+  It needs `OPENROUTER_API_KEY` and `BETTER_AUTH_SECRET` in `.dev.vars`, reads
+  its sign-in links from a throwaway mail.tm mailbox, and must be pointed
+  (`MOKU_TEST_URL`) at the HTTPS address in `ORIGIN`, since passkeys are tied
+  to it.
 - `npm run test:engine` has Moku play itself at two ranks and checks the games
   are legal, end by two passes and go to the stronger rank.
+- `npx tsx evals/coach-eval/run.ts` benchmarks coach models on 25 fixed
+  positions and rewrites `docs/coach-eval-report.md`. See
+  [`evals/coach-eval/README.md`](evals/coach-eval/README.md).
 
-Both create real records, so point them at a local or preview Worker. Set
-`MOKU_EXPECT_COACH=1` for the browser run when `OPENROUTER_API_KEY` is in
-`.dev.vars`, to require the translator's sentence as well.
+The first two create real records, so point them at a local or preview Worker.
 
 ## Rules
 
@@ -122,6 +148,8 @@ correspondence) and run on server time.
 
 `npm run deploy` builds, applies D1 migrations, builds and pushes the engine
 image, and deploys with the commit as the revision. It needs Docker and a
-Cloudflare token for the account in `wrangler.jsonc`. Compare `/api/health`
+Cloudflare token for the account in `wrangler.jsonc`. Before the first deploy
+with sign-in, set the signing secret once:
+`openssl rand -base64 36 | npx wrangler secret put BETTER_AUTH_SECRET`. Compare `/api/health`
 with the reviewed commit, then play a move on the HTTPS site: a new engine
 instance takes a little while to start the first time.

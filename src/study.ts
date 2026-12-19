@@ -24,6 +24,7 @@ export function fresh(mode: "local" | "solo", size: Size): Game {
     id: crypto.randomUUID(),
     mode,
     pos: initial(size),
+    started: Date.now(),
     updated: Date.now(),
   };
 }

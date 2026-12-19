@@ -1,6 +1,7 @@
 import { chromium, type Page } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import { mailbox } from "./inbox";
 
 const url = process.env.MOKU_TEST_URL || "http://127.0.0.1:8787";
 const dir = process.env.MOKU_PROOF_DIR || "test-results";
@@ -75,14 +76,16 @@ try {
   await click(p, "Undo");
   await p.getByText("Move 2", { exact: true }).waitFor();
 
-  // Coach: the same blunder now draws one remark built from the engine's numbers.
+  // Coach: the same blunder now draws a word from the coach, which read the
+  // position through KataGo and names the points it is talking about.
   await click(p, /^Moku’s voice: Silent/);
   await p.getByRole("radio", { name: /^Coach/ }).click();
   await click(p, "Close", "A1");
   await p.getByText("Move 4", { exact: true }).waitFor();
-  await said(p).waitFor();
+  await said(p).waitFor({ timeout: 90_000 });
   const remark = await said(p).innerText();
-  assert.match(remark, /A1 .*\d+ points?.*[A-J][1-9]/);
+  assert.match(remark, /\bA1\b/);
+  assert.match(remark, /\b[B-HJ][1-9]\b/);
   assert.doesNotMatch(remark, filler);
   await p.setViewportSize({ width: 1280, height: 800 });
   await shot(p, "desktop");
@@ -95,12 +98,9 @@ try {
   assert(await p.getByLabel(/^Black [<>]?\d+%, White [<>]?\d+%$/).isVisible());
   // The line is drawn on the board as numbered stones.
   await p.locator(".board .stone.read").nth(1).waitFor();
-  // With a translator bound (MOKU_EXPECT_COACH=1), Moku adds a sentence in
-  // plain words to the engine's numbers.
-  if (process.env.MOKU_EXPECT_COACH) {
-    await p.locator(".insight .gloss").waitFor();
-    assert.match(await p.locator(".insight .gloss").innerText(), /[A-J][1-9]/);
-  }
+  // The coach's words sit under the engine's numbers, and are the same words.
+  await p.locator(".insight .gloss:not(.waiting)").waitFor({ timeout: 90_000 });
+  assert.equal(await p.locator(".insight .gloss").innerText(), remark);
   await shot(p, "why");
   await click(p, "Done");
 
@@ -190,7 +190,7 @@ try {
   await btn(p, "F5, Black").waitFor();
   assert.doesNotMatch(await p.locator("body").innerText(), filler);
   console.log(
-    "PASS theme, mute, fullscreen, hover, undo, Silent and Coach voices, engine reads, review isolation, board and room, scoring, puzzles, keyboard and reload",
+    "PASS theme, mute, fullscreen, hover, undo, Silent and Coach voices, the coach's words, engine reads, review isolation, board and room, scoring, puzzles, keyboard and reload",
   );
 
   const phone = await page(390, 844);
@@ -216,62 +216,111 @@ try {
   await shot(phone, "mobile-hint");
   await click(phone, "Close Moku’s read");
 
-  // The account is visible from the first screen, and a second device joins
-  // it with a one-time code: games and rank follow.
+  // The account is visible from the first screen. A guest signs in with a
+  // link sent by email and keeps the games already in the browser.
+  const inbox = await mailbox();
+  const signIn = async (who: Page) => {
+    await click(who, /^Account: Guest/);
+    await who.getByLabel("Email").fill(inbox.address);
+    await click(who, "Email me a sign-in link");
+    await who.getByRole("status").getByText("Check your email").waitFor();
+    const link = await inbox.link();
+    await who.goto(link);
+    await who.getByRole("heading", { name: "Signed in" }).waitFor();
+    return link;
+  };
   await click(p, /^Account: Guest · saved in this browser only/);
   await p.getByRole("heading", { name: "You’re playing as a guest" }).waitFor();
   await shot(p, "account-guest");
-  await click(p, "Turn on sync", /^Add another device/);
-  const link = await p.locator(".code strong").innerText();
-  assert.match(link, /^[A-HJ-NP-Z2-9]{8}$/);
-  await shot(p, "account-code");
-  await click(phone, /^Account: Guest/, /^I have a code/);
-  await phone.getByLabel("Code from your other device").fill(link);
-  await click(phone, "Link this device");
-  await phone
-    .getByRole("heading", { name: "Synced across 2 devices" })
-    .waitFor();
-  await phone.getByText(/Last synced/).waitFor();
-  await shot(phone, "account-linked");
-  // The computer learns of the phone and retires the used code.
-  await p.getByRole("status").getByText("Linked").waitFor();
-  await p.getByRole("heading", { name: "Synced across 2 devices" }).waitFor();
   await click(p, "Close");
+  const used = await signIn(p);
+  assert.equal(new URL(p.url()).search, "");
+  await p.getByText(inbox.address).waitFor();
+  await p.getByText(/Last synced/).waitFor();
+  await shot(p, "account-signed-in");
+  await click(p, "Close");
+  // The same address on a phone finds the same games.
+  await signIn(phone);
+  await shot(phone, "account-phone");
   await click(phone, "Close", "Games");
   // The 19 × 19 game started on the computer is now on the phone.
   await btn(phone, /^Moku .*19 × 19.*Move 2/).waitFor();
   await shot(phone, "games-synced");
   await click(phone, /^Moku .*19 × 19.*Move 2/);
   await btn(phone, "F5, Black").waitFor();
-  // A used code is refused in plain words.
-  const third = await page(390, 844);
-  await click(third, /^Account: Guest/, /^I have a code/);
-  await third.getByLabel("Code from your other device").fill(link);
-  await click(third, "Link this device");
+  // A used link is refused in plain words.
+  const third = await page(
+    390,
+    844,
+    new URL(used).pathname + new URL(used).search,
+  );
   await third
     .getByRole("alert")
-    .getByText(/isn’t valid any more/)
+    .getByText(/expired or was already used/)
+    .waitFor();
+  await third
+    .getByRole("heading", { name: "You’re playing as a guest" })
     .waitFor();
   await third.close();
-  // A link does the same without typing: it opens on the linking step, with
-  // the code filled in and out of the address bar, and waits for a tap.
-  await click(p, /^Account: Synced across 2 devices/, /^Add another device/);
-  const again = await p.locator(".code strong").innerText();
-  assert.notEqual(again, link);
+
+  // A passkey, on a device that has one: added once signed in, then enough
+  // on its own to sign in again.
+  const cdp = await p.context().newCDPSession(p);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  await click(p, /^Account: Signed in/, /^Add a passkey/);
+  await p.getByRole("status").getByText("Passkey added.").waitFor();
+  await click(p, /^Sign out/);
+  await p.getByRole("heading", { name: "You’re playing as a guest" }).waitFor();
+  // Signed out, the games are still in this browser.
+  await click(p, "Close", "Games");
+  await btn(p, /^Moku .*19 × 19.*Move 2/).waitFor();
+  await click(p, "Close", /^Account: Guest/, /^Sign in with a passkey/);
+  await p.getByRole("heading", { name: "Signed in" }).waitFor();
+  await p.getByText(inbox.address).waitFor();
+
+  // A personal API key: made with a name and scopes, shown once, usable by an
+  // agent at once, and dead the moment it is revoked.
+  await click(p, /^Personal API keys/);
+  await p.getByLabel("Name").fill("Study agent");
+  await p.getByLabel("KataGo analysis of your games").uncheck();
+  await click(p, "Create key");
+  await p.getByText("Copy this key now").waitFor();
+  const key = await p.locator(".code.key code").innerText();
+  assert.match(key, /^moku_\w{40,}$/);
+  await shot(p, "api-key");
+  const agent = (path: string) =>
+    fetch(url + "/api/v1" + path, {
+      headers: { authorization: "Bearer " + key },
+    });
+  const me = (await (await agent("/me")).json()) as any;
+  assert.equal(me.email, inbox.address);
+  const history = (await (await agent("/games")).json()) as any;
+  assert(history.total >= 3);
+  const big = history.games.find((x: any) => x.board_size === 19);
+  const one = (await (
+    await fetch(big.url, { headers: { authorization: "Bearer " + key } })
+  ).json()) as any;
+  assert.equal(one.moves[0].point, "F5");
+  assert.match(one.sgf, /SZ\[19\].*;B\[fo\]/);
+  assert.equal(typeof one.analysis, "string");
+  // Leaving and returning never shows the key again.
+  await click(p, "Back", /^Personal API keys/);
+  await p.getByText(/moku_\w…/).waitFor();
+  assert.equal(await p.getByText(key).count(), 0);
+  await click(p, "Revoke Study agent");
+  await p.getByText("No keys yet.").waitFor();
+  assert.equal((await agent("/me")).status, 401);
   await click(p, "Close");
-  const tablet = await page(820, 1180, "/?link=" + again);
-  assert.equal(new URL(tablet.url()).search, "");
-  assert.equal(
-    await tablet.getByLabel("Code from your other device").inputValue(),
-    again,
-  );
-  await click(tablet, "Link this device");
-  await tablet
-    .getByRole("heading", { name: "Synced across 3 devices" })
-    .waitFor();
-  await click(tablet, "Close", "Games");
-  await btn(tablet, /^Moku .*19 × 19.*Move 2/).waitFor();
-  await tablet.close();
   // Two tabs of one browser agree at once: a game resigned in one is over in
   // the other without a reload.
   const twin = await p.context().newPage();
@@ -284,7 +333,7 @@ try {
   assert.equal(await twin.getByText("Your turn", { exact: true }).count(), 0);
   await twin.close();
   console.log(
-    "PASS account state, one-time code, link, cross-device games and tabs in step",
+    "PASS guest to account by emailed link, games on a second device, passkey, personal API key and tabs in step",
   );
 
   await click(p, "Games", "Invite a friend", "9 × 9", /^Correspondence/);
@@ -306,7 +355,7 @@ try {
   await btn(friend, "D4, Black").waitFor();
   await click(friend, "E6");
   await btn(p, "E6, White").waitFor();
-  // The linked phone holds the same seat as the computer.
+  // The phone, signed in as the same player, holds the same seat.
   await click(phone, "Games", /^Correspondence/);
   await btn(phone, "E6, White").waitFor();
   await phone.getByText("Your turn", { exact: true }).waitFor();

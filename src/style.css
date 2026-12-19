@@ -330,7 +330,16 @@ p,
 }
 .speech .says {
   color: var(--ink);
+  line-height: 1.3;
   animation: say 0.32s var(--mb-ease-out);
+}
+/* When Moku speaks, its words take the whole line: the band above the board
+   keeps its height for three lines and gives only a little for a fourth. */
+.speech:has(.says) strong {
+  display: none;
+}
+.across:has(.says) {
+  padding-block: 4px 8px;
 }
 .quiet {
   color: var(--muted);
@@ -1414,10 +1423,6 @@ h3.verdict {
     min-height: 62px;
     align-content: center;
   }
-  /* A phone has room for three lines; when Moku speaks they go to its words. */
-  .speech:has(.says) strong {
-    display: none;
-  }
   .wide-only,
   .account span {
     display: none;
@@ -1468,4 +1473,73 @@ h3.verdict {
   .insight .reading {
     min-height: 96px;
   }
+}
+/* Account: the status line after an action, a key shown once, the list of
+   keys and what each may read. */
+article [role="status"]:not(.code) {
+  color: var(--ink);
+}
+.code.key code {
+  display: block;
+  font: 500 14px/1.45 var(--mb-mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+  margin-top: 8px;
+}
+.code.key strong {
+  font: 600 18px var(--mb-sans);
+  letter-spacing: -0.01em;
+}
+.keys {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px;
+}
+.keys li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.keys li > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.keys small {
+  display: block;
+  font-weight: 400;
+}
+.checks {
+  margin: 4px 0 16px;
+}
+.checks legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.checks label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.checks input {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ink);
+}
+article a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.insight .gloss.waiting {
+  color: var(--muted);
+}
+.actions.stacked {
+  flex-direction: column;
 }

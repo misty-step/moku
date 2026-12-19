@@ -2,19 +2,42 @@ import { initial, play, replay, score } from "./go";
 import * as accounts from "./accounts";
 import { choose, point, query, reading, verdict, type KataTurn } from "./kata";
 import { opponent } from "./rank";
-import { teach, usage, type Coach } from "./coach";
+import {
+  historyTools,
+  katagoReading,
+  teach,
+  usage,
+  type Coach,
+  type Voice,
+} from "./coach";
+import { auth, scopes, signIn, type Auth, type AuthEnv } from "./auth";
+import { v1 } from "./api";
+import { unpack } from "./record";
 import { browserEvent, capture, failure, type Signals } from "./telemetry";
 import type { Color, Game, Position, Size } from "./types";
 export { Engine } from "./engine";
 
-interface Env extends Signals, Coach {
+interface Env extends Signals, Coach, AuthEnv {
   ASSETS: Fetcher;
   MATCHES: DurableObjectNamespace;
   ENGINE: DurableObjectNamespace;
-  DB: D1Database;
   LIMIT: RateLimit;
   COACH_LIMIT: RateLimit;
-  CLERK_PUBLISHABLE_KEY?: string;
+  /** The public address, when it differs from the one requests arrive on. */
+  ORIGIN?: string;
+}
+
+// One Better Auth instance per database and public address, kept while the
+// isolate lives.
+const auths = new WeakMap<D1Database, Map<string, Auth>>();
+function authFor(request: Request, env: Env) {
+  const arrives = new URL(request.url).origin;
+  const origin = env.ORIGIN || arrives;
+  let known = auths.get(env.DB);
+  if (!known) auths.set(env.DB, (known = new Map()));
+  let made = known.get(origin + arrives);
+  if (!made) known.set(origin + arrives, (made = auth(env, origin, arrives)));
+  return made;
 }
 
 function json(data: unknown, status = 200) {
@@ -114,30 +137,65 @@ async function moku(
   const data = await record(request, 8192);
   const pos = data && position(data);
   if (!pos) return error("That position can’t be read.");
+  const { size, moves } = pos;
+  const n = moves.length;
   if (action === "explain") {
+    // The position before a move, the move, and how much the player wants said.
+    const played = data.played as number;
+    const voice = data.voice as Voice;
+    if (!["key", "coach"].includes(voice) || !play(pos, played))
+      return json({ text: null });
+    const { account } = await accounts.seatsOf(env.DB, seat);
+    const past = account
+      ? (await accounts.games(env.DB, account))
+          .filter((g) => g.id !== data.game)
+          .map(unpack)
+          .filter((g): g is Game => !!g)
+      : [];
+    // The coach's tools. The reading is the same query Ask Moku makes, so
+    // both show the player one set of numbers.
+    let read: Promise<unknown> | undefined;
+    const tools = {
+      get_katago_reading: () =>
+        (read ??= analyze(
+          query(size, [...moves, played], {
+            turns: [n, n + 1],
+            visits: 80,
+            ownership: true,
+          }),
+        ).then((turns) => katagoReading(pos, played, turns[0], turns[1]))),
+      ...historyTools(past),
+    };
     const lesson = await teach(
       env,
       env.DB,
       pos,
-      data,
+      played,
+      voice,
+      account,
+      tools,
+      past.length,
       () => allowed(request, env, "coach", seat, env.COACH_LIMIT),
       fetch,
       (why) => void failure(env, ctx, "coach " + why, new Error(why)),
     );
-    // Every answer, paid or not, is visible in PostHog with what it cost.
+    // Every turn, paid or not, is visible in PostHog with what it cost.
     if (lesson.source !== "off")
       void capture(env, ctx, "coach_explained", {
         runtime: "worker",
         source: lesson.source,
-        prompt_tokens: lesson.spent?.prompt_tokens,
-        completion_tokens: lesson.spent?.completion_tokens,
-        cost_usd: lesson.spent?.cost,
+        spoke: !!lesson.text,
+        outcome: lesson.turn?.why,
+        tools: lesson.turn?.calls.join(" "),
+        requests: lesson.turn?.requests,
+        ms: lesson.turn?.ms,
+        prompt_tokens: lesson.turn?.spent.prompt_tokens,
+        completion_tokens: lesson.turn?.spent.completion_tokens,
+        cost_usd: lesson.turn?.spent.cost,
       });
     return json({ text: lesson.text });
   }
   if (pos.passes >= 2) return error("This game is over.", 409);
-  const { size, moves } = pos;
-  const n = moves.length;
   const started = Date.now();
   try {
     if (action === "move") {
@@ -205,70 +263,114 @@ async function moku(
   }
 }
 
-/** Account state and cross-device sync. */
+/** Who is signed in, their games across devices and their personal API keys. */
 async function me(
   action: string,
   request: Request,
   env: Env,
   seat: string,
-  account: string | null,
+  linked: string | null,
 ) {
   const db = env.DB;
-  const post = request.method === "POST";
-  const data = await record(request, 600_000, true);
-  if (!data) return error("Invalid request.");
-  const games = Array.isArray(data.games) ? data.games.slice(0, 400) : [];
-  const state = async (id: string | null, since = 0) =>
-    json({
-      ...(id ? await accounts.summary(db, id, since) : { account: null }),
-      coach: !!env.OPENROUTER_API_KEY,
-      clerk: env.CLERK_PUBLISHABLE_KEY ?? null,
-    });
-  if (action === "" && request.method === "GET")
-    return state(
-      account,
-      Number(new URL(request.url).searchParams.get("since")) || 0,
-    );
-  if (action === "" && post) {
-    const id = account ?? (await accounts.open(db, seat));
-    await accounts.store(db, id, games);
-    return state(id);
-  }
-  if (action === "/join" && post) {
-    if (!(await allowed(request, env, "join", seat)))
-      return error("Too many tries. Wait a minute, then try again.", 429);
-    const link = String(data.code ?? "")
-      .replace(/[\s-]/g, "")
-      .toUpperCase();
-    const id = /^[A-HJ-NP-Z2-9]{8}$/.test(link)
-      ? await accounts.join(db, seat, link)
+  const on = signIn(env);
+  const better = on.on ? authFor(request, env) : null;
+  const session = await better?.api.getSession({ headers: request.headers });
+  const user = session?.user ?? null;
+  // Remember that this browser is theirs, so friend games follow them.
+  if (user && linked !== user.id) await accounts.bind(db, seat, user.id);
+  if (!user && linked) await accounts.unbind(db, seat);
+  const { method } = request;
+
+  if (action === "" && method === "GET") {
+    const since = Number(new URL(request.url).searchParams.get("since")) || 0;
+    const passkeys = user
+      ? await db
+          .prepare('SELECT COUNT(*) AS n FROM "passkey" WHERE "userId" = ?')
+          .bind(user.id)
+          .first<{ n: number }>()
       : null;
-    if (!id)
-      return error("That code isn’t valid any more. Ask for a new one.", 404);
-    await accounts.store(db, id, games);
-    return state(id);
+    return json({
+      user: user && {
+        email: user.email,
+        since: new Date(user.createdAt).getTime(),
+        passkeys: passkeys?.n ?? 0,
+      },
+      games: user ? await accounts.games(db, user.id, since) : undefined,
+      coach: !!env.OPENROUTER_API_KEY,
+      signIn: on,
+    });
   }
-  if (action === "/clerk" && post) {
-    const user = await accounts.clerkUser(
-      env.CLERK_PUBLISHABLE_KEY,
-      request.headers.get("x-clerk-token"),
-    );
-    if (!user) return error("Sign-in couldn’t be confirmed. Try again.", 401);
-    const id = await accounts.signIn(db, seat, user);
-    await accounts.store(db, id, games);
-    return state(id);
-  }
-  if (action === "/leave" && post) {
-    await accounts.leave(db, seat);
-    return state(null);
-  }
-  if (!account) return error("Turn on sync for this device first.", 409);
-  if (action === "/games" && request.method === "PUT") {
-    await accounts.store(db, account, games);
+  if (!user || !better) return error("Sign in first.", 401);
+  if (action === "/games" && method === "PUT") {
+    const data = await record(request, 600_000);
+    if (!data) return error("Invalid request.");
+    const games = Array.isArray(data.games) ? data.games.slice(0, 400) : [];
+    await accounts.store(db, user.id, games);
     return json({ ok: true });
   }
-  if (action === "/code" && post)
-    return json(await accounts.invite(db, account));
+  if (action === "/leave" && method === "POST") {
+    await accounts.unbind(db, seat);
+    const out = await better.api.signOut({
+      headers: request.headers,
+      asResponse: true,
+    });
+    const headers = new Headers({ "cache-control": "no-store" });
+    for (const cookie of out.headers.getSetCookie())
+      headers.append("set-cookie", cookie);
+    return Response.json({ ok: true }, { headers });
+  }
+
+  // Personal API keys. The key itself is returned once, when it is made.
+  const shown = (k: {
+    id: string;
+    name: string | null;
+    start: string | null;
+    createdAt: Date;
+    lastRequest: Date | null;
+    permissions?: unknown;
+  }) => ({
+    id: k.id,
+    name: k.name,
+    start: k.start,
+    created: new Date(k.createdAt).getTime(),
+    used: k.lastRequest ? new Date(k.lastRequest).getTime() : null,
+    scopes: Object.keys(scopes).filter((s) =>
+      (k.permissions as Record<string, string[]> | null)?.[s]?.includes("read"),
+    ),
+  });
+  if (action === "/keys" && method === "GET") {
+    const list = await better.api.listApiKeys({ headers: request.headers });
+    return json({ keys: list.apiKeys.map(shown) });
+  }
+  if (action === "/keys" && method === "POST") {
+    const data = await record(request, 1024);
+    const name = String(data?.name ?? "").trim();
+    const chosen = Object.keys(scopes).filter(
+      (s) => Array.isArray(data?.scopes) && data.scopes.includes(s),
+    );
+    if (name.length < 1 || name.length > 32)
+      return error("Give the key a name of up to 32 characters.");
+    if (!chosen.length) return error("Choose at least one thing it may read.");
+    const list = await better.api.listApiKeys({ headers: request.headers });
+    if (list.apiKeys.length >= 10)
+      return error("You have ten keys. Revoke one to make another.", 409);
+    const made = await better.api.createApiKey({
+      body: {
+        name,
+        userId: user.id,
+        permissions: Object.fromEntries(chosen.map((s) => [s, ["read"]])),
+      },
+    });
+    return json({ ...shown(made), key: made.key });
+  }
+  const one = action.match(/^\/keys\/([\w-]{1,64})$/);
+  if (one && method === "DELETE") {
+    await better.api.deleteApiKey({
+      body: { keyId: one[1] },
+      headers: request.headers,
+    });
+    return json({ ok: true });
+  }
   return error("Not found.", 404);
 }
 
@@ -281,12 +383,21 @@ async function route(request: Request, env: Env, ctx: ExecutionContext) {
       posthog: !!env.POSTHOG_KEY,
       sentry: !!env.SENTRY_DSN,
       coach: !!env.OPENROUTER_API_KEY,
-      clerk: !!env.CLERK_PUBLISHABLE_KEY,
+      signIn: signIn(env),
     });
   // Translator use by day, for whoever watches the spend. Counts only.
   if (path === "/api/coach/usage" && request.method === "GET")
     return json(await usage(env, env.DB));
   if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
+
+  // Sign-in itself, and the personal API a player's agent reads with a key.
+  if (path.startsWith("/api/auth/") || path.startsWith("/api/v1")) {
+    if (!signIn(env).on) return error("Sign-in isn't set up here.", 503);
+    const better = authFor(request, env);
+    return path.startsWith("/api/auth/")
+      ? better.handler(request)
+      : v1(request, env.DB, better, env.ORIGIN || new URL(request.url).origin);
+  }
 
   // The browser's own signals: product events and uncaught errors.
   if (path === "/api/events" && request.method === "POST") {
@@ -403,7 +514,13 @@ export class Match {
       saved = {
         black: seats[0],
         deadline: null,
-        game: { id, mode: data.mode, pos: initial(data.size), updated: now },
+        game: {
+          id,
+          mode: data.mode,
+          pos: initial(data.size),
+          started: now,
+          updated: now,
+        },
       };
     } else {
       if (!row) return error("No game found. Check the code.", 404);

@@ -1,0 +1,617 @@
+{
+ "id": "p1-04",
+ "source": "KataGo human-style network at 22 kyu (Black) against Moku at 21 kyu, 9x9",
+ "voice": "key",
+ "size": 9,
+ "moves_before": [
+  23,
+  33,
+  32,
+  24,
+  41,
+  56,
+  42,
+  43,
+  52,
+  53,
+  34,
+  44,
+  25,
+  15,
+  62,
+  16,
+  35,
+  20,
+  14,
+  5,
+  4,
+  17,
+  6,
+  43,
+  7,
+  40,
+  31,
+  3,
+  49,
+  13,
+  5,
+  26,
+  44,
+  39,
+  12,
+  21,
+  22,
+  30,
+  2,
+  11,
+  8,
+  1,
+  3,
+  48
+ ],
+ "played": 50,
+ "sgf": "(;GM[1]FF[4]CA[UTF-8]AP[Moku]SZ[9]KM[6.5]RU[Chinese]PB[You]PW[Moku (KataGo)]DT[2026-12-17];B[fc];W[gd];B[fd];W[gc];B[fe];W[cg];B[ge];W[he];B[hf];W[if];B[hd];W[ie];B[hc];W[gb];B[ig];W[hb];B[id];W[cc];B[fb];W[fa];B[ea];W[ib];B[ga];W[he];B[ha];W[ee];B[ed];W[da];B[ef];W[eb];B[fa];W[ic];B[ie];W[de];B[db];W[dc];B[ec];W[dd];B[ca];W[cb];B[ia];W[ba];B[da];W[df];B[ff])",
+ "katago": {
+  "board_size": 9,
+  "move_number": 45,
+  "to_play": "Black",
+  "black_stones": "C9 D9 E9 F9 G9 H9 J9 D8 F8 E7 F7 H7 E6 F6 H6 J6 F5 G5 J5 E4 H4 J3",
+  "white_stones": "B9 C8 C7 D7 D6 D5 E5 D4 C3",
+  "last_move": "D4",
+  "with_best_play": {
+   "winrate_percent": 100,
+   "lead_points": 7.9
+  },
+  "played": {
+   "move": "F4",
+   "winrate_percent": 99,
+   "lead_points": 3.2,
+   "points_lost": 4.3,
+   "winrate_lost_percent": 1
+  },
+  "candidates": [
+   {
+    "order": 1,
+    "move": "E3",
+    "winrate_percent": 100,
+    "lead_points": 7.5,
+    "expected_line": "E3 D2 E2 E1 D3 F2 C2 D1",
+    "playouts": 28
+   },
+   {
+    "order": 2,
+    "move": "D2",
+    "winrate_percent": 99,
+    "lead_points": 8.5,
+    "expected_line": "D2 E3 E2 F2 F3 F4 G3 C2",
+    "playouts": 22
+   },
+   {
+    "order": 3,
+    "move": "E2",
+    "winrate_percent": 100,
+    "lead_points": 8.1,
+    "expected_line": "E2 E3 F3 F4 D2 F2 G3 C2",
+    "playouts": 22
+   },
+   {
+    "order": 4,
+    "move": "F2",
+    "winrate_percent": 100,
+    "lead_points": 6.9,
+    "expected_line": "F2 E3 F3 E2",
+    "playouts": 10
+   }
+  ],
+  "ownership_shift": [
+   {
+    "point": "E2",
+    "yours_before_percent": 86,
+    "yours_after_percent": 10
+   },
+   {
+    "point": "F3",
+    "yours_before_percent": 86,
+    "yours_after_percent": 40
+   },
+   {
+    "point": "D3",
+    "yours_before_percent": 57,
+    "yours_after_percent": 15
+   },
+   {
+    "point": "G3",
+    "yours_before_percent": 91,
+    "yours_after_percent": 56
+   },
+   {
+    "point": "F4",
+    "yours_before_percent": 68,
+    "yours_after_percent": 100
+   },
+   {
+    "point": "E4",
+    "yours_before_percent": 69,
+    "yours_after_percent": 100
+   },
+   {
+    "point": "E3",
+    "yours_before_percent": 60,
+    "yours_after_percent": 29
+   },
+   {
+    "point": "D2",
+    "yours_before_percent": 31,
+    "yours_after_percent": 6
+   }
+  ],
+  "playouts": 83
+ },
+ "history": [
+  {
+   "id": "p1-g1",
+   "mode": "solo",
+   "pos": {
+    "size": 9,
+    "moves": [
+     33,
+     30,
+     40,
+     39,
+     49,
+     48,
+     57,
+     56,
+     31,
+     22,
+     66,
+     23,
+     32,
+     24,
+     65,
+     55,
+     47,
+     46,
+     38,
+     29,
+     37,
+     28,
+     25,
+     60,
+     51,
+     16,
+     61,
+     34,
+     43,
+     26,
+     44,
+     64,
+     73,
+     35,
+     72,
+     59,
+     69,
+     50,
+     41,
+     58,
+     67,
+     63,
+     68,
+     74,
+     21,
+     12,
+     20,
+     19,
+     36,
+     11,
+     75,
+     45,
+     73,
+     27,
+     74,
+     72,
+     42,
+     -1,
+     -1
+    ]
+   },
+   "updated": 1797206400000,
+   "started": 1797205220000,
+   "moments": [
+    {
+     "ply": 0,
+     "best": 32,
+     "loss": 0.2269497669,
+     "drop": 0.17840345700000004
+    },
+    {
+     "ply": 4,
+     "best": 48,
+     "loss": 0.79205017,
+     "drop": 0.300611061
+    },
+    {
+     "ply": 8,
+     "best": 58,
+     "loss": 2.3605588099999997,
+     "drop": 0.382641781
+    },
+    {
+     "ply": 10,
+     "best": 65,
+     "loss": 3.0322247399999998,
+     "drop": 0.27609112729999996
+    },
+    {
+     "ply": 20,
+     "best": 25,
+     "loss": 3.65442788,
+     "drop": 0
+    },
+    {
+     "ply": 24,
+     "best": 43,
+     "loss": 7.065552480000001,
+     "drop": 0.00036011084999999993
+    },
+    {
+     "ply": 26,
+     "best": 34,
+     "loss": 2.4566149,
+     "drop": 0.000559811189
+    },
+    {
+     "ply": 30,
+     "best": 64,
+     "loss": 3.455020700000002,
+     "drop": 0
+    },
+    {
+     "ply": 36,
+     "best": 58,
+     "loss": 2.4513213999999977,
+     "drop": 0
+    },
+    {
+     "ply": 38,
+     "best": 58,
+     "loss": 36.4651643,
+     "drop": 0
+    },
+    {
+     "ply": 50,
+     "best": 73,
+     "loss": 4.2207197,
+     "drop": 0.00009149793812
+    }
+   ]
+  },
+  {
+   "id": "p1-g2",
+   "mode": "solo",
+   "pos": {
+    "size": 9,
+    "moves": [
+     60,
+     21,
+     47,
+     40,
+     24,
+     58,
+     41,
+     65,
+     31,
+     39,
+     48,
+     49,
+     38,
+     30,
+     23,
+     22,
+     32,
+     29,
+     57,
+     66,
+     50,
+     59,
+     28,
+     56,
+     67,
+     19,
+     68,
+     27,
+     46,
+     55,
+     13,
+     37,
+     12,
+     45,
+     11,
+     10,
+     1,
+     76,
+     77,
+     75,
+     69,
+     0,
+     2,
+     20,
+     9,
+     18,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "updated": 1797292800000,
+   "started": 1797291820000,
+   "moments": [
+    {
+     "ply": 0,
+     "best": 32,
+     "loss": 1.024104466,
+     "drop": 0.49559891899999997
+    },
+    {
+     "ply": 2,
+     "best": 48,
+     "loss": 0.37101269400000003,
+     "drop": 0.13518419799999998
+    },
+    {
+     "ply": 4,
+     "best": 33,
+     "loss": 1.333926981,
+     "drop": 0.44541761699999993
+    },
+    {
+     "ply": 6,
+     "best": 50,
+     "loss": 2.401198202,
+     "drop": 0.3847238574
+    },
+    {
+     "ply": 10,
+     "best": 30,
+     "loss": 11.43586648,
+     "drop": 0.85218618108
+    },
+    {
+     "ply": 14,
+     "best": 19,
+     "loss": 9.49810734,
+     "drop": 0.00132047563
+    },
+    {
+     "ply": 16,
+     "best": 19,
+     "loss": 8.66065133,
+     "drop": 0.002567413695
+    },
+    {
+     "ply": 18,
+     "best": 68,
+     "loss": 5.5128754,
+     "drop": 0.000203872601
+    },
+    {
+     "ply": 20,
+     "best": 68,
+     "loss": 5.442228100000001,
+     "drop": 0.0001680290567
+    },
+    {
+     "ply": 24,
+     "best": 68,
+     "loss": 7.719463500000002,
+     "drop": 0.0007176654099999998
+    },
+    {
+     "ply": 28,
+     "best": 13,
+     "loss": 3.62085553,
+     "drop": 0.00020787338899999998
+    },
+    {
+     "ply": 38,
+     "best": 69,
+     "loss": 13.17629136,
+     "drop": 0.9796786413
+    }
+   ]
+  },
+  {
+   "id": "p1-g3",
+   "mode": "solo",
+   "pos": {
+    "size": 9,
+    "moves": [
+     56,
+     20,
+     40,
+     23,
+     22,
+     59,
+     42,
+     24,
+     31,
+     52,
+     13,
+     29,
+     43,
+     51,
+     44,
+     49,
+     14,
+     47,
+     48,
+     57,
+     66,
+     39,
+     55,
+     12,
+     67,
+     46,
+     64,
+     68,
+     16,
+     54,
+     58,
+     48,
+     63,
+     4,
+     77,
+     45,
+     15,
+     41,
+     78,
+     32,
+     34,
+     70,
+     69,
+     79,
+     25,
+     53,
+     33,
+     50,
+     60,
+     76,
+     75,
+     61,
+     21,
+     11,
+     76,
+     5,
+     6,
+     3,
+     30,
+     74,
+     -1,
+     65,
+     -1,
+     73,
+     -1,
+     -1
+    ]
+   },
+   "updated": 1797379200000,
+   "started": 1797377880000,
+   "moments": [
+    {
+     "ply": 0,
+     "best": 40,
+     "loss": 0.773854664,
+     "drop": 0.479851973
+    },
+    {
+     "ply": 2,
+     "best": 30,
+     "loss": 0.90250003,
+     "drop": 0.354332367
+    },
+    {
+     "ply": 4,
+     "best": 42,
+     "loss": 0.8041356336,
+     "drop": 0.26751915499999995
+    },
+    {
+     "ply": 6,
+     "best": 32,
+     "loss": 1.3851678978000002,
+     "drop": 0.2596198270000001
+    },
+    {
+     "ply": 10,
+     "best": 43,
+     "loss": 4.07626567,
+     "drop": 0.013483833
+    },
+    {
+     "ply": 14,
+     "best": 37,
+     "loss": 10.53100603,
+     "drop": 0.00613275000000002
+    },
+    {
+     "ply": 16,
+     "best": 48,
+     "loss": 11.603794752,
+     "drop": 0.468811776
+    },
+    {
+     "ply": 18,
+     "best": 46,
+     "loss": 12.87094713,
+     "drop": 0.8166214893
+    },
+    {
+     "ply": 28,
+     "best": 45,
+     "loss": 3.0305534400000003,
+     "drop": 0.024963126404999997
+    },
+    {
+     "ply": 30,
+     "best": 63,
+     "loss": 21.699347489999997,
+     "drop": 0
+    },
+    {
+     "ply": 36,
+     "best": 69,
+     "loss": 4.899194700000001,
+     "drop": 0.009945064656
+    },
+    {
+     "ply": 38,
+     "best": 32,
+     "loss": 5.105009409999999,
+     "drop": 0.0003032217300000001
+    },
+    {
+     "ply": 40,
+     "best": 25,
+     "loss": 37.402743179999995,
+     "drop": 0.000057008551000000015
+    },
+    {
+     "ply": 42,
+     "best": 25,
+     "loss": 34.9097915,
+     "drop": 0
+    },
+    {
+     "ply": 46,
+     "best": 60,
+     "loss": 2.3113691000000003,
+     "drop": 0.00007539727300000004
+    },
+    {
+     "ply": 48,
+     "best": 21,
+     "loss": 5.376967399999998,
+     "drop": 0.000106211277
+    },
+    {
+     "ply": 54,
+     "best": 5,
+     "loss": 25.4566231,
+     "drop": 0
+    },
+    {
+     "ply": 56,
+     "best": 73,
+     "loss": 26.5699263,
+     "drop": 0
+    },
+    {
+     "ply": 58,
+     "best": 73,
+     "loss": 31.360415700000004,
+     "drop": 0
+    }
+   ]
+  }
+ ]
+}
