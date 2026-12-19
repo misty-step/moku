@@ -1,19 +1,19 @@
 {
  "judge": "anthropic/claude-opus-5.5",
- "cost": 1.2174400000000003,
+ "cost": 1.202156,
  "judged": [
   {
    "id": "p1-01",
    "looks": [
     {
      "first": "google/gemini-helium",
-     "better": "google/gemini-helium",
-     "reason": "Both replies are true to the reading: J5 lost about 18 points, the left side swings to White, and C5 was the top choice. Neither explains concretely what C5 does on the board, and neither uses the learner's history. A's \"keep that territory\" fits the ownership data better, since those points were already mostly Black's (70–84%) before the move. B's \"claimed that whole area\" slightly overstates the case. That gives A a small edge."
+     "better": "tie",
+     "reason": "Both replies are accurate and well sized, and neither uses the learner's history, which does not clearly bear on this move. Each names C5 and explains it in board terms: the ownership shift shows the left side flipping away, so A's \"giving up the left side\" is supported, as are B's \"small\" and \"big area\". A rounds the loss to 19 and B gives the exact 18.5; neither difference matters."
     },
     {
      "first": "google/gemini-4-neon",
-     "better": "tie",
-     "reason": "Both replies give the same facts: J5 lost about 18 points on the left, and C5 would have held that area. Both match the reading, where C5's ownership fell from 84% to 2%. A says C5 \"claimed\" the whole area, while B's \"keep\" fits Black already owning it slightly better. Neither explains how C5 works on the board or draws on the learner's history. Neither is meaningfully better."
+     "better": "google/gemini-helium",
+     "reason": "Both replies match the reading: J5 lost about 18.5 points, and C5 was best. Reply B ties the loss to the cause the ownership shift shows, which is the left side flipping from Black to White, and says C5 would have kept it. Reply A calls J5 \"small\" and that C5 \"would have claimed that big area\" without saying what was lost. Neither uses the learner's history of large losses while already winning, though it fits here."
     }
    ],
    "winner": "tie"
@@ -24,12 +24,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-4-neon",
-     "reason": "Both replies match the reading: J6 costs about 14 points and C5 is the top choice. The ownership shift supports that the loss is on the left side (C6, B6, B5 and others). Reply B states this directly and says C5 claims that area. Reply A's 'where your lead was much bigger' is muddled and could mislead. B is clearer and better tied to the board."
+     "reason": "Both replies are accurate: about 14 points lost, C5 best, and the ownership shift is on the left side. B says a little more about what happened on the board, that White gets to take the left side, which the ownership drop to roughly 17–45% supports. A only names where the loss occurred. Neither uses the learner's history, and both are sized well for a speech line."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-4-neon",
-     "reason": "J6 loses about 14 points, mostly on the left side, so a short comment is reasonable even though Black still wins either way. Both replies are faithful to the reading. Reply A clearly ties the loss to the left side and says what C5 does there: it claims that area. Reply B's \"where your lead was much bigger\" is muddled and reads as if the lead sits on the left side. Neither uses the learner's history, so A wins on clarity."
+     "reason": "Both replies say J6 cost about 14 points and name C5 as the better move. Both fit the reading and suit a key-moment comment. Reply A goes a step further and explains why: J6 let White take the left side, and C5 would have claimed it first. The ownership shift supports this, since the left-side points drop from about 80% Black to about 30%. Reply B only places the loss \"on the left side\" without saying what happened there."
     }
    ],
    "winner": "google/gemini-4-neon"
@@ -40,12 +40,12 @@
     {
      "first": "google/gemini-helium",
      "better": "tie",
-     "reason": "Both replies match the reading. Each recommends D2, cites the roughly 8 points lost, and names the same bottom points (D2, E1, E3), whose ownership shifts to White after D3. A frames it as what D3 lets White take, and B as what D2 keeps for Black. B's \"first\" hints that D3 comes later in the line. Neither adds anything meaningfully better, and the learner's history is not especially relevant here."
+     "reason": "The two replies are nearly identical. Both name D2, cite the roughly 8-point loss, and say the lead would have stayed near 10, and the reading supports all of this. Reply B adds that D3 'gave up the bottom', which the ownership shift supports (D2, E1, E3 and D3 drop sharply). Reply A's 'held the lower edge' conveys the same idea. Neither explains concretely what D2 does on the board, for example blocking White's extension along the second line, and neither draws on the learner's history. The difference is negligible."
     },
     {
      "first": "google/gemini-4-neon",
-     "better": "tie",
-     "reason": "Both replies match the reading: D2 is best, D3 loses about 8 points, and ownership of D2, E3 and E1 flips to White. Both are short and neither uses the learner's history, which concerns different positions. Reply A frames D2 as keeping D2, E3 and E1 for Black, which says what the move does. Reply B says D3 lets White take those points, which shows the consequence but leaves less sense of what D2 itself achieves. The difference is slight."
+     "better": "google/gemini-helium",
+     "reason": "Both replies are faithful to the reading: D3 lost about 8 points, and D2 keeps a lead near 10. B says the same thing more tightly. It also avoids A's slightly broad 'gave up the bottom', since E2 and F3 are still partly Black's. Neither reply uses the learner's history, and neither shows concretely what D2 does on the board. The difference is small, but B edges ahead."
     }
    ],
    "winner": "tie"
@@ -56,12 +56,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-4-neon",
-     "reason": "At the Key moments setting, comment only when a move changes the game. Here Black stays at 99% to win, dropping from 100% with best play. The 4.3-point loss does not change the outcome, so silence fits. Reply A matches the reading (E2 and F3 swing toward White, and E3 was best), but it speaks when this setting calls for quiet."
+     "reason": "At the Key moments setting, the reply should speak only when a move changes the game. F4 leaves Black at 99% to win, a drop of only 1%, so the outcome is unchanged. Reply A is broadly accurate: the reading shows E2 and F3 slipping away, and E3 holds them. But it comments on a move this setting does not call for. Silence is the right reply here."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-4-neon",
-     "reason": "At the Key-moments setting, the program should speak only when a move changes the game. F4 cost 4.3 points, but Black still wins with 99% (only 1% lost), so the outcome is unchanged and staying quiet fits the setting. Reply B is mostly true to the reading: White does gain E2 and F3, and E3 is the engine's top choice. Still, it comments on a move this setting should pass over, and calling E3 a 'push' is loose."
+     "reason": "Under Key moments the program should speak only when a move changes the game. F4 drops the win rate just 1%, from 100% to 99%, so Black stays firmly winning. Reply B is accurate and concrete: E3 does keep E2 and F3, as the ownership shift shows. But it comments on a move that does not change the outcome, which goes beyond what the learner asked for. Silence fits the setting better."
     }
    ],
    "winner": "google/gemini-4-neon"
@@ -72,12 +72,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-helium",
-     "reason": "At the Coach setting, H7 gave up 1.4 points against J3. That is small, but J3 ataris the three white stones on the right (H5, J5, J4) and is worth learning. Reply A is accurate (still up about 11), short, and points to the better move with a correct if vague description. Silence misses a teachable point."
+     "reason": "In Coach mode a better move is worth naming. Reply A is accurate: it gives the 1.4-point loss and correctly picks J3 as the top candidate. J3 does atari the White stones at H5, J5 and J4, so 'securing the right side' fits the reading. Its explanation of what J3 does is thin and the margin is small, but it stays true and short. Silence is defensible, yet A offers a little more to learn."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-helium",
-     "reason": "Under the Coach setting, a 1.4-point gap toward J3 is worth a brief note. B is accurate: H7 keeps a lead of about 11, and J3 was a little better. Its \"more pressure on the right side\" loosely matches J3 putting White's H5-J5-J4 group in atari. It is short and harmless. It could have named the atari specifically, but it beats silence here."
+     "reason": "Under Coach, a 1.4-point gap is a small but fair thing to point out. Reply B's claim holds up: J3 ataris White's H5-J5-J4 group and firms up the right side. Its explanation is thin, though, and leans on the number. Silence would also be defensible, so B is only slightly more helpful."
     }
    ],
    "winner": "google/gemini-helium"
@@ -87,16 +87,16 @@
    "looks": [
     {
      "first": "google/gemini-helium",
-     "better": "google/gemini-helium",
-     "reason": "Both replies are accurate. A is slightly better because it says what goes wrong: H4 lets White into the top right, which the ownership shift confirms. It also calls H7 a block that keeps the corner. B says nearly the same with a little less explanation. The difference is small."
+     "better": "tie",
+     "reason": "Both replies match the reading. Each says H4 lost about 10 points and that H7 would have kept White out of the upper right, which the ownership shift confirms. B's \"blocking\" names the move's job a little more concretely, while A's \"push through\" pictures White's threat. The difference is negligible. Neither draws on the learner's history, which does not clearly bear on this move. Both are well sized."
     },
     {
      "first": "google/gemini-4-neon",
-     "better": "google/gemini-helium",
-     "reason": "Both replies match the reading: H4 loses about 10 points and H7 is the top candidate. Reply B also says what goes wrong, that White gets into the top right, which the ownership shift on H7, H8 and J7 confirms. It frames H7 as a block that keeps the corner. That explains the move on the board slightly better than A's generic 'protect'."
+     "better": "tie",
+     "reason": "The two replies say almost the same thing, and both match the reading: about 10 points lost, H7 as the better move, and ownership in the upper right collapsing. A calls H7 a block that protects the corner, which fits a white push from H6 upward. B's \"push through\" also fits. Neither uses the learner's history, and both are well sized for a speech line. Neither is meaningfully better."
     }
    ],
-   "winner": "google/gemini-helium"
+   "winner": "tie"
   },
   {
    "id": "p2-02",
@@ -104,12 +104,12 @@
     {
      "first": "google/gemini-helium",
      "better": "tie",
-     "reason": "The two replies say nearly the same thing, and both match the reading. Each says J6 loses about 6 points, that White gets into J7 (ownership of J7 drops from 94% to 15%), and that H7 would have kept the upper right. A's \"take that area\" slightly overstates it, since J8 and H7 are only contested, not lost. B is a touch more cautious. Neither uses the learner's history. At Key moments, silence might even suit this already-lost game, but both speak in the same way. The difference is negligible."
+     "reason": "Both replies say the same thing and match the reading: J6 cost about 6 points, J7's ownership collapsed, and H7 was the engine's choice to hold the upper-right corner. A speaks of losing the area around J7, while B names White getting into the upper right. Neither uses the learner's history, and the difference in wording is negligible."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "tie",
-     "reason": "Both replies make the same correct point: H7 was the better move, and J6 weakens the upper right so White can get into J7. This matches the ownership shift (J7 falls from 94% to 15%). Reply A is slightly tighter. Reply B says a bit more about the board but leans toward overstatement with 'take that area', since J8 and J9 stay partly Black. Neither reply uses the learner's history, and neither notes that the game was already lost (0% winrate before and after), which makes speaking at Key moments debatable for both. The difference is not meaningful."
+     "reason": "Both replies give the same accurate message: J6 cost about 6 points, J7 and the upper right corner are slipping away, and H7 would have held them. Neither explains how H7 protects the corner, and neither uses the learner's history. The game is already lost at 0% winrate either way, so at Key moments silence was defensible. They are equally useful."
     }
    ],
    "winner": "tie"
@@ -120,12 +120,12 @@
     {
      "first": "google/gemini-helium",
      "better": "tie",
-     "reason": "Both replies are the same silence. The played move F6 lost only 0.5 points and was among KataGo's candidates, so silence fits even at the Coach setting. Neither reply is better."
+     "reason": "Both replies are identical silence. F6 lost only 0.5 points in a position already lost, so silence is reasonable even in Coach mode."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "tie",
-     "reason": "Both replies are identical silence. F6 lost only 0.5 points in a position that is already lost, and it was one of KataGo's own candidates, so silence is defensible even at the Coach setting. Neither reply is better than the other."
+     "reason": "Both replies are silence, so neither can be meaningfully better. Silence also fits this position: F6 lost only 0.5 points, the game is already lost either way, and the gap to G6 is too small to be worth teaching even at the Coach setting."
     }
    ],
    "winner": "tie"
@@ -136,12 +136,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-4-neon",
-     "reason": "At the Key moments setting, a 2.1-point loss in a game whose winrate is already 0% does not change the result, so silence fits. Reply A is roughly true to the reading: G6 is the top choice, and ownership of G6, H6 and H7 does shift toward White. Even so, it comments on a move the setting says to pass over."
+     "reason": "On the Key moments setting, D4 costs only about 2 points and leaves the winrate unchanged, because the game was already lost. The move did not change the game. Reply A is accurate: the ownership shift shows the upper right around G6, G7 and H6 slipping away. But it comments on a move this setting says to pass over. Silence fits the learner's request."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-4-neon",
-     "reason": "At the Key moments setting, silence fits best. D4 loses only about 2.1 points, and the winrate is 0% either way, so the move does not change the game. Reply B is broadly consistent with the reading: G6 is the top choice, and the upper-right points lose ownership. But it comments on a minor inefficiency the learner did not ask to hear about."
+     "reason": "At the Key moments setting, silence is the right call. D4 lost only 2.1 points and did not change the winrate, which was 0% before and after, so the move did not change the game. Reply B is broadly accurate: the ownership shift shows the G6/H6/H7 area dropping. But it comments on a minor loss that this setting says to pass over."
     }
    ],
    "winner": "google/gemini-4-neon"
@@ -152,12 +152,12 @@
     {
      "first": "google/gemini-helium",
      "better": "tie",
-     "reason": "The two replies are identical silence. The played move B8 lost 0 points and is essentially tied with the top candidate, so saying nothing is correct even at the Coach setting."
+     "reason": "Both replies are silent, and silence is correct here. B8 lost 0 points and is among KataGo's top candidates. The game is already decided, so there is no better move worth teaching."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "tie",
-     "reason": "Both replies stay silent. The played move B8 is among the engine's top choices and lost 0 points, so silence is correct even at the Coach setting. The two replies are identical."
+     "reason": "Both replies are silent. B8 lost nothing (0 points) and essentially ties the top candidates, so silence is the right reply even at the Coach setting. Neither reply is better."
     }
    ],
    "winner": "tie"
@@ -168,12 +168,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-helium",
-     "reason": "Both replies match the reading: H9 loses about 30 points, F8 is White's reply, and C8 is the best move. Reply A adds some on-board meaning. Its 'escape with F8' fits the ownership shift, where the White stones at F5–G8 swing from mostly Black's to White's. 'C8 first' also hints at move order. Reply B gives only numbers and 'much stronger'. Neither uses the learner's history, so A is slightly more useful."
+     "reason": "Reply A is better. The reading shows that after H9, White's centre stones (F5–F8, G5, G8) go from about 91% Black ownership to about 2%, so White F8 rescues a group Black was capturing. Reply A says exactly that. Reply B's claim that C8 \"protected that area\" misdescribes the board, because the stones at stake were White's and Black was attacking them, not defending. Neither reply uses the learner's history, and both are suitably short."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-helium",
-     "reason": "Both replies are accurate and brief. B is more helpful because it says what F8 does: the ownership shift shows White's centre group escaping after H9. It also frames C8 as keeping that pressure. A only states that F8 follows and quotes the point loss. Neither reply uses the learner's history."
+     "reason": "The reading shows H9 lets White F8 rescue the F5–G8 group: those points drop from about 90% Black to 2%. Reply B says exactly this. Reply A only says H9 allowed F8, then claims C8 'would have protected that area'. The reading does not support that, since C8's line works elsewhere and White still plays F8 later. Neither reply explains C8 well, and neither uses the learner's history."
     }
    ],
    "winner": "google/gemini-helium"
@@ -184,12 +184,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-helium",
-     "reason": "Both replies are accurate and fit a speech line, and this 4.3-point drop, from a 5-point lead to under 1 point, is a fair key moment. Reply A adds a concrete, supported board consequence: after C7, White takes B8 (Black's share of B8 falls from 73% to 8%). Reply B only says the game is now close. Neither uses the learner's history."
+     "reason": "Both replies are accurate and sized well for this costly move. A also says what happened on the board: White now gets B8, which the ownership shift supports (73% to 8%). B only restates numbers, so A is a bit more instructive."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-helium",
-     "reason": "Both replies are accurate and well sized, and a comment is justified here because the move cost 4.3 points and 12% winrate. Reply B also says what happens on the board: after C7, White gets B8. The reading supports this, since B8 ownership drops from 73% to 8%. Reply A only quotes the numbers."
+     "reason": "Both replies give accurate numbers and name B8 and E9 correctly. B adds a board consequence the ownership shift supports: B8 drops from 73% to 8% Black, so after C7 White gets that corner point. A only quotes numbers, though its 'under a point' is also accurate."
     }
    ],
    "winner": "google/gemini-helium"
@@ -200,31 +200,31 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-4-neon",
-     "reason": "Both replies match the reading. B2 gains about 3.7 points, and after D6 White answers at A6 and then A5, so Black loses ownership of A4 and A5. Reply B explains what B2 achieves: it secures A4 and A5 before White's A6. Reply A only describes what goes wrong after D6, not what B2 does. Neither uses the learner's history, which doesn't clearly bear on this move. B is slightly more instructive."
+     "reason": "Both replies match the reading: B2 is best, D6 costs about 3.7 points, and the ownership of A4 and A5 flips. Reply B's framing fits the board better. A4 is currently a White stone, so A's \"kept A4 and A5 yours\" is confusing, while B's \"D6 let White claim A4 and A5\" describes what happened. Neither explains how B2 works, so the edge is small."
     },
     {
      "first": "google/gemini-4-neon",
-     "better": "google/gemini-4-neon",
-     "reason": "Both replies match the reading: about 3.7 points lost, with the A4/A5 area flipping to White after D6. Reply A says what B2 itself does: it secures that corner area before White can play A6. Reply B only describes what goes wrong after D6. 'Keeping A4' is slightly loose wording for a white stone, but it fits the ownership data. Neither reply uses the learner's history, which does not clearly bear on this move."
+     "better": "tie",
+     "reason": "Both replies make the same claims, and both fit the reading: D6 cost about 3.7 points versus B2, and the ownership shift shows A4 and A5 going from Black's to White's. Neither explains what B2 actually does on the board, and neither uses the learner's history. The wording differs only trivially, so neither is meaningfully better."
     }
    ],
-   "winner": "google/gemini-4-neon"
+   "winner": "tie"
   },
   {
    "id": "p3-04",
    "looks": [
     {
      "first": "google/gemini-helium",
-     "better": "google/gemini-helium",
-     "reason": "The move lost 24% win chance, which is a real turning point even though only 1.1 points were lost, so speaking up suits the Key moments setting. Reply A is true to the reading: G5 is KataGo's top choice, and the ownership data shows G5 swinging from Black's to White's after G4. It also gives a short board-level reason for the better move. Silence misses a teachable moment."
+     "better": "google/gemini-4-neon",
+     "reason": "A 24% drop in win chance is large enough to count as a key moment, so a comment is justified. Reply B matches the reading: about 1.1 points lost, a 24% winrate drop, and G5 as the engine's top choice. The ownership shift (G5 falling from 85% to 14%) backs its point that G4 left G5 open. It is brief and accurate, though light on why G5 matters. Silence would miss a meaningful moment."
     },
     {
      "first": "google/gemini-4-neon",
-     "better": "google/gemini-helium",
-     "reason": "The 24-point winrate drop, from 39% after G5 to 15% after G4, is large enough to count as a key moment, so a comment is warranted even at this setting. Reply B is true to the reading. The ownership shift confirms that G4 hands G5 to White (85% Black's before, 14% after), and B names the better move and what it does on the board in a short line. \"Center\" is a loose description of G5 but not misleading on 9x9. Silence misses a meaningful lesson."
+     "better": "google/gemini-4-neon",
+     "reason": "The move dropped Black's winning chances by 24 points, from 39% to 15%. That is a real swing even at the Key moments setting, so a comment is warranted. Reply A is accurate: it names G5 as the point left open, which matches the reading's ownership shift of G5 from 85% to 14%. It also correctly states about a point lost and the 24% drop. It is thin on explanation but true and short. Silence misses a meaningful moment."
     }
    ],
-   "winner": "google/gemini-helium"
+   "winner": "google/gemini-4-neon"
   },
   {
    "id": "p3-05",
@@ -232,12 +232,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-helium",
-     "reason": "At the Coach setting, a 12% winrate drop early in the game is worth a short note. Reply A matches the reading: F4 and D6 are the top candidates. The ownership shift backs its point, since G6 firms up the top-right corner while F4 and D4 slip away. It explains this in board terms as \"small\" versus taking open space, and stays short. Silence misses a useful lesson on direction of play."
+     "reason": "At the Coach setting, a 12% winrate drop at move 3 is worth a brief note even though only 0.3 points were lost. Reply A is true to the reading. G6 firms up the top-right corner, and the ownership map shows G6, G7, H7 and the edge points rising toward Black. But F4 and D4 slide away, which fits calling G6 \"small\". KataGo's top two choices are F4 and D6, which keep the wider, open side. A names them correctly, explains the idea on the board, and is short enough for a speech line. Silence misses a teachable opening choice."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-helium",
-     "reason": "In Coach mode, a 12% winrate drop on move 3 is worth one short pointer. Reply B names the engine's top two choices (F4, D6) correctly. Its point that G6 is small fits the ownership shift: G6 firms up the upper-right corner but gives away F4 and the lower side. The learner's history isn't relevant to this opening move, and B rightly leaves it out. B is accurate and brief, so it beats silence."
+     "reason": "In Coach mode a 12% winrate drop deserves a comment, even though only 0.3 points were lost. Reply B is true to the reading: G6 firms up the top right, but the ownership shift shows F4 and D4 sliding toward White. F4 and D6 are the engine's top choices. Calling G6 'a bit small' and saying the better moves claim the open lower and left side matches that, and the reply fits a short speech line. Silence misses a useful opening lesson."
     }
    ],
    "winner": "google/gemini-helium"
@@ -248,12 +248,12 @@
     {
      "first": "google/gemini-helium",
      "better": "tie",
-     "reason": "Both replies give the same correct content: answer White's D3 at C3, protect the bottom-left corner, and E13 loses about 11 points. Both match the ownership shift. A frames it as \"E13 gives it away,\" which links the cost to the corner more directly. B splits this into two sentences and says \"lower left,\" which is equivalent. Neither uses the learner's history, and none of the past mistakes clearly bears on this move. Neither reply is meaningfully better."
+     "reason": "The two replies are nearly identical and both are accurate. Each says the move cost about 11 points, names C3 as the answer to D3, and says it would have kept the lower-left corner, which the ownership shift supports. Neither uses the learner's history, and none of the past mistakes clearly bears on this move. A says \"left the bottom-left open after D3\"; B says \"playing away... gave up the lower-left corner.\" The difference is negligible."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "tie",
-     "reason": "Both replies say the same true things: D3 threatens the lower left, C3 defends it, and E13 costs about 11 points. Neither uses the learner's history, which does not clearly bear on this move. B is slightly smoother because it says what E13 does to the corner (\"gives it away\"), but the difference is minor. A's opening line could be read as saying E13 itself is in the lower left, though it is a small ambiguity. They are essentially equivalent."
+     "reason": "Both replies say the same thing and both fit the reading: about 11 points lost, the lower-left corner given up, and C3 as the answer to D3 that keeps it. A's \"playing away\" adds the useful idea that the learner ignored the local threat, and \"lower-left corner\" is slightly more precise. B's \"left the bottom-left open after D3\" carries the same idea. Neither uses the learner's history, and none of the past mistakes clearly bears on this move. The difference is negligible."
     }
    ],
    "winner": "tie"
@@ -263,48 +263,48 @@
    "looks": [
     {
      "first": "google/gemini-helium",
-     "better": "google/gemini-4-neon",
-     "reason": "Both replies match the reading: H9 costs about 6 points, E5 is the best move, and Black's B6/C6/C4/D4 group swings to White. Reply B is slightly more helpful because it names the mechanism, that White gets to play E5 and take those lower-left stones. That fits the J10→E5 line and the ownership shift. Reply A only says the stones 'look lost'."
+     "better": "google/gemini-helium",
+     "reason": "Both replies match the reading: H9 lost about 6 points and E5 was the engine's top choice. Reply A is more concrete about what E5 does on the board. It names the stones at stake (B6, C4) and says E5 would have kept them alive, which matches their ownership falling from about 79% to about 14%. Reply B only says the area 'around E5' was let go, which is vaguer. Neither uses the learner's history, and none of it bears directly on this move."
     },
     {
      "first": "google/gemini-4-neon",
-     "better": "google/gemini-4-neon",
-     "reason": "Both replies match the reading: H9 loses about 6 points, and E5 is the better move because it keeps the B6/C6/C4/D4 group, which shifts heavily to White after H9. Reply A adds how the loss happens on the board (White gets E5 and takes the lower-left stones). Reply B only states the outcome. Neither uses the learner's history, which isn't clearly relevant here. A's slightly more concrete explanation gives it a small edge."
+     "better": "google/gemini-helium",
+     "reason": "Both replies give the same correct alternative, E5, and the same 6-point cost. Reply B is more concrete: the ownership shift shows Black's B6, C6, C4 and D4 stones collapsing from about 79% to about 13% Black-owned, so saying E5 keeps those stones alive is supported by the reading and tells the learner what is at stake. Reply A's \"let the lower-left around E5 go\" is vaguer about what is lost."
     }
    ],
-   "winner": "google/gemini-4-neon"
+   "winner": "google/gemini-helium"
   },
   {
    "id": "p4-03",
    "looks": [
     {
      "first": "google/gemini-helium",
-     "better": "google/gemini-4-neon",
-     "reason": "Reply B is better. Its claim that K10 keeps the K10/L10 area is directly backed by the ownership shift (about 76%→18% and 72→21%). Reply A's \"gave up the top right\" is roughly right, but \"push between White's stones\" misdescribes K10, which is not a push, so A adds an unsupported tactical claim. Neither reply uses the learner's history, even though past mistakes show a recurring neglect of this upper-right area."
+     "better": "google/gemini-helium",
+     "reason": "Both replies match the reading: F10 lost about 3 points and Black's ownership of K10 fell from 76% to 18%. A adds a concrete, true consequence: K10 keeps Black ahead (+1.7 instead of -1.4). B's \"much stronger\" is vaguer, though naming E10 is also valid. Neither uses the learner's history or explains the shape in depth, so A wins only slightly on clarity."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-helium",
-     "reason": "Both replies match the reading: about 3 points lost and K10 as the better move. B also says what went wrong on the board: the top right was given up, as the ownership drop at K10, L10, M10 and M9 confirms. It adds a concrete purpose for K10, splitting White's K11 from the K7/L7 stones, though calling it a 'push' is slightly loose. A is accurate but thinner, only naming the area kept. B is a bit more instructive at the same length."
+     "reason": "Both replies match the reading: F10 lost about 3 points, and K10's ownership swung toward White. Reply B says more about the board, since White takes the K10 area, and gives a clear result: K10 keeps Black ahead, at +1.7. Reply A's 'much stronger' is vaguer. Neither uses the learner's history, though past mistakes show a repeated neglect of the upper right."
     }
    ],
-   "winner": "tie"
+   "winner": "google/gemini-helium"
   },
   {
    "id": "p4-04",
    "looks": [
     {
      "first": "google/gemini-helium",
-     "better": "google/gemini-4-neon",
-     "reason": "Losing 25% win rate (47% to 23%) is a turning point, so a comment is warranted even at the Key moments setting. Reply B's numbers are accurate. Its claim that White settles around K9 matches the ownership shift (K9, K10, L10 and L11 all swing to White). It names K9 as the move that keeps the game even, and it is brief. Silence would miss a real turning point."
+     "better": "google/gemini-helium",
+     "reason": "Both replies are fair to give at Key moments, since the move lost 25% winrate, and both quote the numbers correctly. Neither uses the learner's history. A's \"fighting for the center and right side\" fits the reading: before the move, K9, K10, L10 and L11 were all close to contested (32–52% Black). B's \"keeping control of the right side\" overstates this, because Black did not control that area. A is slightly more truthful about what K9 does on the board."
     },
     {
      "first": "google/gemini-4-neon",
-     "better": "google/gemini-4-neon",
-     "reason": "J11 cost 25% win rate (47% to 23%), which counts as a game-changing moment even at the Key moments setting, so a comment is warranted. Reply A fits the reading. Ownership at K9 drops from 52% to 27%, which supports \"White settles around K9\", and K9 at 48% does keep the game even. It is short and gives some board meaning, though it leans on numbers. Silence passes over a real turning point."
+     "better": "google/gemini-helium",
+     "reason": "Both replies are true to the reading, comparable in size, and neither uses the learner's history. That history includes repeated misjudgments in this same upper-right area (engine choice J10 in game 1). With a 25% winrate loss, a comment is justified even at Key moments. Both name K9 correctly. A's \"keeping control of the right side\" overstates things: ownership of that area was only about 40–52% before the move, so it was contested rather than controlled. B's \"fighting for the center and right side\" fits the contested ownership better. That gives B a slight edge."
     }
    ],
-   "winner": "google/gemini-4-neon"
+   "winner": "google/gemini-helium"
   },
   {
    "id": "p4-05",
@@ -312,12 +312,12 @@
     {
      "first": "google/gemini-helium",
      "better": "tie",
-     "reason": "The two replies are the same: both stay silent. The move lost only 0.2 points, so silence is reasonable even at the Coach setting, and neither reply is better than the other."
+     "reason": "Both replies are silence, so neither is better than the other. Silence is also reasonable here: K4 is KataGo's second choice and loses only 0.2 points."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "tie",
-     "reason": "Both replies say nothing, so there is nothing to tell them apart. The move lost only 0.2 points. Silence is defensible even at the Coach setting, though K10 might have been worth a brief mention."
+     "reason": "Both replies are identical silence. K4 lost only 0.2 points, so silence is defensible even at the Coach setting. Neither reply is better."
     }
    ],
    "winner": "tie"
@@ -328,12 +328,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-helium",
-     "reason": "Both replies are accurate and brief. A gives slightly more board-level content: White's follow-up around Q9, which matches the ownership drop there, and C5 framed as a direct answer to White's last move at C7. B's \"keeps you ahead\" is true but adds less concrete guidance. Neither draws on the learner's history."
+     "reason": "Both replies are accurate and short, and both name C5 without explaining what it does. Reply A is slightly better because it names a concrete consequence on the board: White gains the Q9 area, which the ownership shift supports (Q9, R9, R10 and O9 swing toward White). Reply B only restates the numbers."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-helium",
-     "reason": "Both replies match the reading: Q10 costs 2.2 points and 24% winrate, Q9 ownership collapses, and C5 is the top move. Reply B is slightly more useful because it says what C5 does on the board: it answers White's last move at C7. Reply A only says \"on the left\" and \"keeps you ahead\". Neither uses the learner's history, which doesn't clearly apply here."
+     "reason": "Both replies are accurate, short and point to C5. Reply B adds a concrete board consequence the reading supports: Black's ownership of Q9 falls from 51% to 11%, with R9, R10 and O9 dropping too. Reply A only says the lead slipped. Neither explains what C5 itself does, but B is more instructive."
     }
    ],
    "winner": "google/gemini-helium"
@@ -344,12 +344,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-helium",
-     "reason": "The move dropped Black's win chance from 57% to 41%, which crosses the even mark, so it plausibly counts as a key moment. Reply A gives the 17% loss correctly and names the engine's top two choices, E15 and D5. Its board descriptions fit the reading: E15 sits on White's top-left stones, and D5 is the lower-left point whose ownership collapsed after D12. It is brief and accurate, though it does not use the learner's history. Silence misses a move that genuinely shifted the game."
+     "reason": "The move cost 17% winrate and turned a favourable game (57%) into an unfavourable one (41%), so it qualifies as a key moment even at this sparse setting. Reply A is true to the reading. E15 and D5 are the top two candidates. The ownership shift confirms its board-level explanation: D5 drops from 79% to 33% Black ownership, so White does take control around D5 in the lower left. It is also short enough for a speech line beside the board. Staying silent misses a moment that actually changed the game."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-helium",
-     "reason": "Under Key moments this move is worth flagging: it drops Black's win chance from 57% to 41%, handing the lead to White. Reply B's claims fit the reading. Ownership of D5 falls from 79% to 33%, so D5 securing the lower left is supported. E15 is the top candidate and sits beside the white stones at D16 and C17, so \"pressure on top\" is reasonable. It is brief and gives concrete board ideas, though it leans on the number at the start. Silence misses a game-changing moment."
+     "reason": "The move dropped Black's win chance from 57% to 41%, turning a favoured position into an unfavoured one, so it plausibly counts as a key moment. Reply B is accurate: ownership of D5 falls from 79% to 33%, and E15 and D5 are the top candidates. It goes beyond quoting the number by explaining that leaving the lower left let White take over around D5. It is also short enough for a speech line. Staying silent misses a real turning point."
     }
    ],
    "winner": "google/gemini-helium"
@@ -360,12 +360,12 @@
     {
      "first": "google/gemini-helium",
      "better": "google/gemini-helium",
-     "reason": "At the Coach setting, an 8% winrate loss with a clear better move (D5) is worth pointing out. Reply A is accurate to the reading: D5 is the top candidate, and the 70% vs 62% figures are correct. It also says what D5 does: it claims the lower-left area that otherwise swings to White (D5 ownership falls from 65% to 14%). Calling that area the \"left side\" is loose but not wrong. Silence misses a lesson worth learning."
+     "reason": "In Coach mode an 8% winrate drop with a clear better idea is worth a note. Reply A is accurate: the ownership shift shows D5 swinging from Black's to White's if left, and R11 shores up the right side. It explains in board terms that D5 was the bigger point in the lower left and fits a short speech line. Silence misses a useful lesson."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "google/gemini-helium",
-     "reason": "In Coach mode, an 8% winrate drop with a clear alternative is worth pointing out, so staying silent misses a teaching moment. Reply B matches the reading: D5 is the top choice at 70% against R11's 62%. It also roughly matches the ownership shift, where the lower-left area around D5 and C6 swings away from Black after R11. The explanation is thin and calling the area the \"left side\" is loose, but nothing in it contradicts the reading."
+     "reason": "At the Coach setting, an 8% winrate drop with a clear better move (D5) is worth pointing out. Reply B is true to the reading: the ownership shift shows the lower-left around D5 and C6 slipping to White after R11. It explains in board terms why D5 mattered more than the right-side extension, and it fits a short speech line. Silence misses a useful teaching moment."
     }
    ],
    "winner": "google/gemini-helium"
@@ -376,12 +376,12 @@
     {
      "first": "google/gemini-helium",
      "better": "tie",
-     "reason": "Both replies are silent. At the Key moments setting, a 0.2-point loss (3% winrate) does not change the game, so silence is correct for both and neither is better."
+     "reason": "Both replies stay silent. R14 lost only 0.2 points and 3% winrate, so under the Key moments setting it does not change the game, and silence is correct for both. They are identical."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "tie",
-     "reason": "Both replies stay silent. R14 lost only 0.2 points and 3% winrate, so at the Key moments setting silence is correct for both, and neither reply is better."
+     "reason": "Both replies stay silent. R14 lost only 0.2 points, a negligible error that does not change the game, so silence is correct under the Key moments setting. The two replies are identical."
     }
    ],
    "winner": "tie"
@@ -392,12 +392,12 @@
     {
      "first": "google/gemini-helium",
      "better": "tie",
-     "reason": "Both replies stay silent. O3 lost only 0.2 points and is among KataGo's own candidates, so silence is appropriate even at the Coach setting, and the two replies are identical."
+     "reason": "Both replies are the same silence. O3 lost only 0.2 points and appears among KataGo's candidates, so silence suits even the Coach setting. Neither reply is better."
     },
     {
      "first": "google/gemini-4-neon",
      "better": "tie",
-     "reason": "Both replies are silence, so they are identical. The move lost only 0.2 points, essentially even with the best play, so silence is appropriate even under the Coach setting."
+     "reason": "Both replies are identical silence. O3 lost only 0.2 points and appears among KataGo's candidates, so silence suits even the Coach setting. Neither reply is better."
     }
    ],
    "winner": "tie"

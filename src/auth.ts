@@ -33,6 +33,14 @@ const post =
       html: `<p>Open this link to sign in to Moku. It works once, for the next ten minutes.</p><p><a href="${link}">Sign in to Moku</a></p><p>If you didn't ask for it, you can ignore this email.</p>`,
     });
 
+/** An account made with a passkey alone has no address. Better Auth wants one
+ * on every user, so these get a stand-in that can never receive mail. */
+const nowhere = "@passkey.invalid";
+const fresh = "new:";
+/** The address a person gave, if they gave one. */
+export const address = (email: string) =>
+  email.endsWith(nowhere) ? null : email;
+
 /** Whether this deployment can sign people in, and whether by email. */
 export const signIn = (env: AuthEnv) => ({
   on: !!env.BETTER_AUTH_SECRET,
@@ -64,7 +72,31 @@ export function auth(
         rateLimit: { window: 60, max: 3 },
         sendMagicLink: ({ email, url }) => mail(email, url).then(() => {}),
       }),
-      passkey({ rpID: new URL(origin).hostname, rpName: "Moku" }),
+      passkey({
+        rpID: new URL(origin).hostname,
+        rpName: "Moku",
+        registration: {
+          // A guest can make an account with a passkey and nothing else. The
+          // account is only created once the passkey has proved itself.
+          requireSession: false,
+          resolveUser: () => ({
+            id: fresh + crypto.randomUUID(),
+            name: "Moku",
+          }),
+          afterVerification: async ({ ctx, user }) => {
+            if (!user.id.startsWith(fresh)) return;
+            const made = await ctx.context.internalAdapter.createUser(
+              {
+                name: "",
+                email: crypto.randomUUID() + nowhere,
+                emailVerified: false,
+              },
+              { method: "passkey" },
+            );
+            return { userId: made.id };
+          },
+        },
+      }),
       apiKey({
         defaultPrefix: "moku_",
         requireName: true,

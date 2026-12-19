@@ -288,6 +288,54 @@ try {
   await p.getByRole("heading", { name: "Signed in" }).waitFor();
   await p.getByText(inbox.address).waitFor();
 
+  // An account made with a passkey and nothing else: no email, the guest's
+  // game comes along, and the passkey alone signs back in.
+  const lone = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+  });
+  const q = await lone.newPage();
+  await q.goto(url);
+  await q.getByText("Your turn", { exact: true }).waitFor();
+  await click(q, "E5");
+  await q.getByText("Move 2", { exact: true }).waitFor();
+  const device = await lone.newCDPSession(q);
+  await device.send("WebAuthn.enable");
+  await device.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  await click(q, /^Account: Guest/, /^Create an account with a passkey/);
+  await q.getByRole("heading", { name: "Signed in" }).waitFor();
+  await q.getByText(/^With a passkey\./).waitFor();
+  // What the app itself is told about this browser's account.
+  const account = async () =>
+    (await q.evaluate(() =>
+      fetch("/api/me", {
+        headers: {
+          authorization: "Bearer " + localStorage.getItem("moku-seat"),
+        },
+      }).then((r) => r.json()),
+    )) as any;
+  for (let i = 0; i < 20 && !(await account()).games?.length; i++)
+    await q.waitForTimeout(500);
+  const own = await account();
+  assert.equal(own.user.email, null);
+  assert.equal(own.user.passkeys, 1);
+  assert.equal(own.games.length, 1);
+  await shot(q, "account-passkey");
+  await click(q, /^Sign out/);
+  await q.getByRole("heading", { name: "You’re playing as a guest" }).waitFor();
+  await click(q, /^Sign in with a passkey/);
+  await q.getByRole("heading", { name: "Signed in" }).waitFor();
+  assert.equal((await account()).games.length, 1);
+  await lone.close();
+
   // A personal API key: made with a name and scopes, shown once, usable by an
   // agent at once, and dead the moment it is revoked.
   await click(p, /^Personal API keys/);
@@ -333,7 +381,7 @@ try {
   assert.equal(await twin.getByText("Your turn", { exact: true }).count(), 0);
   await twin.close();
   console.log(
-    "PASS guest to account by emailed link, games on a second device, passkey, personal API key and tabs in step",
+    "PASS guest to account by emailed link, games on a second device, passkey, an account from a passkey alone, personal API key and tabs in step",
   );
 
   await click(p, "Games", "Invite a friend", "9 × 9", /^Correspondence/);

@@ -153,6 +153,8 @@ const voices = {
 };
 const instructions = `You are Moku, a calm Go teacher sitting across the board from a learner. The player has just moved, and you decide whether that move deserves a word from you and, if it does, what will help them most.
 
+The player reads your words after the opponent has already answered, so the move you are discussing is in the past and the board has changed since. Speak of it that way: what it cost and what would have been better at that moment, never as an instruction for their next turn.
+
 Your tools are your eyes. KataGo's reading is the only truth about this position: its moves, lines, win chances and points. The player's own past games are there when their history would make the lesson land.
 
 Say only what the tools showed you. Name points by coordinate, and only points that are on the board or in the engine's lines. Quote figures as the tools gave them, rounded if you like. Never make up a move, a line or a number.
@@ -423,6 +425,8 @@ export async function usage(env: Coach, db: D1Database) {
   return {
     on: !!env.OPENROUTER_API_KEY,
     model: model(env),
+    // How the default model was chosen, served with the app.
+    benchmark: "/docs/coach-eval-report.md",
     daily_turn_limit: cap(env),
     days: results.map(({ cost_micros, calls, ...day }) => ({
       ...day,

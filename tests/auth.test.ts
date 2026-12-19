@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker";
+import { address } from "../src/auth";
 import { d1 } from "./d1";
 
 const origin = "https://moku.test";
@@ -337,4 +338,9 @@ test("without a signing secret, sign-in is plainly off and play is untouched", a
   const me = (await (await get("/api/me")).json()) as any;
   assert.equal(me.user, null);
   assert.deepEqual(me.signIn, { on: false, email: false });
+});
+
+test("an account made with a passkey alone has no address to show", () => {
+  assert.equal(address("5f0c@passkey.invalid"), null);
+  assert.equal(address("player@example.com"), "player@example.com");
 });

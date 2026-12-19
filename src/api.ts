@@ -1,7 +1,7 @@
 // The personal API: a player's own rank, games and KataGo analysis, read-only,
 // for whatever agent they hand a key to. Documented in public/agents.md.
 import * as accounts from "./accounts";
-import { type Auth, type Scope } from "./auth";
+import { address, type Auth, type Scope } from "./auth";
 import { vertex } from "./kata";
 import { rankName } from "./rank";
 import { ledger, sgf, summary, unpack } from "./record";
@@ -98,7 +98,7 @@ export async function v1(
     return json({
       id: user,
       name: person?.name || null,
-      email: person?.email ?? null,
+      email: person ? address(person.email) : null,
       member_since: person ? new Date(person.since).toISOString() : null,
       rank: ranked
         ? {

@@ -44,7 +44,8 @@ about its play or its advice is hand-written.
 - **What the coach costs.** It needs `OPENROUTER_API_KEY`; without it Moku
   plays and reads but does not speak. The model is `COACH_MODEL`, by default
   `google/gemini-helium`, chosen by the benchmark in
-  [`docs/coach-eval-report.md`](docs/coach-eval-report.md); Claude Haiku and
+  [`docs/coach-eval-report.md`](docs/coach-eval-report.md) (served by the app
+  at `/docs/coach-eval-report.md`); Claude Haiku and
   Sonnet are refused whatever the variable says. A turn is a few requests to
   the model (one to look, one to answer) and costs about half a US cent.
   Spend is fenced four ways: a turn may make at most five requests, what was
@@ -78,6 +79,9 @@ account. The browser then uploads the games it already held, so nothing a
 guest played is lost, and every signed-in device shares games (the newer copy
 of a game wins), the rank computed from them, and seats in friend games. Once
 signed in, a player can add a passkey and use it instead of email next time.
+A guest can also make an account with a passkey alone, no email: it works
+wherever that passkey does, and cannot be recovered by mail if the passkey is
+lost.
 _Sign out_ makes the browser a guest again and leaves its games where they
 are. Sign-in needs the `BETTER_AUTH_SECRET` secret; without it the Account
 drawer says sign-in isn't set up and play is unaffected.

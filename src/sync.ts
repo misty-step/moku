@@ -11,7 +11,8 @@ import { track } from "./signals";
 import type { Game } from "./types";
 
 export interface Me {
-  user: { email: string; since: number; passkeys: number } | null;
+  /** `email` is null for an account made with a passkey alone. */
+  user: { email: string | null; since: number; passkeys: number } | null;
   games?: Game[];
   coach: boolean;
   /** Whether this copy of Moku can sign people in, and whether by email. */
@@ -130,6 +131,15 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
       );
       await refresh();
       track("devices_synced", { how: "passkey" });
+    },
+    /** A guest makes an account with a passkey and nothing else. */
+    async passkeyStart() {
+      settle(
+        await client.passkey.addPasskey({ name: "Moku", createSession: true }),
+        "This device didn’t make a passkey. Try again, or use an email link.",
+      );
+      await refresh();
+      track("devices_synced", { how: "passkey-new" });
     },
     async addPasskey() {
       settle(

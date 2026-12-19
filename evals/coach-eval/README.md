@@ -43,10 +43,11 @@ Fixed before any model was run:
 
 Every full run is listed here; the report shows the latest.
 
-| Date       | Coach instructions                                                                                                  | Judge preferred Helium / Neon / tie | Invented, Helium / Neon | Default |
-| ---------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------------------- | ------- |
-| 2026-12-19 | Speech line described as "two short sentences at most" (replies ran to 193 characters and overflowed short windows) | 5 / 6 / 14                          | 1 / 0                   | Helium  |
-| 2026-12-19 | As shipped: "room for about twenty words"                                                                           | 9 / 6 / 10                          | 1 / 0                   | Helium  |
+| Date       | Coach instructions                                                                                                                               | Judge preferred Helium / Neon / tie | Invented, Helium / Neon | Default |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- | ----------------------- | ------- |
+| 2026-12-19 | Speech line described as "two short sentences at most" (replies ran to 193 characters and overflowed short windows)                              | 5 / 6 / 14                          | 1 / 0                   | Helium  |
+| 2026-12-19 | Speech line described as "room for about twenty words" (a cold reviewer then read "Try E5" as advice for the next move, after E5 had been taken) | 9 / 6 / 10                          | 1 / 0                   | Helium  |
+| 2026-12-19 | As shipped: the coach is also told its words arrive after the opponent's reply, so it speaks of the move as past                                 | 10 / 4 / 11                         | 1 / 0                   | Helium  |
 
 ## What it cannot tell you
 

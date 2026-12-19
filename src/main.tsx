@@ -14,6 +14,7 @@ import {
   Flag,
   Grid3x3,
   History,
+  Fingerprint,
   KeyRound,
   Layers,
   Lightbulb,
@@ -1427,7 +1428,7 @@ function App() {
                   <h3>{synced ? "Signed in" : "You’re playing as a guest"}</h3>
                   <p>
                     {synced
-                      ? `${sync.me!.user!.email}. Your rank and games are kept in your account and follow you to any device you sign in on. Last synced ${ago(sync.syncedAt)}.`
+                      ? `${sync.me!.user!.email ?? "With a passkey"}. Your rank and games are kept in your account and follow you to any device you sign in on. Last synced ${ago(sync.syncedAt)}.`
                       : "Your rank and games are saved in this browser only. Sign in to keep them and to pick them up on any device."}
                   </p>
                 </div>
@@ -1534,9 +1535,22 @@ function App() {
                   )}
                   <fieldset disabled={busy}>
                     <Row
+                      icon={Fingerprint}
+                      label="Create an account with a passkey"
+                      sub="No email needed. Your fingerprint, face or device PIN signs you in."
+                      act={() =>
+                        attemptTo(async () => {
+                          await sync.passkeyStart();
+                          setNotice(
+                            "Account created. The games in this browser are now in it.",
+                          );
+                        })
+                      }
+                    />
+                    <Row
                       icon={KeyRound}
                       label="Sign in with a passkey"
-                      sub="For an account you’ve already added one to."
+                      sub="For an account that already has one."
                       act={() => attemptTo(sync.passkeySignIn)}
                     />
                   </fieldset>

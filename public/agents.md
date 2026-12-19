@@ -63,7 +63,8 @@ Who the player is and where they stand. Needs `profile`.
 }
 ```
 
-`rank` is `null` until the player has finished a ranked game. Ranks run from
+`email` is `null` for an account made with a passkey alone. `rank` is `null`
+until the player has finished a ranked game. Ranks run from
 30 kyu (weakest) to 1 kyu, then 1 dan to 9 dan. Only finished games against
 Moku of at least two board-widths of moves are ranked. `settled` is `false`
 while the estimate is still moving in large steps.

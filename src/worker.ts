@@ -10,7 +10,7 @@ import {
   type Coach,
   type Voice,
 } from "./coach";
-import { auth, scopes, signIn, type Auth, type AuthEnv } from "./auth";
+import { address, auth, scopes, signIn, type Auth, type AuthEnv } from "./auth";
 import { v1 } from "./api";
 import { unpack } from "./record";
 import { browserEvent, capture, failure, type Signals } from "./telemetry";
@@ -291,7 +291,7 @@ async function me(
       : null;
     return json({
       user: user && {
-        email: user.email,
+        email: address(user.email),
         since: new Date(user.createdAt).getTime(),
         passkeys: passkeys?.n ?? 0,
       },

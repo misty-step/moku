@@ -16,10 +16,10 @@ Each reply is checked mechanically: every board point it names must be a stone o
 
 | Model                  | Attempts | Spoke | Chose silence | Invented a move or figure | No usable answer | Read the position first | Looked at the player's history | Named the engine's first choice |
 | ---------------------- | -------- | ----- | ------------- | ------------------------- | ---------------- | ----------------------- | ------------------------------ | ------------------------------- |
-| `google/gemini-helium` | 50       | 38    | 11            | 1                         | 0                | 50/50                   | 0/50                           | 38/38                           |
-| `google/gemini-4-neon` | 50       | 26    | 24            | 0                         | 0                | 50/50                   | 8/50                           | 26/26                           |
+| `google/gemini-helium` | 50       | 37    | 12            | 1                         | 0                | 50/50                   | 0/50                           | 37/37                           |
+| `google/gemini-4-neon` | 50       | 25    | 25            | 0                         | 0                | 50/50                   | 3/50                           | 25/25                           |
 
-- `google/gemini-helium`, p4-04, attempt 1: named 25 points — “J11 drops you 25 points in win chance because it yields the center around K10 and K9. Try K9 instead.”
+- `google/gemini-helium`, p3-04, attempt 1: named 24 points — “G4 let White take G5, dropping your winrate by 24 points. G5 was the stronger move there.”
 
 ## 2. Teaching quality (blind, order swapped)
 
@@ -27,10 +27,10 @@ Each reply is checked mechanically: every board point it names must be a stone o
 
 |                                                              | Positions |
 | ------------------------------------------------------------ | --------- |
-| `google/gemini-helium` preferred in both orders              | 9         |
-| `google/gemini-4-neon` preferred in both orders              | 6         |
-| Tie (judged equal, or the preference flipped with the order) | 10        |
-| …of which the preference flipped with the order              | 2         |
+| `google/gemini-helium` preferred in both orders              | 10        |
+| `google/gemini-4-neon` preferred in both orders              | 4         |
+| Tie (judged equal, or the preference flipped with the order) | 11        |
+| …of which the preference flipped with the order              | 3         |
 
 **Is the judge worth trusting?** On 6 positions it was also shown a real reply against two planted ones, in both orders. Against an empty platitude the real reply won 6 of 6. Against a copy of itself with the engine's move and the player's move swapped, the faithful reply won 6 of 6.
 
@@ -38,8 +38,8 @@ Each reply is checked mechanically: every board point it names must be a stone o
 
 | Model                  | Median | 90th percentile | Requests per turn | Cost per turn | Words when it spoke |
 | ---------------------- | ------ | --------------- | ----------------- | ------------- | ------------------- |
-| `google/gemini-helium` | 2.6 s  | 3.0 s           | 2.0               | $0.0047       | 19                  |
-| `google/gemini-4-neon` | 7.3 s  | 11.8 s          | 2.2               | $0.0131       | 18                  |
+| `google/gemini-helium` | 2.6 s  | 3.1 s           | 2.0               | $0.0048       | 19                  |
+| `google/gemini-4-neon` | 7.4 s  | 12.9 s          | 2.1               | $0.0125       | 20                  |
 
 Cost is what OpenRouter billed, tool rounds and the model's thinking included. Latency excludes KataGo, which answered from disk here; in production the reading is usually already cached from the board's own request.
 
@@ -47,9 +47,9 @@ Cost is what OpenRouter billed, tool rounds and the model's thinking included. L
 
 Written in `evals/coach-eval/README.md` before the first run: Helium is the default unless Neon is preferred in at least five more positions than Helium, or invents something in at least three fewer attempts.
 
-- Blind preference: Neon 6, Helium 9 (difference -3, bar 5).
+- Blind preference: Neon 4, Helium 10 (difference -6, bar 5).
 - Invented moves or figures: Helium 1, Neon 0 (difference 1, bar 3).
-- Neon costs 2.8× as much per turn and takes 2.8× as long.
+- Neon costs 2.6× as much per turn and takes 2.9× as long.
 
 ## What this does not show
 
@@ -59,156 +59,156 @@ Written in `evals/coach-eval/README.md` before the first run: Helium is the defa
 - **The accuracy check errs toward silence.** It reads “N points” as a score, so a reply that calls a 25% fall in win chance “25 points” is counted as an invention and dropped, even though the figure was in the reading. Each counted reply is quoted above so you can judge it yourself.
 - **Generation used a lighter search** (12 playouts a move, larger boards stopped early) than production play. The positions under test were read at the production setting.
 
-Judging cost $1.2174; the answers cost $0.8885.
+Judging cost $1.2022; the answers cost $0.8625.
 
 ## Every reply
 
 ### p1-01 · 9×9 · Coach · J5 lost 18.5 points (engine: C5)
 
-- `google/gemini-helium`: J5 gave away about 18 points on the left side. C5 was much better to keep that territory.
-- `google/gemini-4-neon`: J5 gives up 18.5 points on the left side. Playing C5 instead would have claimed that whole area.
-- Judge: **tie** — Both replies are true to the reading: J5 lost about 18 points, the left side swings to White, and C5 was the top choice. Neither explains concretely what C5 does on the board, and neither uses the learner's history. A's "keep that territory" fits the ownership data better, since those points were already mostly Black's (70–84%) before the move. B's "claimed that whole area" slightly overstates the case. That gives A a small edge.
+- `google/gemini-helium`: J5 lost about 19 points by giving up the left side. C5 would have secured that area instead.
+- `google/gemini-4-neon`: J5 was small and cost about 18.5 points. Playing C5 on the left side would have claimed that big area.
+- Judge: **tie** — Both replies are accurate and well sized, and neither uses the learner's history, which does not clearly bear on this move. Each names C5 and explains it in board terms: the ownership shift shows the left side flipping away, so A's "giving up the left side" is supported, as are B's "small" and "big area". A rounds the loss to 19 and B gives the exact 18.5; neither difference matters.
 
 ### p1-02 · 9×9 · Key moments · J6 lost 13.7 points (engine: C5)
 
-- `google/gemini-helium`: J6 loses nearly 14 points. C5 stakes out the left side instead, where your lead was much bigger.
-- `google/gemini-4-neon`: J6 gives up about 14 points on the left side. Taking C5 instead claims that area and keeps your lead.
-- Judge: **`google/gemini-4-neon`** — Both replies match the reading: J6 costs about 14 points and C5 is the top choice. The ownership shift supports that the loss is on the left side (C6, B6, B5 and others). Reply B states this directly and says C5 claims that area. Reply A's 'where your lead was much bigger' is muddled and could mislead. B is clearer and better tied to the board.
+- `google/gemini-helium`: J6 cost about 14 points on the left side. C5 was better to claim that area first.
+- `google/gemini-4-neon`: J6 cost about 14 points by letting White take the left side; C5 would have claimed that territory first.
+- Judge: **`google/gemini-4-neon`** — Both replies are accurate: about 14 points lost, C5 best, and the ownership shift is on the left side. B says a little more about what happened on the board, that White gets to take the left side, which the ownership drop to roughly 17–45% supports. A only names where the loss occurred. Neither uses the learner's history, and both are sized well for a speech line.
 
 ### p1-03 · 9×9 · Coach · D3 lost 8.2 points (engine: D2)
 
-- `google/gemini-helium`: D2 was better, saving about 8 points; D3 lets White take the bottom at D2, E1, and E3.
-- `google/gemini-4-neon`: D3 gives up about 8 points on the bottom. Playing D2 first keeps D2, E3, and E1 for you.
-- Judge: **tie** — Both replies match the reading. Each recommends D2, cites the roughly 8 points lost, and names the same bottom points (D2, E1, E3), whose ownership shifts to White after D3. A frames it as what D3 lets White take, and B as what D2 keeps for Black. B's "first" hints that D3 comes later in the line. Neither adds anything meaningfully better, and the learner's history is not especially relevant here.
+- `google/gemini-helium`: D3 cost about 8 points; D2 would have held the lower edge and kept your lead near 10 points.
+- `google/gemini-4-neon`: D3 cost about 8 points and gave up the bottom. D2 would have secured the edge and kept nearly a 10-point lead.
+- Judge: **tie** — The two replies are nearly identical. Both name D2, cite the roughly 8-point loss, and say the lead would have stayed near 10, and the reading supports all of this. Reply B adds that D3 'gave up the bottom', which the ownership shift supports (D2, E1, E3 and D3 drop sharply). Reply A's 'held the lower edge' conveys the same idea. Neither explains concretely what D2 does on the board, for example blocking White's extension along the second line, and neither draws on the learner's history. The difference is negligible.
 
 ### p1-04 · 9×9 · Key moments · F4 lost 4.3 points (engine: E3)
 
-- `google/gemini-helium`: F4 lost over four points by letting White into E2 and F3. Pushing at E3 first kept your lower territory.
+- `google/gemini-helium`: F4 cost about 4 points by letting White into the bottom. E3 would have kept E2 and F3 yours.
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **`google/gemini-4-neon`** — At the Key moments setting, comment only when a move changes the game. Here Black stays at 99% to win, dropping from 100% with best play. The 4.3-point loss does not change the outcome, so silence fits. Reply A matches the reading (E2 and F3 swing toward White, and E3 was best), but it speaks when this setting calls for quiet.
+- Judge: **`google/gemini-4-neon`** — At the Key moments setting, the reply should speak only when a move changes the game. F4 leaves Black at 99% to win, a drop of only 1%, so the outcome is unchanged. Reply A is broadly accurate: the reading shows E2 and F3 slipping away, and E3 holds them. But it comments on a move this setting does not call for. Silence is the right reply here.
 
 ### p1-05 · 9×9 · Coach · H7 lost 1.4 points (engine: J3)
 
-- `google/gemini-helium`: H7 is solid, still up about 11 points. J3 was slightly stronger, putting more pressure on the right side.
+- `google/gemini-helium`: H7 only gave up 1.4 points. J3 was slightly better, securing the right side while keeping your lead.
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **`google/gemini-helium`** — At the Coach setting, H7 gave up 1.4 points against J3. That is small, but J3 ataris the three white stones on the right (H5, J5, J4) and is worth learning. Reply A is accurate (still up about 11), short, and points to the better move with a correct if vague description. Silence misses a teachable point.
+- Judge: **`google/gemini-helium`** — In Coach mode a better move is worth naming. Reply A is accurate: it gives the 1.4-point loss and correctly picks J3 as the top candidate. J3 does atari the White stones at H5, J5 and J4, so 'securing the right side' fits the reading. Its explanation of what J3 does is thin and the margin is small, but it stays true and short. Silence is defensible, yet A offers a little more to learn.
 
 ### p2-01 · 9×9 · Coach · H4 lost 10.4 points (engine: H7)
 
-- `google/gemini-helium`: H4 loses about 10 points by letting White into your top right. Block at H7 first to keep that corner.
-- `google/gemini-4-neon`: H4 costs about 10 points. Play H7 first to protect the upper-right corner.
-- Judge: **`google/gemini-helium`** — Both replies are accurate. A is slightly better because it says what goes wrong: H4 lets White into the top right, which the ownership shift confirms. It also calls H7 a block that keeps the corner. B says nearly the same with a little less explanation. The difference is small.
+- `google/gemini-helium`: H4 lost about 10 points. H7 would have protected the upper right instead of letting White push through.
+- `google/gemini-4-neon`: H4 cost about 10 points by letting White into the upper right. Blocking at H7 would have protected that corner.
+- Judge: **tie** — Both replies match the reading. Each says H4 lost about 10 points and that H7 would have kept White out of the upper right, which the ownership shift confirms. B's "blocking" names the move's job a little more concretely, while A's "push through" pictures White's threat. The difference is negligible. Neither draws on the learner's history, which does not clearly bear on this move. Both are well sized.
 
 ### p2-02 · 9×9 · Key moments · J6 lost 5.9 points (engine: H7)
 
-- `google/gemini-helium`: J6 costs 5.9 points. H7 instead protects your upper-right corner—after J6, White can push into J7 and take that area.
-- `google/gemini-4-neon`: J6 loses about 6 points and lets White into J7. H7 instead would have kept the upper right corner safe.
-- Judge: **tie** — The two replies say nearly the same thing, and both match the reading. Each says J6 loses about 6 points, that White gets into J7 (ownership of J7 drops from 94% to 15%), and that H7 would have kept the upper right. A's "take that area" slightly overstates it, since J8 and H7 are only contested, not lost. B is a touch more cautious. Neither uses the learner's history. At Key moments, silence might even suit this already-lost game, but both speak in the same way. The difference is negligible.
+- `google/gemini-helium`: J6 cost about 6 points by giving up the area around J7. Playing H7 would have kept that corner safe.
+- `google/gemini-4-neon`: J6 cost about 6 points and let White into the upper right. H7 would have kept J7 and that corner.
+- Judge: **tie** — Both replies say the same thing and match the reading: J6 cost about 6 points, J7's ownership collapsed, and H7 was the engine's choice to hold the upper-right corner. A speaks of losing the area around J7, while B names White getting into the upper right. Neither uses the learner's history, and the difference in wording is negligible.
 
 ### p2-03 · 9×9 · Coach · F6 lost 0.5 points (engine: G6)
 
 - `google/gemini-helium`: (Moku says nothing.)
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **tie** — Both replies are the same silence. The played move F6 lost only 0.5 points and was among KataGo's candidates, so silence fits even at the Coach setting. Neither reply is better.
+- Judge: **tie** — Both replies are identical silence. F6 lost only 0.5 points in a position already lost, so silence is reasonable even in Coach mode.
 
 ### p2-04 · 9×9 · Key moments · D4 lost 2.1 points (engine: G6)
 
-- `google/gemini-helium`: D4 costs about 2 points; G6 protects your upper right before White takes G6, H6, and H7.
+- `google/gemini-helium`: D4 cost about 2 points. G6 was better to keep the upper right, whereas D4 gave it up.
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **`google/gemini-4-neon`** — At the Key moments setting, a 2.1-point loss in a game whose winrate is already 0% does not change the result, so silence fits. Reply A is roughly true to the reading: G6 is the top choice, and ownership of G6, H6 and H7 does shift toward White. Even so, it comments on a move the setting says to pass over.
+- Judge: **`google/gemini-4-neon`** — On the Key moments setting, D4 costs only about 2 points and leaves the winrate unchanged, because the game was already lost. The move did not change the game. Reply A is accurate: the ownership shift shows the upper right around G6, G7 and H6 slipping away. But it comments on a move this setting says to pass over. Silence fits the learner's request.
 
 ### p2-05 · 9×9 · Coach · B8 lost 0 points (engine: A7)
 
 - `google/gemini-helium`: (Moku says nothing.)
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **tie** — The two replies are identical silence. The played move B8 lost 0 points and is essentially tied with the top candidate, so saying nothing is correct even at the Coach setting.
+- Judge: **tie** — Both replies are silent, and silence is correct here. B8 lost 0 points and is among KataGo's top candidates. The game is already decided, so there is no better move worth teaching.
 
 ### p3-01 · 9×9 · Coach · H9 lost 30.4 points (engine: C8)
 
-- `google/gemini-helium`: H9 let White escape with F8, losing about 30 points. C8 first would have kept the pressure and the lead.
-- `google/gemini-4-neon`: H9 lets White play F8 and costs about 30 points. C8 was much stronger.
-- Judge: **`google/gemini-helium`** — Both replies match the reading: H9 loses about 30 points, F8 is White's reply, and C8 is the best move. Reply A adds some on-board meaning. Its 'escape with F8' fits the ownership shift, where the White stones at F5–G8 swing from mostly Black's to White's. 'C8 first' also hints at move order. Reply B gives only numbers and 'much stronger'. Neither uses the learner's history, so A is slightly more useful.
+- `google/gemini-helium`: H9 let White play F8 and save their group, costing 30 points. Playing C8 first would have been much stronger.
+- `google/gemini-4-neon`: H9 cost about 30 points by letting White play F8. Playing C8 first would have protected that area.
+- Judge: **`google/gemini-helium`** — Reply A is better. The reading shows that after H9, White's centre stones (F5–F8, G5, G8) go from about 91% Black ownership to about 2%, so White F8 rescues a group Black was capturing. Reply A says exactly that. Reply B's claim that C8 "protected that area" misdescribes the board, because the stones at stake were White's and Black was attacking them, not defending. Neither reply uses the learner's history, and both are suitably short.
 
 ### p3-02 · 9×9 · Key moments · C7 lost 4.3 points (engine: B8)
 
-- `google/gemini-helium`: C7 drops 4.3 points and lets White take B8. B8 or E9 kept a 5-point lead.
-- `google/gemini-4-neon`: C7 drops about four points and makes this close. B8 or E9 would have kept your five-point lead.
-- Judge: **`google/gemini-helium`** — Both replies are accurate and fit a speech line, and this 4.3-point drop, from a 5-point lead to under 1 point, is a fair key moment. Reply A adds a concrete, supported board consequence: after C7, White takes B8 (Black's share of B8 falls from 73% to 8%). Reply B only says the game is now close. Neither uses the learner's history.
+- `google/gemini-helium`: C7 cost about 4 points and let White take B8. B8 or E9 would have kept a 5-point lead.
+- `google/gemini-4-neon`: C7 gave up about 4 points, shrinking your lead to under a point. B8 or E9 kept a 5-point edge.
+- Judge: **`google/gemini-helium`** — Both replies are accurate and sized well for this costly move. A also says what happened on the board: White now gets B8, which the ownership shift supports (73% to 8%). B only restates numbers, so A is a bit more instructive.
 
 ### p3-03 · 9×9 · Coach · D6 lost 3.7 points (engine: B2)
 
-- `google/gemini-helium`: B2 was better by nearly 4 points. After D6, White pushes in at A6 and takes the A5 area.
-- `google/gemini-4-neon`: B2 was about four points better than D6, keeping A4 and A5 before White can answer at A6.
-- Judge: **`google/gemini-4-neon`** — Both replies match the reading. B2 gains about 3.7 points, and after D6 White answers at A6 and then A5, so Black loses ownership of A4 and A5. Reply B explains what B2 achieves: it secures A4 and A5 before White's A6. Reply A only describes what goes wrong after D6, not what B2 does. Neither uses the learner's history, which doesn't clearly bear on this move. B is slightly more instructive.
+- `google/gemini-helium`: D6 gave up about 4 points on the left side. B2 first would have kept A4 and A5 yours.
+- `google/gemini-4-neon`: B2 would have kept nearly 4 more points on the left edge. D6 let White claim A4 and A5.
+- Judge: **tie** — Both replies match the reading: B2 is best, D6 costs about 3.7 points, and the ownership of A4 and A5 flips. Reply B's framing fits the board better. A4 is currently a White stone, so A's "kept A4 and A5 yours" is confusing, while B's "D6 let White claim A4 and A5" describes what happened. Neither explains how B2 works, so the edge is small.
 
 ### p3-04 · 9×9 · Key moments · G4 lost 1.1 points (engine: G5)
 
-- `google/gemini-helium`: G5 was the vital spot here, keeping control of the center. Playing G4 gives G5 away and drops your win chance 24%.
-- `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **`google/gemini-helium`** — The move lost 24% win chance, which is a real turning point even though only 1.1 points were lost, so speaking up suits the Key moments setting. Reply A is true to the reading: G5 is KataGo's top choice, and the ownership data shows G5 swinging from Black's to White's after G4. It also gives a short board-level reason for the better move. Silence misses a teachable moment.
+- `google/gemini-helium`: (Moku says nothing.)
+- `google/gemini-4-neon`: G4 left G5 open and cost about a point, dropping your win chance by 24%. Playing G5 directly was better.
+- Judge: **`google/gemini-4-neon`** — A 24% drop in win chance is large enough to count as a key moment, so a comment is justified. Reply B matches the reading: about 1.1 points lost, a 24% winrate drop, and G5 as the engine's top choice. The ownership shift (G5 falling from 85% to 14%) backs its point that G4 left G5 open. It is brief and accurate, though light on why G5 matters. Silence would miss a meaningful moment.
 
 ### p3-05 · 9×9 · Coach · G6 lost 0.3 points (engine: F4)
 
-- `google/gemini-helium`: G6 is a bit small here (costs 12%). Better to take open space at F4 or D6.
+- `google/gemini-helium`: G6 was a bit small, costing 0.3 points. F4 or D6 would have claimed the center and open side better.
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **`google/gemini-helium`** — At the Coach setting, a 12% winrate drop early in the game is worth a short note. Reply A matches the reading: F4 and D6 are the top candidates. The ownership shift backs its point, since G6 firms up the top-right corner while F4 and D4 slip away. It explains this in board terms as "small" versus taking open space, and stays short. Silence misses a useful lesson on direction of play.
+- Judge: **`google/gemini-helium`** — At the Coach setting, a 12% winrate drop at move 3 is worth a brief note even though only 0.3 points were lost. Reply A is true to the reading. G6 firms up the top-right corner, and the ownership map shows G6, G7, H7 and the edge points rising toward Black. But F4 and D4 slide away, which fits calling G6 "small". KataGo's top two choices are F4 and D6, which keep the wider, open side. A names them correctly, explains the idea on the board, and is short enough for a speech line. Silence misses a teachable opening choice.
 
 ### p4-01 · 13×13 · Coach · E13 lost 10.9 points (engine: C3)
 
-- `google/gemini-helium`: Answer White's D3 at C3 to defend the bottom-left corner; playing E13 gives it away and loses about 11 points.
-- `google/gemini-4-neon`: E13 gives up about 11 points in the lower left. After White's D3, play C3 to protect your corner.
-- Judge: **tie** — Both replies give the same correct content: answer White's D3 at C3, protect the bottom-left corner, and E13 loses about 11 points. Both match the ownership shift. A frames it as "E13 gives it away," which links the cost to the corner more directly. B splits this into two sentences and says "lower left," which is equivalent. Neither uses the learner's history, and none of the past mistakes clearly bears on this move. Neither reply is meaningfully better.
+- `google/gemini-helium`: E13 left the bottom-left open after D3 and cost about 11 points. Answering at C3 would have kept that corner.
+- `google/gemini-4-neon`: Playing away at E13 cost about 11 points and gave up the lower-left corner. Answering D3 at C3 would have kept it.
+- Judge: **tie** — The two replies are nearly identical and both are accurate. Each says the move cost about 11 points, names C3 as the answer to D3, and says it would have kept the lower-left corner, which the ownership shift supports. Neither uses the learner's history, and none of the past mistakes clearly bears on this move. A says "left the bottom-left open after D3"; B says "playing away... gave up the lower-left corner." The difference is negligible.
 
 ### p4-02 · 13×13 · Key moments · H9 lost 6.1 points (engine: E5)
 
-- `google/gemini-helium`: H9 loses about 6 points. Playing E5 instead saves your left-side stones, which now look lost.
-- `google/gemini-4-neon`: H9 costs about 6 points by letting White take E5 and your lower-left stones. Playing E5 first protects them.
-- Judge: **`google/gemini-4-neon`** — Both replies match the reading: H9 costs about 6 points, E5 is the best move, and Black's B6/C6/C4/D4 group swings to White. Reply B is slightly more helpful because it names the mechanism, that White gets to play E5 and take those lower-left stones. That fits the J10→E5 line and the ownership shift. Reply A only says the stones 'look lost'.
+- `google/gemini-helium`: H9 cost about six points. Playing E5 instead would have kept your left-side stones around B6 and C4 alive.
+- `google/gemini-4-neon`: H9 cost about 6 points and let the lower-left around E5 go. Playing E5 instead would have saved it.
+- Judge: **`google/gemini-helium`** — Both replies match the reading: H9 lost about 6 points and E5 was the engine's top choice. Reply A is more concrete about what E5 does on the board. It names the stones at stake (B6, C4) and says E5 would have kept them alive, which matches their ownership falling from about 79% to about 14%. Reply B only says the area 'around E5' was let go, which is vaguer. Neither uses the learner's history, and none of it bears directly on this move.
 
 ### p4-03 · 13×13 · Coach · F10 lost 3.1 points (engine: K10)
 
-- `google/gemini-helium`: F10 lost about 3 points and gave up the top right. Play K10 first to push between White's stones there.
-- `google/gemini-4-neon`: F10 costs about 3 points. K10 was stronger, keeping the area around K10 and L10 for you.
-- Judge: **tie** — Reply B is better. Its claim that K10 keeps the K10/L10 area is directly backed by the ownership shift (about 76%→18% and 72→21%). Reply A's "gave up the top right" is roughly right, but "push between White's stones" misdescribes K10, which is not a push, so A adds an unsupported tactical claim. Neither reply uses the learner's history, even though past mistakes show a recurring neglect of this upper-right area.
+- `google/gemini-helium`: F10 cost about 3 points and let White claim the K10 area. Playing K10 first would have kept your lead.
+- `google/gemini-4-neon`: F10 cost about 3 points and gave up the K10 area. K10 or E10 would have been much stronger.
+- Judge: **`google/gemini-helium`** — Both replies match the reading: F10 lost about 3 points and Black's ownership of K10 fell from 76% to 18%. A adds a concrete, true consequence: K10 keeps Black ahead (+1.7 instead of -1.4). B's "much stronger" is vaguer, though naming E10 is also valid. Neither uses the learner's history or explains the shape in depth, so A wins only slightly on clarity.
 
 ### p4-04 · 13×13 · Key moments · J11 lost 1.7 points (engine: K9)
 
-- `google/gemini-helium`: (Moku says nothing.)
-- `google/gemini-4-neon`: J11 drops your win chance from 47% to 23%, letting White settle around K9. Playing K9 kept the game even.
-- Judge: **`google/gemini-4-neon`** — Losing 25% win rate (47% to 23%) is a turning point, so a comment is warranted even at the Key moments setting. Reply B's numbers are accurate. Its claim that White settles around K9 matches the ownership shift (K9, K10, L10 and L11 all swing to White). It names K9 as the move that keeps the game even, and it is brief. Silence would miss a real turning point.
+- `google/gemini-helium`: J11 cost about 1.7 points and 25% winrate. K9 was better there, fighting for the center and right side.
+- `google/gemini-4-neon`: J11 cost 1.7 points and dropped your win chance to 23%. K9 was stronger, keeping control of the right side.
+- Judge: **`google/gemini-helium`** — Both replies are fair to give at Key moments, since the move lost 25% winrate, and both quote the numbers correctly. Neither uses the learner's history. A's "fighting for the center and right side" fits the reading: before the move, K9, K10, L10 and L11 were all close to contested (32–52% Black). B's "keeping control of the right side" overstates this, because Black did not control that area. A is slightly more truthful about what K9 does on the board.
 
 ### p4-05 · 13×13 · Coach · K4 lost 0.2 points (engine: K10)
 
 - `google/gemini-helium`: (Moku says nothing.)
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **tie** — The two replies are the same: both stay silent. The move lost only 0.2 points, so silence is reasonable even at the Coach setting, and neither reply is better than the other.
+- Judge: **tie** — Both replies are silence, so neither is better than the other. Silence is also reasonable here: K4 is KataGo's second choice and loses only 0.2 points.
 
 ### p5-01 · 19×19 · Coach · Q10 lost 2.2 points (engine: C5)
 
-- `google/gemini-helium`: Q10 drops about 2 points and 24% winrate; White can answer on the right around Q9. C5 was better, answering C7 on the left.
-- `google/gemini-4-neon`: Q10 drops your winrate by 24% and gives up Q9. Answering on the left at C5 keeps you ahead.
-- Judge: **`google/gemini-helium`** — Both replies are accurate and brief. A gives slightly more board-level content: White's follow-up around Q9, which matches the ownership drop there, and C5 framed as a direct answer to White's last move at C7. B's "keeps you ahead" is true but adds less concrete guidance. Neither draws on the learner's history.
+- `google/gemini-helium`: Q10 lost about 2 points and gave White the Q9 area. Answering on the left with C5 was better.
+- `google/gemini-4-neon`: Q10 cost about 2 points and let the lead slip. Answering on the left at C5 would have been stronger.
+- Judge: **`google/gemini-helium`** — Both replies are accurate and short, and both name C5 without explaining what it does. Reply A is slightly better because it names a concrete consequence on the board: White gains the Q9 area, which the ownership shift supports (Q9, R9, R10 and O9 swing toward White). Reply B only restates the numbers.
 
 ### p5-02 · 19×19 · Key moments · D12 lost 1.7 points (engine: E15)
 
-- `google/gemini-helium`: D12 loses 17% win chance. E15 keeps the pressure on top, or D5 secures the lower left.
+- `google/gemini-helium`: D12 cost about 17% winrate. E15 or D5 was bigger—leaving the lower left let White take control around D5.
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **`google/gemini-helium`** — The move dropped Black's win chance from 57% to 41%, which crosses the even mark, so it plausibly counts as a key moment. Reply A gives the 17% loss correctly and names the engine's top two choices, E15 and D5. Its board descriptions fit the reading: E15 sits on White's top-left stones, and D5 is the lower-left point whose ownership collapsed after D12. It is brief and accurate, though it does not use the learner's history. Silence misses a move that genuinely shifted the game.
+- Judge: **`google/gemini-helium`** — The move cost 17% winrate and turned a favourable game (57%) into an unfavourable one (41%), so it qualifies as a key moment even at this sparse setting. Reply A is true to the reading. E15 and D5 are the top two candidates. The ownership shift confirms its board-level explanation: D5 drops from 79% to 33% Black ownership, so White does take control around D5 in the lower left. It is also short enough for a speech line beside the board. Staying silent misses a moment that actually changed the game.
 
 ### p5-03 · 19×19 · Coach · R11 lost 0.8 points (engine: D5)
 
-- `google/gemini-helium`: R11 is a bit early on the right; D5 secures the left side first, giving you 70% instead of 62%.
+- `google/gemini-helium`: R11 gave up about 8% winrate. D5 was bigger, claiming the lower-left before defending the right side.
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **`google/gemini-helium`** — At the Coach setting, an 8% winrate loss with a clear better move (D5) is worth pointing out. Reply A is accurate to the reading: D5 is the top candidate, and the 70% vs 62% figures are correct. It also says what D5 does: it claims the lower-left area that otherwise swings to White (D5 ownership falls from 65% to 14%). Calling that area the "left side" is loose but not wrong. Silence misses a lesson worth learning.
+- Judge: **`google/gemini-helium`** — In Coach mode an 8% winrate drop with a clear better idea is worth a note. Reply A is accurate: the ownership shift shows D5 swinging from Black's to White's if left, and R11 shores up the right side. It explains in board terms that D5 was the bigger point in the lower left and fits a short speech line. Silence misses a useful lesson.
 
 ### p5-04 · 19×19 · Key moments · R14 lost 0.2 points (engine: D5)
 
 - `google/gemini-helium`: (Moku says nothing.)
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **tie** — Both replies are silent. At the Key moments setting, a 0.2-point loss (3% winrate) does not change the game, so silence is correct for both and neither is better.
+- Judge: **tie** — Both replies stay silent. R14 lost only 0.2 points and 3% winrate, so under the Key moments setting it does not change the game, and silence is correct for both. They are identical.
 
 ### p5-05 · 19×19 · Coach · O3 lost 0.2 points (engine: R5)
 
 - `google/gemini-helium`: (Moku says nothing.)
 - `google/gemini-4-neon`: (Moku says nothing.)
-- Judge: **tie** — Both replies stay silent. O3 lost only 0.2 points and is among KataGo's own candidates, so silence is appropriate even at the Coach setting, and the two replies are identical.
+- Judge: **tie** — Both replies are the same silence. O3 lost only 0.2 points and appears among KataGo's candidates, so silence suits even the Coach setting. Neither reply is better.
