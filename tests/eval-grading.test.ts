@@ -325,6 +325,20 @@ test("summarizeComparison keeps zero-fabrication hard vetoes strictly non-compen
   );
   assert.equal(smallSlice.pedagogy.verdict.status, "UNDERPOWERED");
   assert.equal(smallSlice.pedagogy.verdict.powered, false);
+
+  // Attempt-0 transport timeout must be excluded from pedagogical tally while still penalized in availability & pass^2
+  const withTimeout = answers.map((a) =>
+    a.model === "google/gemini-helium" && a.id === "m-01" && a.attempt === 0
+      ? { ...a, text: null, raw: undefined, why: "unreachable" as const }
+      : a,
+  );
+  const timeoutSummary = summarizeComparison(mockCases, withTimeout, judged, () => facts);
+  assert.equal(timeoutSummary.pedagogy.excludedTransportPositions, 1);
+  assert.deepEqual(timeoutSummary.pedagogy.excludedTransportIds, ["m-01"]);
+  assert.equal(timeoutSummary.pedagogy.evaluatedPositions, 51);
+  assert.equal(timeoutSummary.models["google/gemini-helium"].transportFailedAttempts, 1);
+  assert.equal(timeoutSummary.models["google/gemini-helium"].fabricationVetoedAttempts, 0);
+  assert.ok(timeoutSummary.models["google/gemini-helium"].endToEndPassPowerK < 1);
 });
 
 test("validatePositionBank rejects multi-point blunders mislabeled as silent controls", () => {
@@ -379,14 +393,20 @@ test("committed coach-eval-report.md and summary.json reflect >=50 positions wit
   assert.match(report, /Power Verdict Badge/);
   assert.match(report, /Pre-Set Non-Inferiority Margin/);
   assert.match(report, /±5\.0pp/);
+  assert.match(report, /Newcombe-Wilson/);
   assert.match(report, /Exact McNemar/);
   assert.match(report, /Wilson CI/);
   assert.match(report, /pass\^2/);
   assert.match(report, /Swapped-order consistency/);
   assert.match(report, /Zero-Fabrication Hard Veto Gate/);
   assert.match(report, /Transport Errors \(Separate\)/);
-  assert.match(report, /Zero-Regression Floor \(ρ = 1/);
+  assert.match(report, /Max Feasible ρ/);
+  assert.match(report, /Zero-Regression Floor \(n01 = 0/);
   assert.match(report, /4-Way Blind Pairwise Preference/);
+  assert.match(report, /excluded \(attempt-1 transport timeout\)/);
   assert.equal(summary.summary.hardVetoComparison.baselineFabrications, 0);
   assert.equal(summary.summary.hardVetoComparison.challengerFabrications, 0);
+  assert.equal(summary.summary.hardVetoComparison.verdict.status, "INCONCLUSIVE");
+  assert.equal(summary.summary.pedagogy.excludedTransportPositions, 1);
+  assert.deepEqual(summary.summary.pedagogy.excludedTransportIds, ["c13-04"]);
 });

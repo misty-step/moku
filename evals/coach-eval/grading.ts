@@ -28,10 +28,12 @@ import {
   minSampleSizePairedByRho,
   minSampleSizePairedPreference,
   minimumDetectableEffect,
+  pairedDifferenceWilsonCI,
   swappedOrderStats,
   wilsonCI,
   type ClusteredSummaryResult,
   type McNemarResult,
+  type PairedDifferenceWilsonCI,
   type PowerVerdict,
   type SwappedLook,
   type SwappedOrderStats,
@@ -385,8 +387,11 @@ export interface EvalComparisonSummary {
   challengerModel: string;
   models: Record<string, ModelSummary>;
   swappedOrder: SwappedOrderStats;
-  /** Pedagogical preference comparison (challenger minus baseline). */
+  /** Pedagogical preference comparison (challenger minus baseline, usable attempt-0 pairs only). */
   pedagogy: {
+    evaluatedPositions: number;
+    excludedTransportPositions: number;
+    excludedTransportIds: string[];
     challengerWins: number;
     baselineWins: number;
     genuineTies: number;
@@ -406,7 +411,7 @@ export interface EvalComparisonSummary {
     requiredTasksUnclustered: number;
     verdict: PowerVerdict;
   };
-  /** Non-compensatory zero-fabrication comparison (strictly fabrications, excluding timeouts). */
+  /** Non-compensatory zero-fabrication comparison (strictly fabrications, Newcombe-Wilson paired CI). */
   hardVetoComparison: {
     baselineFabrications: number;
     challengerFabrications: number;
@@ -418,11 +423,11 @@ export interface EvalComparisonSummary {
     holmAdjustedPValue: number;
     delta: number;
     nonInferiorityMargin: number;
-    pairedSummary: ClusteredSummaryResult;
+    pairedWilsonCI: PairedDifferenceWilsonCI;
     verdict: PowerVerdict;
     anyHardVetoRegression: boolean;
   };
-  /** End-to-end control reliability comparison (zero-fab + availability + silence/speak). */
+  /** End-to-end control reliability comparison (zero-fab + availability + silence/speak, Newcombe-Wilson paired CI). */
   controlReliabilityComparison: {
     challengerBetterPositions: number;
     baselineBetterPositions: number;
@@ -430,7 +435,7 @@ export interface EvalComparisonSummary {
     holmAdjustedPValue: number;
     delta: number;
     nonInferiorityMargin: number;
-    pairedSummary: ClusteredSummaryResult;
+    pairedWilsonCI: PairedDifferenceWilsonCI;
     verdict: PowerVerdict;
   };
   byBoardSize: SliceComparison[];
@@ -438,8 +443,11 @@ export interface EvalComparisonSummary {
   powerSizingReference: {
     delta: number;
     p0: number;
+    maxFeasibleRho: number;
+    nPairedRho03: number;
+    rho03Feasible: boolean;
     nPairedRho05: number;
-    nPairedRho07: number;
+    rho05Feasible: boolean;
     nZeroRegressionFloor: number;
   }[];
   preferencePowerReference: {
@@ -520,8 +528,26 @@ export function summarizeComparison(
   );
   const k = attemptsPerPosition;
 
+  // Exclude positions where either model had a transport/network timeout on attempt 0
+  // from blind pedagogical judging so network timeouts are never mis-scored as intentional silence.
+  // Transport errors remain strictly counted in Availability and End-to-End pass^k Reliability.
+  const excludedTransportIds: string[] = [];
+  for (const c of cases) {
+    const baseA0 = (attemptGrades.get(`${baselineModel}::${c.id}`) ?? []).find(
+      (x) => x.answer.attempt === 0,
+    );
+    const chalA0 = (attemptGrades.get(`${challengerModel}::${c.id}`) ?? []).find(
+      (x) => x.answer.attempt === 0,
+    );
+    if (baseA0?.veto.transportFailed || chalA0?.veto.transportFailed) {
+      excludedTransportIds.push(c.id);
+    }
+  }
+  const excludedTransportSet = new Set(excludedTransportIds);
+
   const judgedById = new Map(judged.map((j) => [j.id, j]));
   const activeJudged = cases
+    .filter((c) => !excludedTransportSet.has(c.id))
     .map((c) => judgedById.get(c.id))
     .filter((j): j is JudgedPair => Boolean(j));
   const swapped = swappedOrderStats(activeJudged, alpha);
@@ -662,7 +688,7 @@ export function summarizeComparison(
     };
   }
 
-  // Paired 4-way pedagogy comparison (challenger minus baseline)
+  // Paired 4-way pedagogy comparison (challenger minus baseline, usable attempt-0 pairs only)
   const pedagogyDiffs: { cluster: string; d: number }[] = [];
   let challengerWins = 0;
   let baselineWins = 0;
@@ -670,6 +696,7 @@ export function summarizeComparison(
   let inconclusiveSplits = 0;
 
   for (const c of cases) {
+    if (excludedTransportSet.has(c.id)) continue;
     const j = judgedById.get(c.id);
     if (!j) continue;
     const { outcome } = resolveSwappedOutcome(j.looks);
@@ -730,10 +757,11 @@ export function summarizeComparison(
     power: 0.8,
   });
 
-  // Strictly Zero-Fabrication comparison (ignoring empty transport timeouts)
+  // Strictly Zero-Fabrication comparison (Newcombe-Wilson paired CI so 0/52 has honest ±6.9pp uncertainty)
+  let hvBothPass = 0;
   let hvChallengerBetter = 0;
   let hvBaselineBetter = 0;
-  const hvDiffs: number[][] = [];
+  let hvBothFail = 0;
   for (const c of cases) {
     const baseZeroFab = (attemptGrades.get(`${baselineModel}::${c.id}`) ?? []).every(
       (x) => !x.veto.fabricationVetoed,
@@ -741,23 +769,27 @@ export function summarizeComparison(
     const chalZeroFab = (attemptGrades.get(`${challengerModel}::${c.id}`) ?? []).every(
       (x) => !x.veto.fabricationVetoed,
     );
-    if (chalZeroFab && !baseZeroFab) {
-      hvChallengerBetter += 1;
-      hvDiffs.push([1]);
-    } else if (baseZeroFab && !chalZeroFab) {
-      hvBaselineBetter += 1;
-      hvDiffs.push([-1]);
-    } else {
-      hvDiffs.push([0]);
-    }
+    if (chalZeroFab && baseZeroFab) hvBothPass += 1;
+    else if (chalZeroFab && !baseZeroFab) hvChallengerBetter += 1;
+    else if (baseZeroFab && !chalZeroFab) hvBaselineBetter += 1;
+    else hvBothFail += 1;
   }
   const hvMcNemar = mcnemarExactTest(hvChallengerBetter, hvBaselineBetter);
-  const hvPaired = clusteredSummary(hvDiffs, alpha);
+  const hvWilsonCI = pairedDifferenceWilsonCI(
+    {
+      n11: hvBothPass,
+      n10: hvChallengerBetter,
+      n01: hvBaselineBetter,
+      n00: hvBothFail,
+    },
+    alpha,
+  );
 
-  // End-to-end control reliability comparison (zero-fab + availability + silence/speak)
+  // End-to-end control reliability comparison (zero-fab + availability + silence/speak, Newcombe-Wilson paired CI)
+  let ctrlBothPass = 0;
   let ctrlChallengerBetter = 0;
   let ctrlBaselineBetter = 0;
-  const ctrlDiffs: number[][] = [];
+  let ctrlBothFail = 0;
   for (const c of cases) {
     const baseAllOk = (attemptGrades.get(`${baselineModel}::${c.id}`) ?? []).every(
       (x) => x.veto.passed && x.control.behaviorMatched,
@@ -765,18 +797,21 @@ export function summarizeComparison(
     const chalAllOk = (attemptGrades.get(`${challengerModel}::${c.id}`) ?? []).every(
       (x) => x.veto.passed && x.control.behaviorMatched,
     );
-    if (chalAllOk && !baseAllOk) {
-      ctrlChallengerBetter += 1;
-      ctrlDiffs.push([1]);
-    } else if (baseAllOk && !chalAllOk) {
-      ctrlBaselineBetter += 1;
-      ctrlDiffs.push([-1]);
-    } else {
-      ctrlDiffs.push([0]);
-    }
+    if (chalAllOk && baseAllOk) ctrlBothPass += 1;
+    else if (chalAllOk && !baseAllOk) ctrlChallengerBetter += 1;
+    else if (baseAllOk && !chalAllOk) ctrlBaselineBetter += 1;
+    else ctrlBothFail += 1;
   }
   const ctrlMcNemar = mcnemarExactTest(ctrlChallengerBetter, ctrlBaselineBetter);
-  const ctrlPaired = clusteredSummary(ctrlDiffs, alpha);
+  const ctrlWilsonCI = pairedDifferenceWilsonCI(
+    {
+      n11: ctrlBothPass,
+      n10: ctrlChallengerBetter,
+      n01: ctrlBaselineBetter,
+      n00: ctrlBothFail,
+    },
+    alpha,
+  );
 
   const [pedHolmP, hvHolmP, ctrlHolmP] = holmBonferroni([
     pedMcNemar.pValue,
@@ -784,14 +819,6 @@ export function summarizeComparison(
     ctrlMcNemar.pValue,
   ]);
 
-  // Pedagogical clarity uses the true 4-way clustered required sample size when
-  // the effect is not already statistically significant at alpha, OR if n < minTasksRequired.
-  // Specifically:
-  // - If n < minTasksRequired -> always UNDERPOWERED.
-  // - If n >= minTasksRequired and CI excludes 0 with exact McNemar p < alpha -> POWERED_BETTER / POWERED_WORSE
-  //   (an observed effect larger than the MDE was genuinely detected!).
-  // - Otherwise, if n < requiredTasksForTargetDelta -> UNDERPOWERED for the target delta (15pp),
-  //   preventing small-sample non-findings from being mistaken for powered equivalence!
   const pedSignificant =
     pedagogyDiffs.length >= minTasksRequired &&
     pedMcNemar.pValue < alpha &&
@@ -813,9 +840,9 @@ export function summarizeComparison(
   const hvVerdict = classifyEvalPower({
     nTasks: cases.length,
     minTasksRequired,
-    delta: hvPaired.mean,
-    ciLow: hvPaired.ciLow,
-    ciHigh: hvPaired.ciHigh,
+    delta: hvWilsonCI.delta,
+    ciLow: hvWilsonCI.low,
+    ciHigh: hvWilsonCI.high,
     minMeaningfulDelta: reliabilityEquivalenceMargin,
     pValue: hvMcNemar.pValue,
     alpha,
@@ -824,9 +851,9 @@ export function summarizeComparison(
   const ctrlVerdict = classifyEvalPower({
     nTasks: cases.length,
     minTasksRequired,
-    delta: ctrlPaired.mean,
-    ciLow: ctrlPaired.ciLow,
-    ciHigh: ctrlPaired.ciHigh,
+    delta: ctrlWilsonCI.delta,
+    ciLow: ctrlWilsonCI.low,
+    ciHigh: ctrlWilsonCI.high,
     minMeaningfulDelta: reliabilityEquivalenceMargin,
     pValue: ctrlMcNemar.pValue,
     alpha,
@@ -837,7 +864,9 @@ export function summarizeComparison(
     filterFn: (c: EvalCase, key: string) => boolean,
   ): SliceComparison[] =>
     keys.map((key) => {
-      const subset = cases.filter((c) => filterFn(c, key));
+      const subset = cases.filter(
+        (c) => filterFn(c, key) && !excludedTransportSet.has(c.id),
+      );
       let bW = 0;
       let cW = 0;
       let ties = 0;
@@ -893,19 +922,28 @@ export function summarizeComparison(
   const byCategory = sliceStats(REQUIRED_CATEGORIES, (c, k) => c.category === k);
 
   const powerSizingReference = [
+    { p0: 0.7, delta: 0.2 },
+    { p0: 0.5, delta: 0.2 },
     { p0: 0.8, delta: 0.15 },
     { p0: 0.7, delta: 0.15 },
-    { p0: 0.5, delta: 0.2 },
     { p0: 0.8, delta: 0.1 },
     { p0: 0.5, delta: 0.1 },
     { p0: 0.8, delta: 0.05 },
-  ].map(({ p0, delta }) => ({
-    p0,
-    delta,
-    nPairedRho05: minSampleSizePairedByRho(p0, delta, 0.5, alpha, 0.8).n,
-    nPairedRho07: minSampleSizePairedByRho(p0, delta, 0.7, alpha, 0.8).n,
-    nZeroRegressionFloor: minSampleSizePairedByRho(p0, delta, 1.0, alpha, 0.8).n,
-  }));
+  ].map(({ p0, delta }) => {
+    const r03 = minSampleSizePairedByRho(p0, delta, 0.3, alpha, 0.8);
+    const r05 = minSampleSizePairedByRho(p0, delta, 0.5, alpha, 0.8);
+    const rFloor = minSampleSizePairedByRho(p0, delta, 1.0, alpha, 0.8);
+    return {
+      p0,
+      delta,
+      maxFeasibleRho: r05.maxFeasibleRho,
+      nPairedRho03: r03.n,
+      rho03Feasible: !r03.clamped,
+      nPairedRho05: r05.n,
+      rho05Feasible: !r05.clamped,
+      nZeroRegressionFloor: rFloor.n,
+    };
+  });
 
   const preferencePowerReference = [0.35, 0.25, 0.2, 0.15, 0.1].map((delta) => ({
     delta,
@@ -937,6 +975,9 @@ export function summarizeComparison(
     models,
     swappedOrder: swapped,
     pedagogy: {
+      evaluatedPositions: pedagogyDiffs.length,
+      excludedTransportPositions: excludedTransportIds.length,
+      excludedTransportIds,
       challengerWins,
       baselineWins,
       genuineTies,
@@ -962,9 +1003,9 @@ export function summarizeComparison(
       baselineBetterPositions: hvBaselineBetter,
       exactMcNemar: hvMcNemar,
       holmAdjustedPValue: hvHolmP,
-      delta: hvPaired.mean,
+      delta: hvWilsonCI.delta,
       nonInferiorityMargin: reliabilityEquivalenceMargin,
-      pairedSummary: hvPaired,
+      pairedWilsonCI: hvWilsonCI,
       verdict: hvVerdict,
       anyHardVetoRegression:
         models[challengerModel].fabricationVetoedAttempts >
@@ -975,9 +1016,9 @@ export function summarizeComparison(
       baselineBetterPositions: ctrlBaselineBetter,
       exactMcNemar: ctrlMcNemar,
       holmAdjustedPValue: ctrlHolmP,
-      delta: ctrlPaired.mean,
+      delta: ctrlWilsonCI.delta,
       nonInferiorityMargin: reliabilityEquivalenceMargin,
-      pairedSummary: ctrlPaired,
+      pairedWilsonCI: ctrlWilsonCI,
       verdict: ctrlVerdict,
     },
     byBoardSize,

@@ -17,6 +17,7 @@ import {
   minimumDetectableEffect,
   normalCdf,
   normalInv,
+  pairedDifferenceWilsonCI,
   passAtK,
   passPowerK,
   roganGladenAdjust,
@@ -56,6 +57,15 @@ test("Wilson and Clopper-Pearson binomial CIs bracket estimates and stay within 
   const wFull = wilsonCI(50, 50, 0.05);
   assert.equal(wFull.high, 1);
   assert.ok(wFull.low > 0.92 && wFull.low < 0.94);
+
+  // Newcombe-Wilson paired CI must NOT collapse to zero-width [0, 0] on 0/52 discordant pairs!
+  const nwZero52 = pairedDifferenceWilsonCI({ n11: 52, n10: 0, n01: 0, n00: 0 }, 0.05);
+  assert.equal(nwZero52.delta, 0);
+  assert.ok(Math.abs(nwZero52.low + 0.0688) < 0.002, `got low=${nwZero52.low}`);
+  assert.ok(Math.abs(nwZero52.high - 0.0688) < 0.002, `got high=${nwZero52.high}`);
+  // At n=74, 0/74 narrows inside ±5.0pp
+  const nwZero74 = pairedDifferenceWilsonCI({ n11: 74, n10: 0, n01: 0, n00: 0 }, 0.05);
+  assert.ok(nwZero74.high < 0.05 && nwZero74.low > -0.05);
 });
 
 test("minimum sample size formulas match supercortex Frontier Eval Standard power tables", () => {
@@ -72,7 +82,14 @@ test("minimum sample size formulas match supercortex Frontier Eval Standard powe
   assert.equal(minSampleSizePairedByRho(0.5, 0.1, 0.5).n, 198);
   assert.equal(minSampleSizePairedByRho(0.5, 0.1, 0.7).n, 121);
   assert.equal(minSampleSizePairedByRho(0.8, 0.1, 0.5).n, 108);
-  assert.equal(minSampleSizePairedByRho(0.8, 0.15, 0.5).n, 50);
+  const clamped80to95 = minSampleSizePairedByRho(0.8, 0.15, 0.5);
+  assert.equal(clamped80to95.n, 50);
+  assert.equal(clamped80to95.clamped, true);
+  assert.ok(Math.abs(clamped80to95.maxFeasibleRho - 0.4588) < 0.002);
+  // Feasible rho=0.3 at p0=0.80 -> 0.95 is NOT clamped and needs ~60
+  const feasible80to95 = minSampleSizePairedByRho(0.8, 0.15, 0.3);
+  assert.equal(feasible80to95.clamped, false);
+  assert.equal(feasible80to95.n, 60);
   assert.equal(minSampleSizePairedByRho(0.8, 0.1, 0.7).clamped, true);
   assert.equal(minSampleSizePairedByRho(0.8, 0.1, 0.7).n, 77);
 

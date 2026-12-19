@@ -231,6 +231,92 @@ export function clopperPearsonCI(
   };
 }
 
+export interface PairedDifferenceWilsonCI {
+  delta: number;
+  low: number;
+  high: number;
+  p1: number;
+  p0: number;
+  n: number;
+  n11: number;
+  n10: number;
+  n01: number;
+  n00: number;
+  alpha: number;
+}
+
+/**
+ * Newcombe (1998, Stat Med 17:2635) Method 10 Wilson-score confidence interval
+ * for the difference of two paired binary proportions: delta = p1 - p0 = (n10 - n01) / n.
+ *
+ * Unlike naive Wald intervals (which collapse to a zero-width [0, 0] when
+ * n10 = n01 = 0), Newcombe-Wilson preserves genuine small-n uncertainty near
+ * 0% and 100% (e.g., 0/52 discordant pairs -> [-6.9pp, +6.9pp]).
+ */
+export function pairedDifferenceWilsonCI(
+  { n11, n10, n01, n00 }: { n11: number; n10: number; n01: number; n00: number },
+  alpha = 0.05,
+): PairedDifferenceWilsonCI {
+  if (
+    !Number.isInteger(n11) ||
+    !Number.isInteger(n10) ||
+    !Number.isInteger(n01) ||
+    !Number.isInteger(n00) ||
+    n11 < 0 ||
+    n10 < 0 ||
+    n01 < 0 ||
+    n00 < 0
+  ) {
+    throw new RangeError(
+      `Invalid paired 2x2 counts n11=${n11}, n10=${n10}, n01=${n01}, n00=${n00}`,
+    );
+  }
+  const n = n11 + n10 + n01 + n00;
+  if (n <= 0) throw new RangeError("pairedDifferenceWilsonCI requires n > 0");
+  const k1 = n11 + n10;
+  const k0 = n11 + n01;
+  const p1 = k1 / n;
+  const p0 = k0 / n;
+  const delta = p1 - p0;
+  const w1 = wilsonCI(k1, n, alpha);
+  const w0 = wilsonCI(k0, n, alpha);
+
+  const denomProd = (n11 + n10) * (n01 + n00) * (n11 + n01) * (n10 + n00);
+  let phi = 0;
+  if (denomProd > 0) {
+    const adMinusBc = n11 * n00 - n10 * n01;
+    const adjusted =
+      adMinusBc > 0 ? Math.max(0, adMinusBc - n / 2) : adMinusBc;
+    phi = adjusted / Math.sqrt(denomProd);
+  }
+
+  const d1Low = p1 - w1.low;
+  const d0High = w0.high - p0;
+  const halfLow = Math.sqrt(
+    Math.max(0, d1Low * d1Low - 2 * phi * d1Low * d0High + d0High * d0High),
+  );
+
+  const d1High = w1.high - p1;
+  const d0Low = p0 - w0.low;
+  const halfHigh = Math.sqrt(
+    Math.max(0, d1High * d1High - 2 * phi * d1High * d0Low + d0Low * d0Low),
+  );
+
+  return {
+    delta,
+    low: Math.max(-1, delta - halfLow),
+    high: Math.min(1, delta + halfHigh),
+    p1,
+    p0,
+    n,
+    n11,
+    n10,
+    n01,
+    n00,
+    alpha,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Statistical power & minimum sample sizes (independent & paired McNemar)
 // ---------------------------------------------------------------------------
@@ -288,6 +374,8 @@ export function minSampleSizePairedMcNemar(
 
 /**
  * Paired McNemar sample size parameterized by between-arm task correlation rho in [0, 1].
+ * Also reports `maxFeasibleRho` (the Fréchet upper bound above which p01 < 0 is impossible
+ * and `clamped` becomes true, reducing to the zero-regression floor).
  */
 export function minSampleSizePairedByRho(
   p0: number,
@@ -295,11 +383,17 @@ export function minSampleSizePairedByRho(
   rho = 0.5,
   alpha = 0.05,
   power = 0.8,
-): { n: number; psi: number; clamped: boolean } {
+): { n: number; psi: number; clamped: boolean; maxFeasibleRho: number } {
   const p1 = p0 + delta;
   if (!(p0 > 0 && p0 < 1 && p1 >= 0 && p1 <= 1 && delta !== 0)) {
     throw new RangeError(`Invalid proportions p0=${p0}, delta=${delta}`);
   }
+  const pLo = Math.min(p0, p1);
+  const pHi = Math.max(p0, p1);
+  const maxFeasibleRho =
+    pLo > 0 && pHi < 1
+      ? Math.sqrt((pLo * (1 - pHi)) / (pHi * (1 - pLo)))
+      : 0;
   const rawPsi =
     p0 +
     p1 -
@@ -307,10 +401,10 @@ export function minSampleSizePairedByRho(
     2 * rho * Math.sqrt(p0 * (1 - p0) * p1 * (1 - p1));
   const minPsi = Math.abs(delta);
   const maxPsi = Math.min(p0 + p1, 2 - p0 - p1);
-  const clamped = rawPsi < minPsi;
+  const clamped = rawPsi < minPsi - 1e-12;
   const psi = Math.min(maxPsi, Math.max(minPsi, rawPsi));
   const n = minSampleSizePairedMcNemar(p0, delta, psi, alpha, power);
-  return { n, psi, clamped };
+  return { n, psi, clamped, maxFeasibleRho };
 }
 
 export interface McNemarResult {

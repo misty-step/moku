@@ -2,7 +2,7 @@
  "schema": "eval-run/v1",
  "suite": "coach-eval",
  "repo": "misty-step/moku",
- "generated_at": "2026-12-19T19:11:45.889Z",
+ "generated_at": "2026-12-19T19:24:10.826Z",
  "chosen_model": "google/gemini-helium",
  "judge": "anthropic/claude-opus-5.5",
  "judge_calibration_status": "UNCALIBRATED",
@@ -199,28 +199,28 @@
     "meanCostUsd": 0.012496817307692303,
     "meanRequests": 2.0673076923076925,
     "totalCostUsd": 1.2996689999999995,
-    "blindWins": 12,
+    "blindWins": 11,
     "fabricationDetails": [],
     "transportErrorDetails": []
    }
   },
   "swappedOrder": {
-   "total": 52,
-   "consistent": 45,
+   "total": 51,
+   "consistent": 44,
    "inconsistent": 7,
-   "consistencyRate": 0.8653846153846154,
+   "consistencyRate": 0.8627450980392157,
    "consistencyCI": {
-    "estimate": 0.8653846153846154,
-    "low": 0.7472667982354135,
-    "high": 0.933231182983205,
-    "halfWidth": 0.09298219237389571,
-    "k": 45,
-    "n": 52,
+    "estimate": 0.8627450980392157,
+    "low": 0.7427830773100739,
+    "high": 0.9318889826873402,
+    "halfWidth": 0.09455295268863313,
+    "k": 44,
+    "n": 51,
     "alpha": 0.05
    },
    "consistentWins": {
     "google/gemini-helium": 18,
-    "google/gemini-4-neon": 12
+    "google/gemini-4-neon": 11
    },
    "genuineTies": 15,
    "firstPositionBias": 0,
@@ -228,50 +228,55 @@
    "tieToWinFlips": 7
   },
   "pedagogy": {
-   "challengerWins": 12,
+   "evaluatedPositions": 51,
+   "excludedTransportPositions": 1,
+   "excludedTransportIds": [
+    "c13-04"
+   ],
+   "challengerWins": 11,
    "baselineWins": 18,
    "genuineTies": 15,
    "inconclusiveSplits": 7,
-   "discordantRate": 0.5769230769230769,
-   "delta": -0.11538461538461539,
+   "discordantRate": 0.5686274509803921,
+   "delta": -0.13725490196078433,
    "exactMcNemar": {
-    "n10": 12,
+    "n10": 11,
     "n01": 18,
-    "nDisc": 30,
-    "pValue": 0.36159460805356736
+    "nDisc": 29,
+    "pValue": 0.2649308964610111
    },
-   "holmAdjustedPValue": 0.7231892161071347,
+   "holmAdjustedPValue": 0.6562500000000002,
    "pairedClustered": {
-    "nObservations": 52,
-    "nClusters": 32,
-    "mean": -0.11538461538461539,
-    "seNaive": 0.10512452629401763,
-    "seClustered": 0.1314381343187956,
-    "inflationFactor": 1.2503089331521242,
-    "ciLow": -0.37299862505228365,
-    "ciHigh": 0.14222939428305284,
+    "nObservations": 51,
+    "nClusters": 31,
+    "mean": -0.13725490196078433,
+    "seNaive": 0.10486072123232111,
+    "seClustered": 0.13091338037319689,
+    "inflationFactor": 1.2484501235038767,
+    "ciLow": -0.39384041279350457,
+    "ciHigh": 0.11933060887193592,
     "alpha": 0.05
    },
    "perPositionPaired": {
-    "nObservations": 52,
-    "nClusters": 52,
-    "mean": -0.11538461538461539,
-    "seNaive": 0.10512452629401763,
-    "seClustered": 0.10512452629401761,
-    "inflationFactor": 0.9999999999999999,
-    "ciLow": -0.32142490097883536,
-    "ciHigh": 0.0906556702096046,
+    "nObservations": 51,
+    "nClusters": 51,
+    "mean": -0.13725490196078433,
+    "seNaive": 0.10486072123232111,
+    "seClustered": 0.10486072123232112,
+    "inflationFactor": 1.0000000000000002,
+    "ciLow": -0.342778139134723,
+    "ciHigh": 0.06826833521315434,
     "alpha": 0.05
    },
-   "observedClusteredMde": 0.36823513430033994,
-   "observedUnclusteredMde": 0.294515319003593,
-   "requiredTasksForTargetDelta": 312,
-   "requiredTasksUnclustered": 199,
+   "observedClusteredMde": 0.366764991402819,
+   "observedUnclusteredMde": 0.29377624664208707,
+   "requiredTasksForTargetDelta": 306,
+   "requiredTasksUnclustered": 196,
    "verdict": {
     "status": "UNDERPOWERED",
     "powered": false,
-    "badge": "UNDERPOWERED (52/312 tasks)",
-    "reason": "Sample size n=52 is below the required n=312 to detect 10pp at 80% power."
+    "badge": "UNDERPOWERED (51/306 tasks)",
+    "reason": "Sample size n=51 is below the required n=306 to detect 10pp at 80% power."
    }
   },
   "hardVetoComparison": {
@@ -290,22 +295,24 @@
    "holmAdjustedPValue": 1,
    "delta": 0,
    "nonInferiorityMargin": 0.05,
-   "pairedSummary": {
-    "nObservations": 52,
-    "nClusters": 52,
-    "mean": 0,
-    "seNaive": 0,
-    "seClustered": 0,
-    "inflationFactor": 1,
-    "ciLow": 0,
-    "ciHigh": 0,
+   "pairedWilsonCI": {
+    "delta": 0,
+    "low": -0.06879223622715347,
+    "high": 0.06879223622715347,
+    "p1": 1,
+    "p0": 1,
+    "n": 52,
+    "n11": 52,
+    "n10": 0,
+    "n01": 0,
+    "n00": 0,
     "alpha": 0.05
    },
    "verdict": {
-    "status": "NON_INFERIOR",
+    "status": "INCONCLUSIVE",
     "powered": true,
-    "badge": "NON_INFERIOR",
-    "reason": "95% CI [0.0pp, 0.0pp] falls entirely within ±5pp equivalence band."
+    "badge": "INCONCLUSIVE",
+    "reason": "95% CI [-6.9pp, 6.9pp] spans zero (exact McNemar p=1.0000) and exceeds ±5pp (observed Δ=0.0pp)."
    },
    "anyHardVetoRegression": false
   },
@@ -319,24 +326,26 @@
     "pValue": 0.21875000000000006
    },
    "holmAdjustedPValue": 0.6562500000000002,
-   "delta": -0.07692307692307693,
+   "delta": -0.07692307692307687,
    "nonInferiorityMargin": 0.05,
-   "pairedSummary": {
-    "nObservations": 52,
-    "nClusters": 52,
-    "mean": -0.07692307692307693,
-    "seNaive": 0.046329479799118146,
-    "seClustered": 0.04632947979911814,
-    "inflationFactor": 0.9999999999999999,
-    "ciLow": -0.16772718882503157,
-    "ciHigh": 0.013881034978877715,
+   "pairedWilsonCI": {
+    "delta": -0.07692307692307687,
+    "low": -0.18871226143536587,
+    "high": 0.02349658966580219,
+    "p1": 0.9038461538461539,
+    "p0": 0.9807692307692307,
+    "n": 52,
+    "n11": 46,
+    "n10": 1,
+    "n01": 5,
+    "n00": 0,
     "alpha": 0.05
    },
    "verdict": {
     "status": "INCONCLUSIVE",
     "powered": true,
     "badge": "INCONCLUSIVE",
-    "reason": "95% CI [-16.8pp, 1.4pp] spans zero (exact McNemar p=0.2188) and exceeds ±5pp (observed Δ=-7.7pp)."
+    "reason": "95% CI [-18.9pp, 2.3pp] spans zero (exact McNemar p=0.2188) and exceeds ±5pp (observed Δ=-7.7pp)."
    }
   },
   "byBoardSize": [
@@ -362,22 +371,22 @@
    },
    {
     "key": "13×13",
-    "n": 16,
+    "n": 15,
     "baselineWins": 6,
-    "challengerWins": 3,
+    "challengerWins": 2,
     "genuineTies": 5,
     "inconclusiveSplits": 2,
     "exactMcNemar": {
-     "n10": 3,
+     "n10": 2,
      "n01": 6,
-     "nDisc": 9,
-     "pValue": 0.5078125000000008
+     "nDisc": 8,
+     "pValue": 0.2890625000000001
     },
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (16/50 tasks)",
-     "reason": "Sample size n=16 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (15/50 tasks)",
+     "reason": "Sample size n=15 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
@@ -484,22 +493,22 @@
    },
    {
     "key": "beginner-coaching",
-    "n": 8,
+    "n": 7,
     "baselineWins": 2,
-    "challengerWins": 3,
+    "challengerWins": 2,
     "genuineTies": 0,
     "inconclusiveSplits": 3,
     "exactMcNemar": {
-     "n10": 3,
+     "n10": 2,
      "n01": 2,
-     "nDisc": 5,
+     "nDisc": 4,
      "pValue": 1
     },
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (8/50 tasks)",
-     "reason": "Sample size n=8 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (7/50 tasks)",
+     "reason": "Sample size n=7 is below the required n=50 to detect 10pp at 80% power."
     }
    },
    {
@@ -525,73 +534,101 @@
   ],
   "powerSizingReference": [
    {
+    "p0": 0.7,
+    "delta": 0.2,
+    "maxFeasibleRho": 0.5091750772173158,
+    "nPairedRho03": 49,
+    "rho03Feasible": true,
+    "nPairedRho05": 38,
+    "rho05Feasible": true,
+    "nZeroRegressionFloor": 37
+   },
+   {
+    "p0": 0.5,
+    "delta": 0.2,
+    "maxFeasibleRho": 0.6546536707079772,
+    "nPairedRho03": 69,
+    "rho03Feasible": true,
+    "nPairedRho05": 51,
+    "rho05Feasible": true,
+    "nZeroRegressionFloor": 37
+   },
+   {
     "p0": 0.8,
     "delta": 0.15,
+    "maxFeasibleRho": 0.45883146774112327,
+    "nPairedRho03": 60,
+    "rho03Feasible": true,
     "nPairedRho05": 50,
-    "nPairedRho07": 50,
+    "rho05Feasible": false,
     "nZeroRegressionFloor": 50
    },
    {
     "p0": 0.7,
     "delta": 0.15,
+    "maxFeasibleRho": 0.641688947919748,
+    "nPairedRho03": 89,
+    "rho03Feasible": true,
     "nPairedRho05": 67,
-    "nPairedRho07": 50,
+    "rho05Feasible": true,
     "nZeroRegressionFloor": 50
-   },
-   {
-    "p0": 0.5,
-    "delta": 0.2,
-    "nPairedRho05": 51,
-    "nPairedRho07": 37,
-    "nZeroRegressionFloor": 37
    },
    {
     "p0": 0.8,
     "delta": 0.1,
+    "maxFeasibleRho": 0.6666666666666667,
+    "nPairedRho03": 146,
+    "rho03Feasible": true,
     "nPairedRho05": 108,
-    "nPairedRho07": 77,
+    "rho05Feasible": true,
     "nZeroRegressionFloor": 77
    },
    {
     "p0": 0.5,
     "delta": 0.1,
+    "maxFeasibleRho": 0.816496580927726,
+    "nPairedRho03": 275,
+    "rho03Feasible": true,
     "nPairedRho05": 198,
-    "nPairedRho07": 121,
+    "rho05Feasible": true,
     "nZeroRegressionFloor": 77
    },
    {
     "p0": 0.8,
     "delta": 0.05,
+    "maxFeasibleRho": 0.8401680504168058,
+    "nPairedRho03": 640,
+    "rho03Feasible": true,
     "nPairedRho05": 460,
-    "nPairedRho07": 281,
+    "rho05Feasible": true,
     "nZeroRegressionFloor": 155
    }
   ],
   "preferencePowerReference": [
    {
     "delta": 0.35,
-    "nUnclustered": 35,
-    "nClustered": 55
+    "nUnclustered": 34,
+    "nClustered": 53
    },
    {
     "delta": 0.25,
-    "nUnclustered": 71,
-    "nClustered": 111
+    "nUnclustered": 70,
+    "nClustered": 110
    },
    {
     "delta": 0.2,
-    "nUnclustered": 111,
-    "nClustered": 174
+    "nUnclustered": 110,
+    "nClustered": 172
    },
    {
     "delta": 0.15,
-    "nUnclustered": 199,
-    "nClustered": 312
+    "nUnclustered": 196,
+    "nClustered": 306
    },
    {
     "delta": 0.1,
-    "nUnclustered": 451,
-    "nClustered": 706
+    "nUnclustered": 444,
+    "nClustered": 693
    }
   ]
  }
