@@ -94,6 +94,12 @@ try {
   assert(await p.getByLabel(/^Black [<>]?\d+%, White [<>]?\d+%$/).isVisible());
   // The line is drawn on the board as numbered stones.
   await p.locator(".board .stone.read").nth(1).waitFor();
+  // With a translator bound (MOKU_EXPECT_COACH=1), Moku adds a sentence in
+  // plain words to the engine's numbers.
+  if (process.env.MOKU_EXPECT_COACH) {
+    await p.locator(".insight .gloss").waitFor();
+    assert.match(await p.locator(".insight .gloss").innerText(), /[A-J][1-9]/);
+  }
   await shot(p, "why");
   await click(p, "Done");
 

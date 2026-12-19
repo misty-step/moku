@@ -108,7 +108,11 @@ async function moku(
   const pos = data && position(data);
   if (!pos) return error("That position can’t be read.");
   if (action === "explain")
-    return json({ text: await explain(env, pos, data) });
+    return json({
+      text: await explain(env, pos, data, fetch, (why) =>
+        failure(env, ctx, "coach " + why, new Error(why)),
+      ),
+    });
   if (pos.passes >= 2) return error("This game is over.", 409);
   const { size, moves } = pos;
   const n = moves.length;

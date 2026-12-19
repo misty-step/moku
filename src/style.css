@@ -805,6 +805,12 @@ canvas {
   min-height: 150px;
   animation: pulse 1.4s ease-in-out infinite alternate;
 }
+/* Moku's own words about the engine's numbers, set apart from them. */
+.insight .gloss {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
 /* Who is ahead: a slim two-tone bar with the numbers set beneath it, so the
    labels stay legible wherever the boundary falls and in either theme. */
 .odds {

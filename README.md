@@ -93,7 +93,9 @@ With the local Worker running:
 - `npm run test:engine` has Moku play itself at two ranks and checks the games
   are legal, end by two passes and go to the stronger rank.
 
-Both create real records, so point them at a local or preview Worker.
+Both create real records, so point them at a local or preview Worker. Set
+`MOKU_EXPECT_COACH=1` for the browser run when `OPENROUTER_API_KEY` is in
+`.dev.vars`, to require the translator's sentence as well.
 
 ## Rules
 

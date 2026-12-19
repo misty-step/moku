@@ -286,11 +286,63 @@ test("the optional translator only rewords engine facts, and is silent without a
   assert.match(prompt, /about 4\.2 points and 12 points of win chance/);
   assert.match(prompt, /\n\.\.O\.\.\.\.\.\.\n/);
   assert.match(prompt, /Black is to play\./);
-  // A failed call teaches nothing rather than inventing something.
+  // Hidden reasoning is off, so the allowance goes to the answer itself.
+  assert.deepEqual(asked!.reasoning, { enabled: false });
+  assert(asked!.max_tokens >= 150);
+  // A failed call teaches nothing rather than inventing something, and says
+  // why so the failure can be reported.
+  const why: string[] = [];
+  const attempt = (send: typeof fetch) =>
+    explain({ OPENROUTER_API_KEY: "sk-test" }, pos, data, send, (reason) =>
+      why.push(reason),
+    );
   const broken = (async () =>
     new Response("no", { status: 500 })) as typeof fetch;
-  assert.equal(
-    await explain({ OPENROUTER_API_KEY: "sk-test" }, pos, data, broken),
-    null,
+  assert.equal(await attempt(broken), null);
+  // What a model that ran out of room while thinking sends back.
+  const empty = (async () =>
+    Response.json({
+      choices: [{ finish_reason: "length", message: { content: null } }],
+    })) as typeof fetch;
+  assert.equal(await attempt(empty), null);
+  const down = (async () => {
+    throw new TypeError("fetch failed");
+  }) as typeof fetch;
+  assert.equal(await attempt(down), null);
+  assert.deepEqual(why, ["answered 500", "gave no text", "unreachable"]);
+});
+
+test("a translator that fails is reported, and the player just gets no extra sentence", async (t) => {
+  const s = station({
+    POSTHOG_KEY: "phc_test",
+    SENTRY_DSN: "https://pub1234@o1.ingest.sentry.io/4507",
+    OPENROUTER_API_KEY: "sk-test",
+  });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL | string, init: RequestInit) => {
+      if (String(url).includes("openrouter.ai"))
+        return Response.json({
+          choices: [{ finish_reason: "length", message: { content: null } }],
+        });
+      s.sent.push({ url: String(url), body: String(init.body), type: null });
+      return new Response("{}");
+    },
   );
+  const response = await s.call("/moku/explain", {
+    size: 9,
+    moves: [40, 20],
+    played: 80,
+    best: 22,
+    pv: [22, 47],
+    loss: 12.7,
+    drop: 0.85,
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { text: null });
+  const envelope = s.sent.find((x) => x.url.includes("sentry.io"))!;
+  const event = JSON.parse(envelope.body.split("\n")[2]);
+  assert.equal(event.tags.operation, "coach gave no text");
+  assert.equal(event.release, "abc123");
 });

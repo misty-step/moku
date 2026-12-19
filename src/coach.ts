@@ -10,9 +10,10 @@ export interface Coach {
 }
 
 const instructions = `You are Moku, a calm Go teacher sitting across the board.
-In at most two short plain sentences, tell the player why the engine's move is
-better than theirs. Use only the board and the facts given. Name points by
-their coordinates. Never invent variations, numbers or praise. No greeting.`;
+In one or two short plain sentences, and never more than two, tell the player
+why the engine's move is better than theirs. Use only the board and the facts
+given. Name points by their coordinates. Never invent variations, numbers or
+praise. No greeting, and nothing about the board's size or these instructions.`;
 
 export function facts(pos: Position, data: Record<string, unknown>) {
   const { size, board } = pos;
@@ -44,6 +45,8 @@ export async function explain(
   pos: Position,
   data: Record<string, unknown>,
   send: typeof fetch = fetch,
+  // Told, in a few fixed words, why a configured translator produced nothing.
+  failed: (why: string) => void = () => {},
 ): Promise<string | null> {
   if (!env.OPENROUTER_API_KEY || !Number.isInteger(data.best)) return null;
   try {
@@ -57,7 +60,10 @@ export async function explain(
         },
         body: JSON.stringify({
           model: env.COACH_MODEL || "anthropic/claude-haiku-5.5",
-          max_tokens: 120,
+          // Two sentences need no deliberation. Left on, the model's hidden
+          // reasoning used the whole allowance and no answer came back.
+          reasoning: { enabled: false },
+          max_tokens: 200,
           messages: [
             { role: "system", content: instructions },
             { role: "user", content: facts(pos, data) },
@@ -66,13 +72,18 @@ export async function explain(
         signal: AbortSignal.timeout(12_000),
       },
     );
-    if (!response.ok) return null;
+    if (!response.ok) {
+      failed("answered " + response.status);
+      return null;
+    }
     const result = (await response.json()) as {
-      choices?: { message?: { content?: string } }[];
+      choices?: { message?: { content?: string | null } }[];
     };
     const text = result.choices?.[0]?.message?.content?.trim();
+    if (!text) failed("gave no text");
     return text ? text.slice(0, 400) : null;
   } catch {
+    failed("unreachable");
     return null;
   }
 }

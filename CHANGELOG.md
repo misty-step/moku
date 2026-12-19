@@ -12,7 +12,7 @@ saying, and your rank and games can follow you between devices.
 - Added D1 accounts: device linking by one-time code, last-writer-wins game sync, shared seats in friend games, and Clerk session verification that activates when `CLERK_PUBLISHABLE_KEY` is set.
 - Added same-origin product events to PostHog tagged `project: "moku"`, and error reporting to PostHog and, with `SENTRY_DSN`, Sentry.
 - Redrew the mark and the Moku character, rebuilt the Score and Games drawers, added four boards and five rooms, and show scores with ½.
-- Added an optional OpenRouter translator for engine facts, off until a key is bound.
+- Added an optional OpenRouter translator for engine facts, active when `OPENROUTER_API_KEY` is bound. It runs without model reasoning so the reply fits its allowance, and reports its own failures.
 - Engine calls are rate-limited per browser and positions are replay-validated before analysis.
 
 ## 1.0.0
