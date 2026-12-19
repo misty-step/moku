@@ -1,7 +1,7 @@
 // Moku the teacher, as the browser knows it: ask the engine for a move or a
 // reading, and decide whether a verdict is worth a sentence.
 import { api } from "./online";
-import type { Position, Read, Verdict } from "./types";
+import type { Cell, Position, Read, Verdict } from "./types";
 
 export type Voice = "silent" | "key" | "coach";
 export const voices: { id: Voice; name: string; about: string }[] = [
@@ -95,4 +95,21 @@ export function remark(v: Verdict, voice: Voice, size: number, mover: 1 | 2) {
   if (v.loss >= 6)
     return `${played} gave up ${about(v.loss)}. I’d have played ${best}.`;
   return `${best} was ${about(v.loss)} bigger than ${played}.`;
+}
+
+/** What a reading draws on the board: a letter on each candidate and the chosen
+ * line as numbered stones. The chosen line is never hidden: where it passes
+ * through another candidate's point, the number stays and that letter goes. */
+export function overlay(read: Read, pick: number, p: Position) {
+  const chosen = read.lines[pick] ?? read.lines[0];
+  const path = new Map<number, [number, Cell]>();
+  chosen?.pv.forEach((m, i) => {
+    if (i && m >= 0 && m !== chosen.move && !p.board[m] && !path.has(m))
+      path.set(m, [i + 1, i % 2 ? ((3 - p.turn) as Cell) : p.turn]);
+  });
+  const marks = new Map<number, string>();
+  read.lines.forEach((l, i) => {
+    if (l.move >= 0 && !path.has(l.move)) marks.set(l.move, "ABC"[i]);
+  });
+  return { marks, path };
 }

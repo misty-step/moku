@@ -38,6 +38,9 @@ test("short games do not rank; a win raises your rank and a loss lowers it", () 
   // Lower grades are stronger: 25 kyu is the starting point.
   assert(progress([win]).grade < base.grade);
   assert(progress([loss]).grade > base.grade);
+  // The record behind the rank is kept alongside it.
+  const record = progress([win, loss, { ...loss, id: "third" }]);
+  assert.deepEqual([record.games, record.wins], [3, 1]);
   // Games with friends never move it.
   assert.equal(progress([{ ...win, mode: "local" }]).games, 0);
   // History is read oldest first, wherever it was played.

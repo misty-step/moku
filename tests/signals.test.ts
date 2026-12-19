@@ -93,6 +93,8 @@ test("events reach PostHog tagged project=moku, in a closed vocabulary", async (
     won: true,
     rank: "21 kyu",
     moves: 54,
+    // Whatever a page claims, the Worker's own stamp is what is sent.
+    project: "elsewhere",
     email: "someone@example.com",
     note: "<script>",
   });

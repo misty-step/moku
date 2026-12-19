@@ -46,12 +46,11 @@ export function won(g: Game) {
 }
 /** Your standing, folded from your finished games, oldest first. */
 export function progress(games: Game[]) {
-  return standing(
-    games
-      .filter(counted)
-      .sort((a, b) => a.updated - b.updated)
-      .map(won),
-  );
+  const results = games
+    .filter(counted)
+    .sort((a, b) => a.updated - b.updated)
+    .map(won);
+  return { ...standing(results), wins: results.filter(Boolean).length };
 }
 
 export type Puzzle = {

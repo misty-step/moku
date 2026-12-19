@@ -37,8 +37,13 @@ function post(ctx: Wait, url: string | URL, body: string, type: string) {
       redirect: "manual",
       signal: AbortSignal.timeout(3000),
     }).then(
-      (response) => response.body?.cancel(),
-      () => console.warn("telemetry unreachable"),
+      (response) => {
+        // One line per delivery in the Worker's log: where it went and whether
+        // it was accepted.
+        console.log("signal", new URL(url).hostname, response.status);
+        return response.body?.cancel();
+      },
+      () => console.warn("signal", new URL(url).hostname, "unreachable"),
     ),
   );
 }

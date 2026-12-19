@@ -64,6 +64,7 @@ import {
   about,
   ask,
   gloss,
+  overlay,
   point,
   remark,
   reply,
@@ -706,19 +707,9 @@ function App() {
     ));
   }
   // What the engine's read draws on the board.
-  const chosen = read?.lines[pick];
-  const marks = read
-    ? new Map(
-        read.lines.flatMap((l, i): [number, string][] =>
-          l.move >= 0 ? [[l.move, "ABC"[i]]] : [],
-        ),
-      )
-    : undefined;
-  const path = new Map<number, [number, Cell]>();
-  chosen?.pv.forEach((m, i) => {
-    if (i && m >= 0 && !p.board[m] && !path.has(m) && !marks?.has(m))
-      path.set(m, [i + 1, i % 2 ? ((3 - p.turn) as Cell) : p.turn]);
-  });
+  const { marks, path } = read
+    ? overlay(read, pick, p)
+    : { marks: undefined, path: undefined };
   const active = games.filter((x) => !finished(x));
   const before = useMemo(
     () => progress(games.filter((x) => x.id !== g.id)),
@@ -1529,16 +1520,33 @@ function App() {
                   </p>
                 </div>
               </div>
+              {level.games > 0 && (
+                <dl className="facts">
+                  <div>
+                    <dt>Games</dt>
+                    <dd>{level.games}</dd>
+                  </div>
+                  <div>
+                    <dt>You won</dt>
+                    <dd>{level.wins}</dd>
+                  </div>
+                  <div>
+                    <dt>Moku won</dt>
+                    <dd>{level.games - level.wins}</dd>
+                  </div>
+                </dl>
+              )}
               <p>
                 Moku’s moves come from KataGo, a neural-network Go engine. It
                 plays the way people of a chosen rank play, from 30 kyu to 9
-                dan, and sits one stone above you, so expect to win about four
-                games in ten.
+                dan, and sits one stone above you. At every rank the aim is the
+                same: Moku wins about six games in ten, and you win about four.
               </p>
               <p>
-                Win and Moku steps up. Lose and it eases off. Early games move
-                your rank in large steps, later ones in small ones. A game
-                counts once it runs twice as many moves as the board is wide.
+                Win and Moku steps up. Lose and it eases off, so the record
+                above settles near that balance. Early games move your rank in
+                large steps, later ones in small ones. A game counts once it
+                runs twice as many moves as the board is wide.
               </p>
               <Row label="Play with Moku" act={() => open("new")} />
             </>

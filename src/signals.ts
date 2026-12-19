@@ -11,7 +11,9 @@ export function track(
   try {
     navigator.sendBeacon?.(
       "/api/events",
-      JSON.stringify({ event, visit, ...fields }),
+      // The Worker stamps the project itself; saying it here too keeps the
+      // request self-describing to anyone reading the network log.
+      JSON.stringify({ event, visit, project: "moku", ...fields }),
     );
   } catch {
     /* Telemetry never interrupts play. */

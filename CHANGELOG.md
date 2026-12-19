@@ -14,6 +14,7 @@ saying, and your rank and games can follow you between devices.
 - Redrew the mark and the Moku character, rebuilt the Score and Games drawers, added four boards and five rooms, and show scores with ½.
 - Added an optional OpenRouter translator for engine facts, active when `OPENROUTER_API_KEY` is bound. It runs without model reasoning so the reply fits its allowance, and reports its own failures.
 - Engine calls are rate-limited per browser and positions are replay-validated before analysis.
+- The chosen line is drawn whole on the board, ahead of other candidates' letters. Your progress shows the record behind the rank. Signal deliveries are logged by the Worker.
 
 ## 1.0.0
 
