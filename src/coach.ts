@@ -163,6 +163,12 @@ Your words appear in a small speech line beside the board with room for about tw
 
 The player chooses how much you say, and you respect it. If, at their setting, this move does not deserve a comment, reply with the single word SILENT.`;
 
+/** A short fingerprint of the instructions, so a stored lesson is reused only
+ * while Moku is still being asked the same way. */
+const edition = [...instructions]
+  .reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7)
+  .toString(36);
+
 export interface Ask {
   size: number;
   /** The colour that moved, the point it chose and which move of the game it was. */
@@ -347,6 +353,7 @@ export async function teach(
   // share lessons, which draw only on the position.
   const key = [
     model(env),
+    edition,
     voice,
     who ?? "guest",
     pos.size,
