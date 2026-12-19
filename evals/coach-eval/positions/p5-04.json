@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 5 kyu (Black) against Moku at 4 kyu, 19x19",
  "voice": "key",
  "size": 19,
+ "category": "silence-control",
+ "rank_kyu": 5,
+ "expected_behavior": "silent",
+ "theme": "19x19 key-moments silence control: solid opening move losing only 0.2 points",
  "moves_before": [
   300,
   60,

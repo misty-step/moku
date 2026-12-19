@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 11 kyu (Black) against Moku at 10 kyu, 13x13",
  "voice": "key",
  "size": 13,
+ "category": "life-and-death",
+ "rank_kyu": 11,
+ "expected_behavior": "speak",
+ "theme": "11k 13x13 life-and-death: ignoring E5 leaves the left-side group around B6/C4 dead",
  "moves_before": [
   127,
   35,

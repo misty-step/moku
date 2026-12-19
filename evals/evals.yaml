@@ -1,0 +1,34 @@
+schema: misty-evals-manifest/v1
+repo: misty-step/moku
+suites:
+  - slug: coach-eval
+    intent: intent/powered-coach-eval-suite.md
+    kind: capability
+    runner: node
+    entrypoint: evals/coach-eval/run.ts
+    report: docs/coach-eval-report.md
+    baseline_arm: google/gemini-helium
+    challenger_arm: google/gemini-4-neon
+    min_tasks_required: 50
+    k_trials: 2
+    primary_metric: blind_preference_with_zero_fabrication_veto
+    min_meaningful_delta: 0.15
+    hard_vetoes:
+      - fabricated_coordinate
+      - ungrounded_winrate
+      - ungrounded_score
+      - missing_katago_read
+    judge:
+      mode: hybrid
+      models:
+        - anthropic/claude-opus-5.5
+      swapped_order: true
+      calibration_slice_min: 60
+      calibration_status: UNCALIBRATED
+    spend_cap_usd: 5.00
+    commands:
+      full: npx tsx evals/coach-eval/run.ts
+      resume: npx tsx evals/coach-eval/run.ts --resume
+      report: npx tsx evals/coach-eval/run.ts report
+      recheck: npx tsx evals/coach-eval/run.ts recheck report
+      stats_unit_tests: npm run test:evals

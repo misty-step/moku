@@ -1,11 +1,16 @@
 {
   "name": "moku",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build && mkdir -p dist/docs && cp docs/coach-eval-report.md dist/docs/",
     "test": "tsx --test tests/*.test.ts",
+    "test:evals": "tsx --test tests/eval-stats.test.ts tests/eval-grading.test.ts tests/coach.test.ts",
+    "eval:validate": "tsx evals/coach-eval/run.ts validate",
+    "eval:stats": "tsx evals/coach-eval/run.ts stats",
+    "eval:report": "tsx evals/coach-eval/run.ts report",
+    "eval:coach": "tsx evals/coach-eval/run.ts",
     "preview": "wrangler d1 migrations apply moku --local && wrangler dev --ip 127.0.0.1 --port 8787",
     "test:browser": "tsx tests/browser.ts",
     "test:engine": "tsx tests/engine.ts",

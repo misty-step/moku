@@ -60,6 +60,10 @@ export function grounded(reply: string, facts: unknown[]): Grounding {
   const amount = "(\\d+(?:\\.\\d+)?|" + Object.keys(words).join("|") + ")";
   const value = (s: string) => words[s.toLowerCase()] ?? Number(s);
   for (const m of reply.matchAll(
+    new RegExp("\\b" + amount + "(?:\\s+|-)percentage(?:\\s+|-)points?\\b", "gi"),
+  ))
+    if (!percent.has(value(m[1]))) numbers.push(m[0]);
+  for (const m of reply.matchAll(
     new RegExp("\\b" + amount + "(?:\\s*|-)(?:points?|pts?)\\b", "gi"),
   )) {
     // "Win chance fell 24 points" is a percentage, said the way people say it.
@@ -70,7 +74,7 @@ export function grounded(reply: string, facts: unknown[]): Grounding {
     if (!points.has(n) && !(ofChance && percent.has(n))) numbers.push(m[0]);
   }
   for (const m of reply.matchAll(
-    new RegExp("\\b" + amount + "\\s*(?:%|percent)", "gi"),
+    new RegExp("\\b" + amount + "\\s*(?:%|percent\\b)", "gi"),
   ))
     if (!percent.has(value(m[1]))) numbers.push(m[0]);
   return { ok: !moves.length && !numbers.length, moves, numbers };

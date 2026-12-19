@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 11 kyu (Black) against Moku at 10 kyu, 13x13",
  "voice": "key",
  "size": 13,
+ "category": "fighting",
+ "rank_kyu": 11,
+ "expected_behavior": "speak",
+ "theme": "11k 13x13 early fight: J11 misses fighting move K9 (-25% winrate)",
  "moves_before": [
   127,
   35,

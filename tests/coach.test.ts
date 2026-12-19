@@ -79,6 +79,15 @@ test("the grounding check passes a faithful reply and catches each kind of inven
     grounded("G4 dropped your winrate by 30 points.", swing).numbers,
     ["30 points"],
   );
+  assert.equal(
+    grounded("G4 cut your winning chances by 24 percentage points.", swing).ok,
+    true,
+  );
+  assert.deepEqual(
+    grounded("G4 cut your winning chances by 30 percentage points.", swing)
+      .numbers,
+    ["30 percentage points"],
+  );
   // With no tool results there is nothing to stand on.
   assert.equal(grounded("E7 is better.", []).ok, false);
 });

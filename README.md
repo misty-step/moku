@@ -133,8 +133,15 @@ With the local Worker running:
   to it.
 - `npm run test:engine` has Moku play itself at two ranks and checks the games
   are legal, end by two passes and go to the stronger rank.
-- `npx tsx evals/coach-eval/run.ts` benchmarks coach models on 25 fixed
-  positions and rewrites `docs/coach-eval-report.md`. See
+- `npm run test:evals` runs deterministic unit tests for the eval statistical
+  kernel (exact McNemar, Wilson/Clopper-Pearson CIs, `pass@k`/`pass^k`,
+  swapped-order bias consistency, Power Verdict Badges), non-compensatory
+  zero-fabrication hard vetoes, and the curated position bank (`>= 50` legal
+  Go positions across 9×9, 13×13, and 19×19).
+- `npm run eval:validate`, `npm run eval:stats`, and `npm run eval:report`
+  validate the bank, inspect statistical verdict badges, and rebuild
+  `docs/coach-eval-report.md` offline. `OPENROUTER_API_KEY=... npm run eval:coach`
+  benchmarks coach models across the full bank. See
   [`evals/coach-eval/README.md`](evals/coach-eval/README.md).
 
 The first two create real records, so point them at a local or preview Worker.
