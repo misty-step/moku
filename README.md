@@ -32,9 +32,16 @@ about its play or its advice is hand-written.
   engine's top candidates, the line it expects after each, the win chance and
   score for each, how the move played in the game compares, and an optional
   territory estimate. The playout count is printed under it.
-- **Translator (off by default).** With `OPENROUTER_API_KEY` bound, a language
-  model rewords those engine facts into two sentences. It is given only the
-  board and the engine's numbers, and the feature is absent without the key.
+- **Translator (optional).** With `OPENROUTER_API_KEY` bound, a language
+  model rewords those engine facts into a sentence or two for clear mistakes.
+  It is given only the board and the engine's numbers, and the feature is
+  absent without the key. Its spend is fenced in four ways: each call is
+  small (200 tokens of reply, no model reasoning), a lesson once written is
+  stored and reused for free, each visitor gets six new lessons a minute, and
+  `COACH_DAILY_CALLS` (default 1000, under ten US cents a day at current
+  prices) caps paid calls per UTC day. Past any limit Moku simply adds nothing.
+  `GET /api/coach/usage` shows calls, reuse, refusals, tokens and cost by day,
+  and every answer is a `coach_explained` event in PostHog with its cost.
 
 ## How it runs
 
@@ -53,7 +60,9 @@ its hash. A guest's rank and games live in that browser. _Turn on sync_ creates
 an account, and _Add another device_ gives an 8-character code that works once
 within ten minutes. Linked devices share games (the newer copy of a game wins),
 the rank computed from them, and their seats in friend games. _Stop syncing_
-unlinks a device; an account with no devices is deleted with its games.
+unlinks a device; an account with no devices is deleted with its games. The
+code can also travel as a link (`/?link=CODE`), which opens on the linking
+step with the code filled in and still asks for a tap.
 
 **Clerk.** Sign-in is built and waits for keys. Set `CLERK_PUBLISHABLE_KEY` as
 a Worker variable and add the Clerk frontend host it names to `script-src` and
@@ -67,16 +76,19 @@ not been exercised against a live Clerk instance.
 `project: "moku"`, the release and the environment, and create no person
 profiles. Uncaught browser errors and Worker failures go to PostHog as
 `$exception` and, when `SENTRY_DSN` is bound, to Sentry. Set `POSTHOG_HOST` in
-`.dev.vars` to point a local Worker somewhere other than PostHog.
+`.dev.vars` to point a local Worker somewhere other than PostHog. The answer
+to `POST /api/events` lists the status each destination returned, the Worker
+logs every delivery, and `/api/health` says which optional services are bound.
 
-| Variable                            | Kind                   | Purpose                                           |
-| ----------------------------------- | ---------------------- | ------------------------------------------------- |
-| `REVISION`                          | var, set by deploy     | Commit shown by `/api/health` and on every signal |
-| `ENVIRONMENT`                       | var                    | `production` or `preview`                         |
-| `POSTHOG_KEY`                       | var                    | Public PostHog project token                      |
-| `SENTRY_DSN`                        | secret, optional       | Sentry error reporting                            |
-| `CLERK_PUBLISHABLE_KEY`             | var, optional          | Turns on Clerk sign-in                            |
-| `OPENROUTER_API_KEY`, `COACH_MODEL` | secret / var, optional | Turns on the translator                           |
+| Variable                            | Kind                   | Purpose                                                           |
+| ----------------------------------- | ---------------------- | ----------------------------------------------------------------- |
+| `REVISION`                          | var, set by deploy     | Commit shown by `/api/health` and on every signal                 |
+| `ENVIRONMENT`                       | var                    | `production` or `preview`                                         |
+| `POSTHOG_KEY`                       | var                    | Public PostHog project token                                      |
+| `SENTRY_DSN`                        | secret, optional       | Sentry error reporting                                            |
+| `CLERK_PUBLISHABLE_KEY`             | var, optional          | Turns on Clerk sign-in                                            |
+| `OPENROUTER_API_KEY`, `COACH_MODEL` | secret / var, optional | Turns on the translator                                           |
+| `COACH_DAILY_CALLS`                 | var, optional          | Paid translator calls allowed per day (default 1000, 0 pauses it) |
 
 ## Develop
 

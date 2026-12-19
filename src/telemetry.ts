@@ -28,25 +28,33 @@ const plain = (value: unknown) =>
   (typeof value === "number" && Number.isFinite(value)) ||
   (typeof value === "string" && /^[\w .-]{0,40}$/.test(value));
 
+/** Send one payload. Resolves to the HTTP status it got, or 0 if unreachable. */
 function post(ctx: Wait, url: string | URL, body: string, type: string) {
-  ctx.waitUntil(
-    fetch(url, {
-      method: "POST",
-      headers: { "content-type": type },
-      body,
-      redirect: "manual",
-      signal: AbortSignal.timeout(3000),
-    }).then(
-      (response) => {
-        // One line per delivery in the Worker's log: where it went and whether
-        // it was accepted.
-        console.log("signal", new URL(url).hostname, response.status);
-        return response.body?.cancel();
-      },
-      () => console.warn("signal", new URL(url).hostname, "unreachable"),
-    ),
+  const host = new URL(url).hostname;
+  const sent = fetch(url, {
+    method: "POST",
+    headers: { "content-type": type },
+    body,
+    redirect: "manual",
+    signal: AbortSignal.timeout(3000),
+  }).then(
+    async (response) => {
+      // One line per delivery in the Worker's log: where it went and whether
+      // it was accepted.
+      console.log("signal", host, response.status);
+      await response.body?.cancel();
+      return response.status;
+    },
+    () => {
+      console.warn("signal", host, "unreachable");
+      return 0;
+    },
   );
+  ctx.waitUntil(sent);
+  return sent;
 }
+/** What became of a signal: the status each destination answered with. */
+export type Receipt = { posthog?: number; sentry?: number };
 
 /** Every event is tagged project=moku so it can be told apart in a shared PostHog project. */
 export function capture(
@@ -55,11 +63,11 @@ export function capture(
   event: string,
   fields: Fields,
   visit = "moku-worker",
-) {
-  if (!env.POSTHOG_KEY) return;
+): Promise<Receipt> {
+  if (!env.POSTHOG_KEY) return Promise.resolve({});
   const host = env.POSTHOG_HOST || "https://us.i.posthog.com";
-  if (!URL.canParse(host)) return;
-  post(
+  if (!URL.canParse(host)) return Promise.resolve({});
+  return post(
     ctx,
     new URL("/i/v0/e/", host),
     JSON.stringify({
@@ -76,20 +84,23 @@ export function capture(
       },
     }),
     "application/json",
-  );
+  ).then((posthog) => ({ posthog }));
 }
 
 /** A browser event, kept only if it is in the vocabulary above. */
-export function browserEvent(env: Signals, ctx: Wait, data: unknown) {
+export function browserEvent(
+  env: Signals,
+  ctx: Wait,
+  data: unknown,
+): Promise<Receipt> {
   const { event, visit, ...rest } = (data ?? {}) as Record<string, unknown>;
   const allowed = typeof event === "string" && events[event];
-  if (!allowed) return false;
+  if (!allowed) return Promise.resolve({});
   const fields: Fields = { runtime: "browser" };
   for (const name of allowed)
     if (plain(rest[name])) fields[name] = rest[name] as string;
   const id = typeof visit === "string" && /^[a-f0-9]{16}$/.test(visit);
-  capture(env, ctx, event, fields, id ? (visit as string) : undefined);
-  return true;
+  return capture(env, ctx, event, fields, id ? (visit as string) : undefined);
 }
 
 /** Report a failure to Sentry (when SENTRY_DSN is bound) and to PostHog. */
@@ -99,28 +110,29 @@ export function failure(
   operation: string,
   error: unknown,
   browser?: { line?: unknown; column?: unknown },
-) {
+): Promise<Receipt> {
   const name = (error as Error | undefined)?.name ?? "";
   const type = errors.includes(name) ? name : "Error";
   const runtime = browser ? "browser" : "worker";
   const value = "Moku " + runtime + ": " + operation;
-  capture(env, ctx, "$exception", {
+  const captured = capture(env, ctx, "$exception", {
     runtime,
     operation,
     $exception_type: type,
     $exception_message: value,
   });
-  if (!env.SENTRY_DSN || !URL.canParse(env.SENTRY_DSN)) return;
+  if (!env.SENTRY_DSN || !URL.canParse(env.SENTRY_DSN)) return captured;
   const dsn = new URL(env.SENTRY_DSN);
   const path = /^(.*)\/(\d+)\/?$/.exec(dsn.pathname);
-  if (!path || dsn.protocol !== "https:" || !/^\w+$/.test(dsn.username)) return;
+  if (!path || dsn.protocol !== "https:" || !/^\w+$/.test(dsn.username))
+    return captured;
   const url = new URL(path[1] + "/api/" + path[2] + "/envelope/", dsn.origin);
   url.searchParams.set("sentry_key", dsn.username);
   const event_id = crypto.randomUUID().replaceAll("-", "");
   const timestamp = new Date().toISOString();
   const position = (n: unknown) =>
     Number.isInteger(n) && (n as number) > 0 ? (n as number) : undefined;
-  post(
+  const reported = post(
     ctx,
     url,
     [
@@ -158,4 +170,8 @@ export function failure(
       .join("\n"),
     "application/x-sentry-envelope",
   );
+  return Promise.all([captured, reported]).then(([receipt, sentry]) => ({
+    ...receipt,
+    sentry,
+  }));
 }

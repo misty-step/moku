@@ -8,7 +8,7 @@ await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: false });
 const errors: string[] = [];
 // Each page is its own browser profile: a separate device.
-const page = async (width: number, height: number) => {
+const page = async (width: number, height: number, path = "") => {
   const p = await browser.newPage({
     viewport: { width, height },
     colorScheme: "light",
@@ -16,7 +16,7 @@ const page = async (width: number, height: number) => {
   // The first engine reply can wait for a cold start.
   p.setDefaultTimeout(45_000);
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto(url);
+  await p.goto(url + path);
   await p.getByText("Your turn", { exact: true }).waitFor();
   await p.evaluate(() => document.fonts.ready);
   return p;
@@ -246,7 +246,26 @@ try {
     .getByText(/isn’t valid any more/)
     .waitFor();
   await third.close();
-  console.log("PASS account state, one-time code and cross-device games");
+  // A link does the same without typing: it opens on the linking step, with
+  // the code filled in and out of the address bar, and waits for a tap.
+  await click(p, /^Account: Synced across 2 devices/, /^Add another device/);
+  const again = await p.locator(".code strong").innerText();
+  assert.notEqual(again, link);
+  await click(p, "Close");
+  const tablet = await page(820, 1180, "/?link=" + again);
+  assert.equal(new URL(tablet.url()).search, "");
+  assert.equal(
+    await tablet.getByLabel("Code from your other device").inputValue(),
+    again,
+  );
+  await click(tablet, "Link this device");
+  await tablet
+    .getByRole("heading", { name: "Synced across 3 devices" })
+    .waitFor();
+  await click(tablet, "Close", "Games");
+  await btn(tablet, /^Moku .*19 × 19.*Move 2/).waitFor();
+  await tablet.close();
+  console.log("PASS account state, one-time code, link and cross-device games");
 
   await click(p, "Games", "Invite a friend", "9 × 9", /^Correspondence/);
   const code = await p.locator(".copy").innerText();

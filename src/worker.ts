@@ -2,7 +2,7 @@ import { initial, play, replay } from "./go";
 import * as accounts from "./accounts";
 import { choose, point, query, reading, verdict, type KataTurn } from "./kata";
 import { opponent } from "./rank";
-import { explain, type Coach } from "./coach";
+import { teach, usage, type Coach } from "./coach";
 import { browserEvent, capture, failure, type Signals } from "./telemetry";
 import type { Color, Game, Position, Size } from "./types";
 export { Engine } from "./engine";
@@ -13,6 +13,7 @@ interface Env extends Signals, Coach {
   ENGINE: DurableObjectNamespace;
   DB: D1Database;
   LIMIT: RateLimit;
+  COACH_LIMIT: RateLimit;
   CLERK_PUBLISHABLE_KEY?: string;
 }
 
@@ -61,9 +62,15 @@ const record = async (request: Request, cap: number, bare = false) => {
 
 // A browser key costs nothing to mint, so the costly and guessable routes are
 // limited by network address where Cloudflare provides one.
-async function allowed(request: Request, env: Env, what: string, seat = "") {
+async function allowed(
+  request: Request,
+  env: Env,
+  what: string,
+  seat = "",
+  limit = env.LIMIT,
+) {
   const who = request.headers.get("cf-connecting-ip") ?? seat;
-  return (await env.LIMIT.limit({ key: what + ":" + who })).success;
+  return (await limit.limit({ key: what + ":" + who })).success;
 }
 
 function position(data: Record<string, unknown>): Position | null {
@@ -107,12 +114,27 @@ async function moku(
   const data = await record(request, 8192);
   const pos = data && position(data);
   if (!pos) return error("That position can’t be read.");
-  if (action === "explain")
-    return json({
-      text: await explain(env, pos, data, fetch, (why) =>
-        failure(env, ctx, "coach " + why, new Error(why)),
-      ),
-    });
+  if (action === "explain") {
+    const lesson = await teach(
+      env,
+      env.DB,
+      pos,
+      data,
+      () => allowed(request, env, "coach", seat, env.COACH_LIMIT),
+      fetch,
+      (why) => void failure(env, ctx, "coach " + why, new Error(why)),
+    );
+    // Every answer, paid or not, is visible in PostHog with what it cost.
+    if (lesson.source !== "off")
+      void capture(env, ctx, "coach_explained", {
+        runtime: "worker",
+        source: lesson.source,
+        prompt_tokens: lesson.spent?.prompt_tokens,
+        completion_tokens: lesson.spent?.completion_tokens,
+        cost_usd: lesson.spent?.cost,
+      });
+    return json({ text: lesson.text });
+  }
   if (pos.passes >= 2) return error("This game is over.", 409);
   const { size, moves } = pos;
   const n = moves.length;
@@ -239,18 +261,31 @@ async function me(
 
 async function route(request: Request, env: Env, ctx: ExecutionContext) {
   const path = new URL(request.url).pathname;
-  if (path === "/api/health") return json({ sha: env.REVISION });
+  if (path === "/api/health")
+    return json({
+      sha: env.REVISION,
+      // Which optional services this deployment has been given.
+      posthog: !!env.POSTHOG_KEY,
+      sentry: !!env.SENTRY_DSN,
+      coach: !!env.OPENROUTER_API_KEY,
+      clerk: !!env.CLERK_PUBLISHABLE_KEY,
+    });
+  // Translator use by day, for whoever watches the spend. Counts only.
+  if (path === "/api/coach/usage" && request.method === "GET")
+    return json(await usage(env, env.DB));
   if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
 
   // The browser's own signals: product events and uncaught errors.
   if (path === "/api/events" && request.method === "POST") {
     const data = await record(request, 1024);
-    if (!(await allowed(request, env, "events"))) {
-      // Dropped quietly: a signal is never worth an error in the page.
-    } else if (data?.event === "error")
-      failure(env, ctx, "uncaught", { name: data.type }, data);
-    else browserEvent(env, ctx, data);
-    return new Response(null, { status: 204 });
+    // The answer says where the signal went and how it was received, so
+    // delivery can be checked from the page's own network log.
+    const delivered = !(await allowed(request, env, "events"))
+      ? {}
+      : data?.event === "error"
+        ? await failure(env, ctx, "uncaught", { name: data.type }, data)
+        : await browserEvent(env, ctx, data);
+    return json({ delivered });
   }
 
   const token = request.headers.get("authorization");

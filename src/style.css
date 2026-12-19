@@ -1142,6 +1142,9 @@ label input {
 .code p {
   margin: 8px 0 12px;
 }
+.code button {
+  margin-bottom: 12px;
+}
 /* The final score: who won, the balance of the board, then how it adds up. */
 h3.verdict {
   margin: 0 0 16px;
@@ -1456,11 +1459,8 @@ h3.verdict {
   .reads button[aria-pressed="true"] {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  /* On a phone each candidate keeps the figure that tells them apart: the
-     score. The bar above already gives the win chance. */
-  .reads button span:first-of-type {
-    display: none;
-  }
+  /* On a phone each candidate is a small card: its point, then the win chance
+     and the score on their own lines. */
   .reads button span {
     flex-basis: 100%;
     text-align: left;

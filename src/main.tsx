@@ -156,11 +156,19 @@ const ago = (t: number) => {
       : "earlier today";
 };
 
+// A device link (/?link=CODE) opens straight onto "Link this device", with the
+// code filled in and still waiting for a deliberate tap. Read once, then
+// removed from the address bar.
+const linked = (() => {
+  const given = new URLSearchParams(location.search).get("link") ?? "";
+  if (given) history.replaceState(null, "", location.pathname);
+  return /^[A-HJ-NP-Z2-9]{8}$/.test(given) ? given : "";
+})();
 function App() {
   const { games, game: g, select, save, merge, warning } = useLibrary();
   const sync = useSync(games, merge);
   const synced = !!sync.me?.account;
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(linked ? "link" : null);
   const [pop, setPop] = useState<Pop | null>(null);
   const [theme, setTheme] = useState<keyof typeof themes>(
     localStorage.theme || "auto",
@@ -185,7 +193,7 @@ function App() {
   const [mute, setMute] = useState(localStorage.muted === "yes");
   const [full, setFull] = useState(false);
   const [size, setSize] = useState<Size>(g.pos.size);
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(linked);
   // A one-time code, and how many devices there were when it was made.
   const [link, setLink] = useState<{ code: string; devices: number } | null>(
     null,
@@ -1412,8 +1420,23 @@ function App() {
                     <strong>{link.code}</strong>
                     <p>
                       On your other device, open Account, choose “I have a code”
-                      and enter this. It works once, for ten minutes.
+                      and enter this, or open the link there. It works once, for
+                      ten minutes.
                     </p>
+                    <button
+                      className="plain tinted"
+                      onClick={() =>
+                        navigator.clipboard
+                          .writeText(location.origin + "/?link=" + link.code)
+                          .then(
+                            () => setNotice("Link copied."),
+                            () => setErr("Couldn’t copy. Use the code."),
+                          )
+                      }
+                    >
+                      <Copy />
+                      {notice || "Copy link"}
+                    </button>
                   </div>
                 ) : (
                   <Row

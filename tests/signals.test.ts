@@ -13,10 +13,12 @@ function station(vars: object = {}, engine?: (query: any) => KataTurn[]) {
   const queries: any[] = [];
   const waits: Promise<unknown>[] = [];
   let allowed = Infinity;
+  let lessons = Infinity;
   const env = {
     REVISION: "abc123",
     DB: d1(),
     LIMIT: { limit: async () => ({ success: allowed-- > 0 }) },
+    COACH_LIMIT: { limit: async () => ({ success: lessons-- > 0 }) },
     ENGINE: {
       getByName: () => ({
         async fetch(url: string, options: RequestInit) {
@@ -46,7 +48,16 @@ function station(vars: object = {}, engine?: (query: any) => KataTurn[]) {
     await Promise.all(waits);
     return response;
   }
-  return { call, sent, queries, limit: (n: number) => (allowed = n) };
+  const get = (path: string) =>
+    worker.fetch(new Request("https://moku.test/api" + path), env, ctx);
+  return {
+    call,
+    get,
+    sent,
+    queries,
+    limit: (n: number) => (allowed = n),
+    lessons: (n: number) => (lessons = n),
+  };
 }
 function outbound(t: test.TestContext, sent: Sent[]) {
   t.mock.method(
@@ -98,7 +109,8 @@ test("events reach PostHog tagged project=moku, in a closed vocabulary", async (
     email: "someone@example.com",
     note: "<script>",
   });
-  assert.equal(ok.status, 204);
+  // The answer says where the event went and how it was received.
+  assert.deepEqual(await ok.json(), { delivered: { posthog: 200 } });
   await s.call("/events", { event: "made_up_event", visit });
   await s.call("/events", { event: "voice_changed", voice: "coach; DROP" });
   assert.equal(s.sent.length, 2);
@@ -131,11 +143,14 @@ test("browser and engine failures reach Sentry when a DSN is bound, and PostHog 
     SENTRY_DSN: "https://pub1234@o1.ingest.sentry.io/4507",
   });
   outbound(t, s.sent);
-  await s.call("/events", {
+  const reported = await s.call("/events", {
     event: "error",
     type: "TypeError",
     line: 12,
     column: 4,
+  });
+  assert.deepEqual(await reported.json(), {
+    delivered: { posthog: 200, sentry: 200 },
   });
   // The engine is down: the player gets a plain sentence, the failure is reported.
   const down = await s.call("/moku/move", { size: 9, moves: [40], grade: 20 });
@@ -347,4 +362,116 @@ test("a translator that fails is reported, and the player just gets no extra sen
   const event = JSON.parse(envelope.body.split("\n")[2]);
   assert.equal(event.tags.operation, "coach gave no text");
   assert.equal(event.release, "abc123");
+});
+
+test("the translator is paid for once per lesson, within a visitor's limit and the day's allowance", async (t) => {
+  const s = station({
+    POSTHOG_KEY: "phc_test",
+    OPENROUTER_API_KEY: "sk-test",
+    COACH_DAILY_CALLS: "2",
+  });
+  let paid = 0;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL | string, init: RequestInit) => {
+      if (String(url).includes("openrouter.ai")) {
+        paid++;
+        return Response.json({
+          choices: [{ message: { content: "E7 takes the centre." } }],
+          usage: { prompt_tokens: 400, completion_tokens: 20, cost: 0.00005 },
+        });
+      }
+      s.sent.push({ url: String(url), body: String(init.body), type: null });
+      return new Response("{}");
+    },
+  );
+  const ask = async (moves: number[], played = 80) =>
+    (
+      (await (
+        await s.call("/moku/explain", {
+          size: 9,
+          moves,
+          played,
+          best: 22,
+          pv: [22, 47],
+          loss: 12.7,
+          drop: 0.85,
+        })
+      ).json()) as { text: string | null }
+    ).text;
+  // The first asking is paid for; the same lesson again is served from store.
+  assert.equal(await ask([40, 20]), "E7 takes the centre.");
+  assert.equal(await ask([40, 20]), "E7 takes the centre.");
+  assert.equal(paid, 1);
+  // A visitor over their own limit gets nothing new, at no cost.
+  s.lessons(0);
+  assert.equal(await ask([40, 21]), null);
+  assert.equal(paid, 1);
+  // The day's allowance is two paid calls: the third new lesson is refused.
+  s.lessons(Infinity);
+  assert.equal(await ask([40, 21]), "E7 takes the centre.");
+  assert.equal(await ask([40, 23]), null);
+  assert.equal(paid, 2);
+  // What was already written is still free after the allowance is gone.
+  assert.equal(await ask([40, 21]), "E7 takes the centre.");
+
+  const seen = (await (await s.get("/coach/usage")).json()) as any;
+  assert.equal(seen.on, true);
+  assert.equal(seen.daily_call_limit, 2);
+  assert.equal(seen.model, "anthropic/claude-haiku-5.5");
+  assert.deepEqual(seen.days, [
+    {
+      day: new Date().toISOString().slice(0, 10),
+      calls: 2,
+      cached: 2,
+      refused: 2,
+      prompt_tokens: 800,
+      completion_tokens: 40,
+      cost_usd: 0.0001,
+    },
+  ]);
+  // Each answer is also an event carrying its source and cost.
+  const events = s.sent
+    .map((x) => JSON.parse(x.body))
+    .filter((e) => e.event === "coach_explained")
+    .map((e) => [
+      e.properties.source,
+      e.properties.cost_usd,
+      e.properties.project,
+    ]);
+  assert.deepEqual(events, [
+    ["model", 0.00005, "moku"],
+    ["saved", undefined, "moku"],
+    ["busy", undefined, "moku"],
+    ["model", 0.00005, "moku"],
+    ["capped", undefined, "moku"],
+    ["saved", undefined, "moku"],
+  ]);
+});
+
+test("health says which optional services a deployment has, never their values", async () => {
+  const bare = (await (await station().get("/health")).json()) as object;
+  assert.deepEqual(bare, {
+    sha: "abc123",
+    posthog: false,
+    sentry: false,
+    coach: false,
+    clerk: false,
+  });
+  const full = await (
+    await station({
+      POSTHOG_KEY: "phc_test",
+      SENTRY_DSN: "https://pub1234@o1.ingest.sentry.io/4507",
+      OPENROUTER_API_KEY: "sk-secret",
+    }).get("/health")
+  ).text();
+  assert.deepEqual(JSON.parse(full), {
+    sha: "abc123",
+    posthog: true,
+    sentry: true,
+    coach: true,
+    clerk: false,
+  });
+  assert.doesNotMatch(full, /sk-secret|pub1234|phc_test/);
 });

@@ -20,9 +20,19 @@
       "migrations_dir": "migrations",
     },
   ],
-  // Engine calls per browser per minute.
+  // Engine calls per visitor per minute, and paid translator calls per
+  // visitor per minute. COACH_DAILY_CALLS (default 1000) caps the whole day.
   "ratelimits": [
-    { "name": "LIMIT", "namespace_id": "4201", "simple": { "limit": 90, "period": 60 } },
+    {
+      "name": "LIMIT",
+      "namespace_id": "4201",
+      "simple": { "limit": 90, "period": 60 },
+    },
+    {
+      "name": "COACH_LIMIT",
+      "namespace_id": "4202",
+      "simple": { "limit": 6, "period": 60 },
+    },
   ],
   "containers": [
     {
