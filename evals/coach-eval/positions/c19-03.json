@@ -6,7 +6,7 @@
  "category": "fighting",
  "rank_kyu": 12,
  "expected_behavior": "speak",
- "theme": "12k 19x19 middlegame fight: move 51 H15 lost 6.7 pts (57% WR) instead of F12",
+ "theme": "12k 19x19 middlegame fight: move 51 H15 lost 6.7 pts (57% WR drop) instead of F12",
  "moves_before": [
   288,
   53,

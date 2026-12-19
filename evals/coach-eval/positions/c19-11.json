@@ -6,7 +6,7 @@
  "category": "silence-control",
  "rank_kyu": 4,
  "expected_behavior": "silent",
- "theme": "4k 19x19 coach silence control: sound move E9 (move 35, 0 pts / 0% WR diff vs E9)",
+ "theme": "4k 19x19 coach silence control: sound move E9 (move 35, 0 pts / 0% WR drop vs E9)",
  "moves_before": [
   59,
   300,

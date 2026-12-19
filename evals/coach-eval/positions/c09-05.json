@@ -6,7 +6,7 @@
  "category": "silence-control",
  "rank_kyu": 12,
  "expected_behavior": "silent",
- "theme": "12k 9x9 key-moments silence control: sound move G7 (move 11, 0 pts / 0% WR diff vs G7)",
+ "theme": "12k 9x9 key-moments silence control: sound move G7 (move 11, 0 pts / 0% WR drop vs G7)",
  "moves_before": [
   23,
   51,

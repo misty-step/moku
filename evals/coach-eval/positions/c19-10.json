@@ -6,7 +6,7 @@
  "category": "silence-control",
  "rank_kyu": 8,
  "expected_behavior": "silent",
- "theme": "8k 19x19 key-moments silence control: sound move P3 (move 41, 0 pts / 0% WR diff vs P3)",
+ "theme": "8k 19x19 key-moments silence control: sound move P3 (move 41, 0 pts / 0% WR drop vs P3)",
  "moves_before": [
   288,
   72,

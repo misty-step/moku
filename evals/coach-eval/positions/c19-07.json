@@ -6,7 +6,7 @@
  "category": "life-and-death",
  "rank_kyu": 4,
  "expected_behavior": "speak",
- "theme": "8k 19x19 life-and-death: move 159 P5 lost 12.8 pts (17% WR) instead of N18",
+ "theme": "8k 19x19 life-and-death: move 159 P5 lost 12.8 pts (17% WR drop) instead of N18",
  "moves_before": [
   59,
   300,

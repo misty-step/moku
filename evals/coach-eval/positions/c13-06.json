@@ -6,7 +6,7 @@
  "category": "fighting",
  "rank_kyu": 6,
  "expected_behavior": "speak",
- "theme": "6k 13x13 sharp fighting swing: move 47 A12 lost 18.5 pts (0% WR) instead of J13",
+ "theme": "6k 13x13 sharp fighting swing: move 47 A12 lost 18.5 pts (0% WR drop) instead of J13",
  "moves_before": [
   84,
   42,

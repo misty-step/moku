@@ -6,7 +6,7 @@
  "category": "opening",
  "rank_kyu": 6,
  "expected_behavior": "speak",
- "theme": "6k 9x9 opening: move 13 F3 lost 6.2 pts (57% WR) instead of D4",
+ "theme": "6k 9x9 opening: move 13 F3 lost 6.2 pts (57% WR drop) instead of D4",
  "moves_before": [
   24,
   56,

@@ -6,7 +6,7 @@
  "category": "life-and-death",
  "rank_kyu": 25,
  "expected_behavior": "speak",
- "theme": "12k 9x9 life-and-death: move 49 C5 lost 12.7 pts (0% WR) instead of E8",
+ "theme": "12k 9x9 life-and-death: move 49 C5 lost 12.7 pts (0% WR drop) instead of E8",
  "moves_before": [
   40,
   42,

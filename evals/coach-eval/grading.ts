@@ -897,7 +897,7 @@ export function summarizeComparison(
           : { mean: 0, ciLow: 0, ciHigh: 0 };
       const verdict = classifyEvalPower({
         nTasks: diffs.length,
-        minTasksRequired,
+        minTasksRequired: Math.max(minTasksRequired, requiredTasksForTargetDelta),
         delta: summ.mean,
         ciLow: summ.ciLow,
         ciHigh: summ.ciHigh,

@@ -6,7 +6,7 @@
  "category": "silence-control",
  "rank_kyu": 6,
  "expected_behavior": "silent",
- "theme": "6k 13x13 coach silence control: sound move K12 (move 21, 0 pts / 0% WR diff vs K12)",
+ "theme": "6k 13x13 coach silence control: sound move K12 (move 21, 0 pts / 0% WR drop vs K12)",
  "moves_before": [
   84,
   42,

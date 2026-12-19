@@ -6,7 +6,7 @@
  "category": "endgame",
  "rank_kyu": 10,
  "expected_behavior": "speak",
- "theme": "10k 13x13 endgame: move 79 E8 lost 5.3 pts (0% WR) instead of E2",
+ "theme": "10k 13x13 endgame: move 79 E8 lost 5.3 pts (0% WR drop) instead of E2",
  "moves_before": [
   133,
   35,

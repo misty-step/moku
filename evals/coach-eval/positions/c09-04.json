@@ -6,7 +6,7 @@
  "category": "fighting",
  "rank_kyu": 6,
  "expected_behavior": "speak",
- "theme": "6k 9x9 fighting: move 45 H8 lost 23.3 pts (98% WR) instead of F6",
+ "theme": "6k 9x9 fighting: move 45 H8 lost 23.3 pts (98% WR drop) instead of F6",
  "moves_before": [
   24,
   56,

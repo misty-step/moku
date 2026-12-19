@@ -6,7 +6,7 @@
  "category": "endgame",
  "rank_kyu": 8,
  "expected_behavior": "speak",
- "theme": "8k 19x19 endgame yose: move 125 F16 lost 11.7 pts (7% WR) instead of F18",
+ "theme": "8k 19x19 endgame yose: move 125 F16 lost 11.7 pts (7% WR drop) instead of F18",
  "moves_before": [
   288,
   72,

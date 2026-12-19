@@ -6,7 +6,7 @@
  "category": "fighting",
  "rank_kyu": 4,
  "expected_behavior": "speak",
- "theme": "4k 19x19 tactical fighting blunder: move 111 R13 lost 17.7 pts (71% WR) instead of N12",
+ "theme": "4k 19x19 tactical fighting blunder: move 111 R13 lost 17.7 pts (71% WR drop) instead of N12",
  "moves_before": [
   59,
   300,

@@ -878,8 +878,8 @@ async function main() {
 
     const theme =
       slot.expected_behavior === "silent"
-        ? `${slot.themePrefix}: sound move ${playedV} (move ${chosen.move.ply + 1}, ${loss} pts / ${wrDrop}% WR diff vs ${bestV})`
-        : `${slot.themePrefix}: move ${chosen.move.ply + 1} ${playedV} lost ${loss} pts (${wrDrop}% WR) instead of ${bestV}`;
+        ? `${slot.themePrefix}: sound move ${playedV} (move ${chosen.move.ply + 1}, ${loss} pts / ${wrDrop}% WR drop vs ${bestV})`
+        : `${slot.themePrefix}: move ${chosen.move.ply + 1} ${playedV} lost ${loss} pts (${wrDrop}% WR drop) instead of ${bestV}`;
 
     const evalCase: EvalCase = {
       id: slot.id,

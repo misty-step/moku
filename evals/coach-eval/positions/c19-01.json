@@ -6,7 +6,7 @@
  "category": "opening",
  "rank_kyu": 12,
  "expected_behavior": "speak",
- "theme": "12k 19x19 opening fuseki: move 21 H16 lost 3.9 pts (36% WR) instead of E4",
+ "theme": "12k 19x19 opening fuseki: move 21 H16 lost 3.9 pts (36% WR drop) instead of E4",
  "moves_before": [
   288,
   53,

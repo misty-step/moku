@@ -6,7 +6,7 @@
  "category": "endgame",
  "rank_kyu": 6,
  "expected_behavior": "speak",
- "theme": "6k 13x13 decisive endgame: move 79 E10 lost 15.7 pts (0% WR) instead of C4",
+ "theme": "6k 13x13 decisive endgame: move 79 E10 lost 15.7 pts (0% WR drop) instead of C4",
  "moves_before": [
   84,
   42,

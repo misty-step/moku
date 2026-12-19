@@ -6,7 +6,7 @@
  "category": "fighting",
  "rank_kyu": 8,
  "expected_behavior": "speak",
- "theme": "8k 19x19 middlegame fighting swing: move 85 M5 lost 6.5 pts (45% WR) instead of C2",
+ "theme": "8k 19x19 middlegame fighting swing: move 85 M5 lost 6.5 pts (45% WR drop) instead of C2",
  "moves_before": [
   288,
   72,

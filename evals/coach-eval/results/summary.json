@@ -2,7 +2,7 @@
  "schema": "eval-run/v1",
  "suite": "coach-eval",
  "repo": "misty-step/moku",
- "generated_at": "2026-12-19T19:24:10.826Z",
+ "generated_at": "2026-12-19T19:30:08.714Z",
  "chosen_model": "google/gemini-helium",
  "judge": "anthropic/claude-opus-5.5",
  "judge_calibration_status": "UNCALIBRATED",
@@ -365,8 +365,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (20/50 tasks)",
-     "reason": "Sample size n=20 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (20/306 tasks)",
+     "reason": "Sample size n=20 is below the required n=306 to detect 10pp at 80% power."
     }
    },
    {
@@ -385,8 +385,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (15/50 tasks)",
-     "reason": "Sample size n=15 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (15/306 tasks)",
+     "reason": "Sample size n=15 is below the required n=306 to detect 10pp at 80% power."
     }
    },
    {
@@ -405,8 +405,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (16/50 tasks)",
-     "reason": "Sample size n=16 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (16/306 tasks)",
+     "reason": "Sample size n=16 is below the required n=306 to detect 10pp at 80% power."
     }
    }
   ],
@@ -427,8 +427,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (9/50 tasks)",
-     "reason": "Sample size n=9 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (9/306 tasks)",
+     "reason": "Sample size n=9 is below the required n=306 to detect 10pp at 80% power."
     }
    },
    {
@@ -447,8 +447,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (12/50 tasks)",
-     "reason": "Sample size n=12 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (12/306 tasks)",
+     "reason": "Sample size n=12 is below the required n=306 to detect 10pp at 80% power."
     }
    },
    {
@@ -467,8 +467,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (7/50 tasks)",
-     "reason": "Sample size n=7 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (7/306 tasks)",
+     "reason": "Sample size n=7 is below the required n=306 to detect 10pp at 80% power."
     }
    },
    {
@@ -487,8 +487,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (7/50 tasks)",
-     "reason": "Sample size n=7 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (7/306 tasks)",
+     "reason": "Sample size n=7 is below the required n=306 to detect 10pp at 80% power."
     }
    },
    {
@@ -507,8 +507,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (7/50 tasks)",
-     "reason": "Sample size n=7 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (7/306 tasks)",
+     "reason": "Sample size n=7 is below the required n=306 to detect 10pp at 80% power."
     }
    },
    {
@@ -527,8 +527,8 @@
     "verdict": {
      "status": "UNDERPOWERED",
      "powered": false,
-     "badge": "UNDERPOWERED (9/50 tasks)",
-     "reason": "Sample size n=9 is below the required n=50 to detect 10pp at 80% power."
+     "badge": "UNDERPOWERED (9/306 tasks)",
+     "reason": "Sample size n=9 is below the required n=306 to detect 10pp at 80% power."
     }
    }
   ],

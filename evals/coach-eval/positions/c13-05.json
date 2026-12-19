@@ -6,7 +6,7 @@
  "category": "fighting",
  "rank_kyu": 10,
  "expected_behavior": "speak",
- "theme": "10k 13x13 middlegame fight: move 33 J4 lost 3.7 pts (50% WR) instead of K9",
+ "theme": "10k 13x13 middlegame fight: move 33 J4 lost 3.7 pts (50% WR drop) instead of K9",
  "moves_before": [
   133,
   35,
