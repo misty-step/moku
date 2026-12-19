@@ -212,8 +212,6 @@ try {
   const link = await p.locator(".code strong").innerText();
   assert.match(link, /^[A-HJ-NP-Z2-9]{8}$/);
   await shot(p, "account-code");
-  await click(p, "Close");
-  await btn(p, "Account: Sync is on for this device").waitFor();
   await click(phone, /^Account: Guest/, /^I have a code/);
   await phone.getByLabel("Code from your other device").fill(link);
   await click(phone, "Link this device");
@@ -222,6 +220,10 @@ try {
     .waitFor();
   await phone.getByText(/Last synced/).waitFor();
   await shot(phone, "account-linked");
+  // The computer learns of the phone and retires the used code.
+  await p.getByRole("status").getByText("Linked").waitFor();
+  await p.getByRole("heading", { name: "Synced across 2 devices" }).waitFor();
+  await click(p, "Close");
   await click(phone, "Close", "Games");
   // The 19 × 19 game started on the computer is now on the phone.
   await btn(phone, /^Moku .*19 × 19.*Move 2/).waitFor();

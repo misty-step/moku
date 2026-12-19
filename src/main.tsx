@@ -185,7 +185,8 @@ function App() {
   const [full, setFull] = useState(false);
   const [size, setSize] = useState<Size>(g.pos.size);
   const [code, setCode] = useState("");
-  const [link, setLink] = useState<{ code: string; expires: number } | null>(
+  // A one-time code, and how many devices there were when it was made.
+  const [link, setLink] = useState<{ code: string; devices: number } | null>(
     null,
   );
   const [notice, setNotice] = useState("");
@@ -1407,6 +1408,14 @@ function App() {
                       ? "Sync without signing in"
                       : "Turn on sync"}
                   </button>
+                ) : link && sync.me!.account!.devices > link.devices ? (
+                  <div className="code" role="status">
+                    <strong>Linked</strong>
+                    <p>
+                      Your other device is on this account now. Games from
+                      either one appear on both.
+                    </p>
+                  </div>
                 ) : link ? (
                   <div className="code">
                     <strong>{link.code}</strong>
@@ -1421,7 +1430,12 @@ function App() {
                     label="Add another device"
                     sub="Get a one-time code for your phone or computer."
                     act={() =>
-                      attemptTo(async () => setLink(await sync.code()))
+                      attemptTo(async () =>
+                        setLink({
+                          code: (await sync.code()).code,
+                          devices: sync.me!.account!.devices,
+                        }),
+                      )
                     }
                   />
                 )}

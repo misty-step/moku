@@ -1129,6 +1129,10 @@ label input {
   letter-spacing: 0.12em;
   user-select: all;
 }
+.code[role="status"] strong {
+  font: 600 18px var(--mb-sans);
+  letter-spacing: -0.01em;
+}
 .code p {
   margin: 8px 0 12px;
 }
