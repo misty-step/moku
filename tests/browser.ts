@@ -9,10 +9,11 @@ const browser = await chromium.launch({ channel: "chrome", headless: false });
 const errors: string[] = [];
 // Each page is its own browser profile: a separate device.
 const page = async (width: number, height: number, path = "") => {
-  const p = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width, height },
     colorScheme: "light",
   });
+  const p = await context.newPage();
   // The first engine reply can wait for a cold start.
   p.setDefaultTimeout(45_000);
   p.on("pageerror", (e) => errors.push(e.message));
@@ -206,6 +207,12 @@ try {
   await shot(phone, "mobile-dark");
   await click(phone, "More", "Ask Moku for a hint");
   await phone.locator(".insight .reads button").first().waitFor();
+  // The whole line is readable on a phone, never cut short.
+  assert(
+    await phone
+      .locator(".insight .pv")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
   await shot(phone, "mobile-hint");
   await click(phone, "Close Moku’s read");
 
@@ -265,7 +272,20 @@ try {
   await click(tablet, "Close", "Games");
   await btn(tablet, /^Moku .*19 × 19.*Move 2/).waitFor();
   await tablet.close();
-  console.log("PASS account state, one-time code, link and cross-device games");
+  // Two tabs of one browser agree at once: a game resigned in one is over in
+  // the other without a reload.
+  const twin = await p.context().newPage();
+  await twin.goto(url);
+  await twin.getByText("Your turn", { exact: true }).waitFor();
+  await click(p, "More", "Resign");
+  await p.locator("dialog").getByRole("button", { name: "Resign" }).click();
+  await p.getByText("Final", { exact: true }).waitFor();
+  await twin.getByText("Final", { exact: true }).waitFor({ timeout: 5000 });
+  assert.equal(await twin.getByText("Your turn", { exact: true }).count(), 0);
+  await twin.close();
+  console.log(
+    "PASS account state, one-time code, link, cross-device games and tabs in step",
+  );
 
   await click(p, "Games", "Invite a friend", "9 × 9", /^Correspondence/);
   const code = await p.locator(".copy").innerText();

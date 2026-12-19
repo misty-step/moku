@@ -79,9 +79,13 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
       );
     void pull();
     const timer = setInterval(pull, synced ? 15_000 : 120_000);
+    // Coming back to this tab or device, catch up at once.
+    const back = () => void pull();
+    document.addEventListener("visibilitychange", back);
     return () => {
       live = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [synced]);
 

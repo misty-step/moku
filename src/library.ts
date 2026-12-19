@@ -72,6 +72,20 @@ export function useLibrary() {
       return next;
     });
   }
+  // Another tab of this browser saved its games: take in whatever is newer
+  // there, so two tabs never disagree about a game or overwrite each other.
+  useEffect(() => {
+    const heard = (e: StorageEvent) => {
+      if (e.key !== "games" || !e.newValue) return;
+      try {
+        merge(JSON.parse(e.newValue));
+      } catch {
+        /* Not a list of games: nothing to take in. */
+      }
+    };
+    addEventListener("storage", heard);
+    return () => removeEventListener("storage", heard);
+  }, []);
   useEffect(() => {
     let live = true;
     const inFlight = new Set<string>();

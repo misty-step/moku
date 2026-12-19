@@ -1435,7 +1435,7 @@ h3.verdict {
     place-items: start center;
   }
   .table:has(.insight) {
-    width: max(280px, min(var(--goban), calc(100dvh - 500px)));
+    width: max(280px, min(var(--goban), calc(100dvh - 532px)));
   }
   .insight {
     gap: 8px;
@@ -1467,10 +1467,5 @@ h3.verdict {
   }
   .insight .reading {
     min-height: 96px;
-  }
-  .insight .pv {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
