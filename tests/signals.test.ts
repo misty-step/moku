@@ -475,3 +475,32 @@ test("health says which optional services a deployment has, never their values",
   });
   assert.doesNotMatch(full, /sk-secret|pub1234|phc_test/);
 });
+
+test("a pass that ends the game is judged by the result it got, not by an estimate", async () => {
+  // The engine reads on as if play continues and calls the position good for Black.
+  const s = station({}, (q) =>
+    q.analyzeTurns.map((n: number) => turn(n, [["E5", 0.5, 40]])),
+  );
+  const ask = async (data: object) =>
+    (await (await s.call("/moku/ask", data)).json()) as any;
+  // Black C7, White G3, Black passes. White passing too ends it: 1 stone
+  // each, and White's 6½ for playing second decides the game.
+  const ended = await ask({ size: 9, moves: [20, 60, -1], next: -1 });
+  assert.equal(ended.pass, -6.5);
+  assert.deepEqual(ended.game, {
+    move: -1,
+    winrate: 0,
+    score: -6.5,
+    final: true,
+  });
+  assert.equal(ended.lines[0].move, point("E5", 9));
+  // Looking at the same position without a game move, the fact is still given.
+  const open = await ask({ size: 9, moves: [20, 60, -1] });
+  assert.equal(open.pass, -6.5);
+  assert.equal(open.game, undefined);
+  // A first pass ends nothing: it is compared with the engine's choice as usual.
+  const early = await ask({ size: 9, moves: [20, 60], next: -1 });
+  assert.equal(early.pass, undefined);
+  assert.equal(early.game.final, undefined);
+  assert.equal(early.game.move, -1);
+});

@@ -51,6 +51,7 @@ export function Insight({
   const chosen = read?.lines[pick] ?? best;
   const sign = mover === 1 ? 1 : -1;
   const behind = read?.game && best ? sign * (best.score - read.game.score) : 0;
+  const winner = (lead: number) => (lead > 0 ? "Black" : "White");
   return (
     <aside
       className="insight"
@@ -104,23 +105,38 @@ export function Insight({
               {chosen.pv.map((m) => point(m, size)).join(" → ")}
             </p>
           )}
-          {read.game && best && (
+          {read.pass !== undefined && !read.game?.final && (
             <p className="played">
-              {read.game.move === best.move ? (
-                <>
-                  The game move, <b>{point(best.move, size)}</b>, was Moku’s
-                  first choice.
-                </>
-              ) : (
-                <>
-                  In the game: <b>{point(read.game.move, size)}</b>, Black{" "}
-                  {percent(read.game.winrate)}, {margin(read.game.score)}.{" "}
-                  {behind >= 0.75
-                    ? `That is about ${amount(behind)} behind A.`
-                    : "That is as good as A."}
-                </>
-              )}
+              Passing now would end the game as the board stands:{" "}
+              {winner(read.pass)} would win by {half(read.pass)}.
             </p>
+          )}
+          {read.game?.final ? (
+            <p className="played">
+              In the game: <b>Pass</b>, which ended it.{" "}
+              {winner(read.game.score)} won by {half(read.game.score)}. The
+              lines are ways to play on.
+            </p>
+          ) : (
+            read.game &&
+            best && (
+              <p className="played">
+                {read.game.move === best.move ? (
+                  <>
+                    The game move, <b>{point(best.move, size)}</b>, was Moku’s
+                    first choice.
+                  </>
+                ) : (
+                  <>
+                    In the game: <b>{point(read.game.move, size)}</b>, Black{" "}
+                    {percent(read.game.winrate)}, {margin(read.game.score)}.{" "}
+                    {behind >= 0.75
+                      ? `That is about ${amount(behind)} behind A.`
+                      : "That is as good as A."}
+                  </>
+                )}
+              </p>
+            )
           )}
           {gloss && <p className="gloss">{gloss}</p>}
           <footer>

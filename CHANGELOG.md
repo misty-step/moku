@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reviewing the pass that ended a game now reports the result it produced instead of an engine estimate of the position, and Ask Moku says what passing would settle whenever the other side has just passed.
+
 ## 2.0.0
 
 Moku now plays and teaches with a real Go engine, says only what is worth

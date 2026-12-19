@@ -526,7 +526,14 @@ function App() {
   // With a translator configured, add one plain sentence to a clear mistake.
   useEffect(() => {
     const best = read?.lines[0];
-    if (!sync.me?.coach || !read?.game || !best || key in glosses) return;
+    if (
+      !sync.me?.coach ||
+      !read?.game ||
+      read.game.final ||
+      !best ||
+      key in glosses
+    )
+      return;
     const sign = p.turn === 1 ? 1 : -1;
     const loss = sign * (best.score - read.game.score);
     if (loss < 2) return;

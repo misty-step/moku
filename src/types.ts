@@ -47,7 +47,12 @@ export interface Read {
   visits: number;
   lines: Line[];
   ownership?: number[]; // -9..9 per point, positive is Black's
-  game?: { move: number; winrate: number; score: number }; // the move actually played here
+  // The move actually played here. `final` when it was the pass that ended
+  // the game: its score is then the real result, not an estimate.
+  game?: { move: number; winrate: number; score: number; final?: true };
+  // Set when the other side has just passed: Black's final margin if the
+  // player to move passes too and the board is counted as it stands.
+  pass?: number;
 }
 /** The engine's judgment of the move just played, against its own choice. */
 export interface Verdict {

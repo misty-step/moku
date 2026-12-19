@@ -1,4 +1,4 @@
-import { initial, play, replay } from "./go";
+import { initial, play, replay, score } from "./go";
 import * as accounts from "./accounts";
 import { choose, point, query, reading, verdict, type KataTurn } from "./kata";
 import { opponent } from "./rank";
@@ -179,13 +179,26 @@ async function moku(
       size,
       ms: Date.now() - started,
     });
-    return json(
-      reading(
-        turns[0],
-        size,
-        next === undefined ? undefined : { move: next, turn: turns[1] },
-      ),
+    const read = reading(
+      turns[0],
+      size,
+      next === undefined ? undefined : { move: next, turn: turns[1] },
     );
+    // The engine reads on as if play continues. Under these rules a second
+    // pass ends the game and counts the board as it stands, so say what that
+    // would be, and judge a game-ending pass by the result it really got.
+    if (pos.passes === 1) {
+      const final = score(play(pos, -1)!);
+      read.pass = final.black - final.white;
+      if (read.game?.move === -1)
+        read.game = {
+          move: -1,
+          winrate: read.pass > 0 ? 1 : 0,
+          score: read.pass,
+          final: true,
+        };
+    }
+    return json(read);
   } catch (e) {
     failure(env, ctx, "engine " + action, e);
     return error("Moku can’t reach the engine right now. Try again.", 503);
