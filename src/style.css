@@ -1100,7 +1100,8 @@ label input {
 }
 .facts {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 8px;
   margin-bottom: 22px;
 }

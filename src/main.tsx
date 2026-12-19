@@ -1441,10 +1441,6 @@ function App() {
                   <dt>Games</dt>
                   <dd>{games.length}</dd>
                 </div>
-                <div>
-                  <dt>Passkeys</dt>
-                  <dd>{synced ? sync.me!.user!.passkeys : "None"}</dd>
-                </div>
               </dl>
               {arrived === "in" && synced && !err && (
                 <p role="status">
@@ -1456,8 +1452,16 @@ function App() {
                 <fieldset disabled={busy}>
                   <Row
                     icon={KeyRound}
-                    label="Add a passkey"
-                    sub="Next time, sign in with your fingerprint, face or device PIN."
+                    label={
+                      sync.me!.user!.passkeys
+                        ? "Add another passkey"
+                        : "Add a passkey"
+                    }
+                    sub={
+                      sync.me!.user!.passkeys
+                        ? "This account can already sign in with your fingerprint, face or device PIN."
+                        : "Next time, sign in with your fingerprint, face or device PIN."
+                    }
                     act={() =>
                       attemptTo(async () => {
                         await sync.addPasskey();
