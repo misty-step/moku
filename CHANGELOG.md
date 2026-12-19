@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 - Reviewing the pass that ended a game now reports the result it produced instead of an engine estimate of the position, and Ask Moku says what passing would settle whenever the other side has just passed.
 
