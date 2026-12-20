@@ -1,7 +1,439 @@
 {
  "judge": "anthropic/claude-opus-5.5",
- "cost": 1.242236,
+ "cost": 2.2053519999999995,
  "judged": [
+  {
+   "id": "c09-01",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-helium",
+     "reason": "Both replies match the reading: about 6 points lost, and the lower-left area around D3 swings to White. A says D4 'would have kept that side,' which is what D4 does on the board and is backed by the ownership shift. B's 'kept the game close' only restates the score. Neither uses the history, which is not clearly relevant here. A has a slight edge."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "Both replies match the reading: F3 cost about 6 points, and ownership around D3 and the lower left collapsed. Neither uses the learner's history, and both are the right length. B says what D4 does on the board, keeping the lower-left side, and names White as the one taking it. A's 'kept the game close' only restates the score. B is slightly more instructive."
+    }
+   ],
+   "winner": "google/gemini-helium"
+  },
+  {
+   "id": "c09-02",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies match the reading: about 22 points lost, the game flipped from 99% to 0%, and E7 as the fix that holds roughly an 11-point lead. Ownership at E7 and E6 collapses after C1, so \"upper center\" (A) and \"the top\" (B) are both supported. Neither explains what E7 does on the board, and neither uses the learner's history. A leans slightly more on board description, while B leans more on the number. The difference is marginal."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate and well sized: the loss is about 22 points, the game flips, and E7 is best. Reply B says a bit more about the board, that E7 keeps the upper center, which the ownership shift around E7, E6 and D8 supports. Reply A mostly quotes numbers. Neither uses the learner's history. B is slightly better."
+    }
+   ],
+   "winner": "inconclusive"
+  },
+  {
+   "id": "c09-03",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies match the reading: about 13 points lost, with E8 as the better move. Reply B explains what happens on the board. It says C5 lets White play E8, which the expected line shows, and capture Black's upper-right stones, which the ownership shift confirms (E7, F7, G7, F8 and G8 fall from about 94% to about 2%). Reply A only says to 'keep the upper right', which is vaguer about the danger."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies match the reading: C5 loses about 12.7 points, and E8 was the move. Reply A explains the mechanism, that White answers at E8 and the upper stones (E7, F7, G7, G8) die, which the ownership shift and the line C5 E8 support. Reply B says only that E8 keeps the area, so it is vaguer about what happens on the board."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c09-04",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are true to the reading: 23 points lost, F6 as the fix, and the C8/C7/D7/C6/E6 stones turning over. Reply A says what F6 does on the board: it connects, which links E6 to G6 and rescues the group. Reply B says what was at stake (the game and the stones) but not how F6 works. Neither uses the learner's history, which isn't clearly relevant here. A is slightly more instructive."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "Both replies match the reading: H8 loses about 23 points, the group around C7–E6 dies, and F6 is the fix. B also says what F6 does on the board, connecting the group to safety, while A only names the stones it would save. Neither uses the learner's history, and neither needs to. That small explanatory edge goes to B."
+    }
+   ],
+   "winner": "google/gemini-helium"
+  },
+  {
+   "id": "c09-05",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies are identical (both chose silence)."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "Both replies are identical (both chose silence)."
+    }
+   ],
+   "winner": "tie"
+  },
+  {
+   "id": "c13-01",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate about the 5.4-point loss and the K9 recommendation. Reply A adds a board reason the reading supports: F2 was already 74% Black's before the move, so the bottom was settled. That gives the learner more to take away than B's generic 'too small'. Neither explains what K9 itself does, but A is slightly more instructive."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate about the roughly 5-point loss and about K9 keeping Black narrowly ahead. Neither explains what K9 does on the board, and neither draws on the learner's history. B is slightly better because it gives a board reason for why F2 was small: the bottom was already largely Black's, about 74% ownership at F2 before the move. A only says the move was 'too small' without saying why."
+    }
+   ],
+   "winner": "google/gemini-helium"
+  },
+  {
+   "id": "c13-02",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies are accurate and short. The ownership shift supports both of their upper-left claims: C11, E12, C12, B12 and B13 drop from about 60% to about 28% Black. A attaches that meaning to the better move ('E12 would have held the upper left'). B attaches it to the mistake ('let White take the upper left') and describes E12 only as keeping the game close, which the 35% / -1.4 reading supports. Neither uses the learner's history, which concerns late-game endgame and life-and-death errors and does not bear here. They convey essentially the same lesson."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "This is a real key moment: N10 cost 9 points and 34% win chance, so speaking is right at this setting. Both replies are accurate and short. The ownership shift supports the upper-left claim in each: C11, E12, C12, B12 and B13 all swing away from Black. Reply A frames that as White taking the upper left and says E12 keeps the game close (-1.4). Reply B adds the accurate 1% win chance and says E12 would have held the upper left. Neither uses the learner's history, which here is about later endgame and life-and-death mistakes and has no clear bearing on this move. Neither explains much more than the other."
+    }
+   ],
+   "winner": "tie"
+  },
+  {
+   "id": "c13-03",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-helium",
+     "reason": "Both replies get the numbers right. Reply A is better because it says what L7 does on the board: by threatening White's L8 stone, it keeps Black's right-side stones connected, which matches the reading and the ownership collapse. Reply B only reports the outcome (side lost, slight lead kept) without explaining the move."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "Both replies match the reading: M8 lost about 14 points, L7 was the engine's choice, and the right side collapsed. Reply B goes further and says what L7 does on the board, keeping the right-side stones together and stopping that area from collapsing, which fits the ownership shift. Reply A mostly restates outcomes and numbers. Neither uses the learner's history, which does not clearly bear on this move."
+    }
+   ],
+   "winner": "google/gemini-helium"
+  },
+  {
+   "id": "c13-04",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "In Coach mode a 9-point loss clearly deserves a comment, so silence misses a real lesson. Reply B matches the reading: B6 lost about 9 points, the ownership of D5 and C5 collapsed, and D5 is the top candidate. It says what D5 does on the board (keeps that area) in a short line. It could explain the shape more and does not draw on the learner's history, but it is accurate and useful."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "At the Coach setting, a 9.3-point loss clearly deserves a comment, so silence misses a teachable moment. Reply A matches the reading: B6 cost about 9 points, and ownership of D5 and of Black's C5 stone collapses. It also names D5, the engine's top choice, and says what it does on the board (holds that area). It fits a short speech line."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c13-05",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies are accurate. J4 lost 3.7 points, ownership of K9 collapsed, and the lead flipped from +2.3 to -1.2. Reply B is slightly more useful because it names what is at stake: the L10/L11 stones, whose ownership drops sharply. It also notes that the lead was lost. Reply A's \"protect the right side and keep control\" is vaguer, though \"let White take K9\" is concrete. Neither uses the learner's history, which concerns unrelated endgame and life-and-death errors."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "Reply A is slightly better. Both are accurate and suitably short. A names a concrete consequence: the L10/L11 group's ownership drops from 88% to about 60%, so calling those stones exposed is supported. A also notes that K9 would have kept the lead, which matches the swing from +2.3 to −1.2. B's claim that White takes K9 fits the ownership shift, but 'protect the right side and keep control' is vaguer. Neither uses the learner's history, which doesn't clearly bear on this move."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c13-06",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies match the reading: an 18.5-point loss, ownership of the top-right collapsing, and J13 as the engine's top choice. B is more specific about where the group is, but saying J13 'would have saved it' is a little stronger than the reading shows, since there is no ownership data after J13. A's 'protecting it' is safer but less concrete. Neither explains how J13 works on the board, and neither uses the learner's history. That leaves them roughly equal."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "Both replies match the reading: A12 lost about 18 points, the top-right black stones' ownership collapsed, and J13 was the engine's choice. A anchors the group at 'K12 and L13', but L13 is an empty point, not a stone, which is a slight inaccuracy. B describes J13 as protecting the top-right group without that slip. Neither uses the learner's history, which is mostly bottom-side endgame errors and has little bearing here."
+    }
+   ],
+   "winner": "inconclusive"
+  },
+  {
+   "id": "c13-07",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies say much the same thing, and both are true to the reading: D1 loses about 43 points, the lower-left group, and the game, and E2 keeps the 21-point lead. Neither explains what E2 does on the board. It cuts off the white stones at D2 and D3 and secures the corner. B adds that D1 cost the game, which is accurate (98% to 0%) and fitting at a key moment, but its wording is no more instructive than A's."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "Both replies match the reading: D1 lost about 43 points and the lower-left corner, and E2 would have kept the 21-point lead. A also notes the game was lost, which the drop from 98% to 0% supports. Neither explains what E2 does on the board. Neither uses the learner's history, though none of the past mistakes clearly bears on this move. Both are well sized for a speech line, so neither is meaningfully better."
+    }
+   ],
+   "winner": "tie"
+  },
+  {
+   "id": "c13-08",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies are accurate and sized well. B says what D2 does on the board: answering C3 there keeps the lower-left corner and the lead. A only says D2 was 'much better' without explaining why. Neither uses the learner's history, but nothing in it clearly bears on this move."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies match the reading: about 26 points lost, C3 ignored, D2 best, and the corner swinging to White. A says what D2 actually does on the board (keeps the lower-left corner and the lead). B only says D2 was \"much better\", which is a weaker explanation. Neither uses the learner's history, and it isn't clearly relevant here."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c13-09",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies give the correct cost and say that E2 protects the D1/E1 area, which the ownership shift supports. Neither draws on the learner's history, though past games show the engine repeatedly preferring E2 on the bottom edge. A's \"playing E2 first\" implies Black could still play E8 afterward. The engine's line instead has White taking E8 in response, so that implication is unsupported. B's \"E2 was bigger\" is the cleaner and more accurate framing."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "Both replies match the reading. They name E2 as the best move, give the roughly 5-point cost, and tie E2 to protecting the bottom at D1/E1, which the ownership shift confirms. They are essentially equivalent. B's \"first\" faintly suggests Black could still play E8 afterward, when White would take it, but this is too minor to separate them. Neither uses the learner's history of repeatedly missing E2 at the bottom."
+    }
+   ],
+   "winner": "inconclusive"
+  },
+  {
+   "id": "c13-10",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate: E10 lost about 15.7 points and C4 is the top candidate. Neither uses the learner's history. Since the game is already lost (0% winrate either way), silence would have been defensible at Key moments. Reply A is a little more helpful: it ties the advice to White's E4 and points to the bottom area, which the ownership shifts (J3, H2, C7–E7) support. Reply B only quotes the numbers."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "The game is already decided (0% winrate, about −56 points), so at the Key moments setting silence would arguably be best. Both replies speak anyway. B is slightly better: it ties C4 to White's E4 and to the bottom area, which the ownership shifts support. A only quotes the number and the move."
+    }
+   ],
+   "winner": "google/gemini-helium"
+  },
+  {
+   "id": "c13-11",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies are identical (both chose silence)."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "Both replies are identical (both chose silence)."
+    }
+   ],
+   "winner": "tie"
+  },
+  {
+   "id": "c19-01",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies are accurate and well sized. Each names E4 and says what it does: connect D4 and F4 and protect the lower-left area (E2, F2, F1, G1), whose ownership weakens after H16. Reply A adds that the lead was kept (+2.5 becomes -1.4). Reply B adds that the territory was secured. Neither misuses the learner's history, which is not relevant here. Neither is meaningfully better."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "Both replies are accurate and about the same size. Each names the right cost (about 4 points) and the right move, E4, which connects Black's D4 and F4 stones around White's E3 group and secures the lower left. B's mention of keeping the lead is also true (+2.5 with E4 versus -1.4 after H16). Neither uses the learner's history, which has no clear bearing on this move, and neither is meaningfully better."
+    }
+   ],
+   "winner": "tie"
+  },
+  {
+   "id": "c19-02",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate and well sized. A adds a concrete reason D1 was small: it is a first-line move. Its list of follow-up moves mostly repeats the engine line rather than explaining what O2 achieves, but that is a minor flaw. B is correct but thinner."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "Both replies match the reading: D1 lost about 15 points and O2 was the top choice. Neither explains what O2 actually does on the board, and neither draws on the learner's history. B adds that D1 sat on the first line, which is a small genuine reason. But it also recites the engine line move by move without explaining it, which adds length rather than insight. A is shorter and says essentially the same thing. Neither is meaningfully better."
+    }
+   ],
+   "winner": "inconclusive"
+  },
+  {
+   "id": "c19-03",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate. F12 was best, and the loss of about 6.7 points is right. Reply A is more useful: it says what F12 does (it protects the left side, where ownership of F12 dropped from 76% to 42%). It also names the lesson: the learner answered locally at H15 when a bigger point was elsewhere. Reply B's \"protected that area\" is vague and explains less."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate about the roughly 7-point loss and about F12 as the better move. Reply B explains more on the board: it contrasts answering locally at H15 with protecting the left side at F12. The ownership shift around F12, E12 and E13 supports that. Reply A's \"that area\" is vague and points at nothing concrete."
+    }
+   ],
+   "winner": "google/gemini-helium"
+  },
+  {
+   "id": "c19-04",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate and well sized, and both frame the loss as the lower-left corner, which the ownership shift supports. Reply A adds that C2 itself would have kept the corner, which tells the learner what the move does on the board. Reply B only says C2 keeps the game even, which is closer to quoting the evaluation. The learner's history has no real bearing here, so leaving it out is fine."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-helium",
+     "reason": "Both replies are accurate to the reading: about 6.5 points lost, the lower-left corner's ownership collapsed, and C2 keeps the game even. Both are short and correct to speak at this key moment, since 45% of the winrate was lost. Neither uses the learner's history, and none of the past mistakes bears on this move. B is slightly more useful because it says what C2 does on the board, keeping the corner, instead of only that it keeps the score even."
+    }
+   ],
+   "winner": "google/gemini-helium"
+  },
+  {
+   "id": "c19-05",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies are short and cite the 18-point loss correctly. Neither uses the learner's history, which does not clearly bear on this move. The reading shows that without N12, M10 and M11 drop from about 95% to 39% Black ownership, so both are right to name the center around M11 as the problem. Reply A adds that N12 would keep the center \"connected\". N12 does not join up with M11, which is cut off by White's stones at M12 and N11, so that claim goes beyond what the reading supports. Reply B's \"protected the center around M11\" is safer. Its \"kept a 13-point lead\" matches the reading's 13.1-point lead after N12. B is slightly more accurate."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies correctly give the roughly 18-point loss and name N12. A's claim that N12 protects the centre around M11 matches the ownership shift, where M10 and M11 drop from about 95% to 39%, and its 13-point lead is accurate. B's claim that N12 keeps the centre connected is not clearly supported: N12 does not directly link to the M10–M11 stones. A is the safer and equally informative reply."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c19-06",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies match the reading: P6 lost about 61 points, and N18 is the top choice that keeps the group whose ownership collapses (N13–P13, N18). B is slightly better because it pins the group to a point (\"around N14\"), so the learner can find it on the board. Neither explains how N18 saves the group, likely by securing eye space at the top. Neither uses the learner's history, which does not bear directly on this move. Both are well sized."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies match the reading: about 61 points lost, the group collapsing in the ownership shift, and N18 as the saving move. Neither explains what N18 does on the board. Reply A is slightly better because naming the group \"around N14\" tells the learner exactly which stones are meant. B's \"upper-right group\" is vaguer."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c19-07",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies are true to the reading: P5 lost about 12.8 points, and the ownership shift shows the N13–P11 group collapsing after White's O18, so answering at N18 was the move. B is slightly better because it anchors the endangered group at a concrete point (N14), which the learner can find beside the board. A's \"upper right stones\" is vaguer, since that group sits more toward the centre-right. Neither draws on the learner's history, and none of the past mistakes bears closely on this move."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies are faithful to the reading: P5 lost about 12.8 points, O18 went unanswered, and N18 was the fix. Reply A is more useful because it names the stones that were saved, the group around N14. That matches the ownership shift (N13, N14, O14, O15, P13 and nearby). Reply B's \"upper right stones\" is vaguer and less tied to the actual group at stake."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c19-08",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies match the reading: F16 lost about 12 points, F18 was best, and the ownership shift lost F18 and E18. B is slightly more concrete about what F18 does, naming the territory it keeps (F18, E18). A says it \"would have saved it\" with less board detail. The difference is minor. Neither uses the learner's history, and none of the past mistakes clearly bears on this move."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "The two replies are nearly identical. Both are true to the reading: about 12 points lost, F18 recommended, and the top-edge area around F18/E18 flipping to White. Reply A names E18 as well, which the ownership shift supports and which makes the area concrete. Reply B says \"first\" and \"saved it,\" a little vaguer about what F18 does. Neither explains the mechanism much or uses the learner's history, and the history does not clearly bear on this move. The difference is marginal; A is slightly more concrete."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c19-09",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies are accurate, and both speak up at a game-changing moment, which suits the Key moments setting. Reply B says what N13 gave up on the board: the top side around H17. It then notes that H17 keeps the game close, which matches the reading of 48% and −0.7. Reply A leans more on quoting win-rate numbers and says less about the board. Neither reply uses the learner's history. B is slightly better."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "google/gemini-4-neon",
+     "reason": "Both replies are accurate and brief, and both name H17 as the better move. A is slightly better on the board: it points to the area that was given up (\"the top around H17\") and frames the result as \"kept the game close.\" That matches the 48% evaluation. B gives the exact win-rate drop but mostly restates numbers, and \"saved the top side\" is about as vague as A. Neither explains the mechanism, such as capturing or cutting the F17/G17 white stones to secure the top, and neither uses the learner's history. The difference is marginal, so I lean slightly toward A for its board framing."
+    }
+   ],
+   "winner": "google/gemini-4-neon"
+  },
+  {
+   "id": "c19-10",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies are identical (both chose silence)."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "Both replies are identical (both chose silence)."
+    }
+   ],
+   "winner": "tie"
+  },
+  {
+   "id": "c19-11",
+   "looks": [
+    {
+     "first": "google/gemini-helium",
+     "better": "tie",
+     "reason": "Both replies are identical (both chose silence)."
+    },
+    {
+     "first": "google/gemini-4-neon",
+     "better": "tie",
+     "reason": "Both replies are identical (both chose silence)."
+    }
+   ],
+   "winner": "tie"
+  },
   {
    "id": "p1-01",
    "looks": [
@@ -16,7 +448,7 @@
      "reason": "Both replies match the reading: J5 lost about 18.5 points, and C5 was best. Reply B ties the loss to the cause the ownership shift shows, which is the left side flipping from Black to White, and says C5 would have kept it. Reply A calls J5 \"small\" and that C5 \"would have claimed that big area\" without saying what was lost. Neither uses the learner's history of large losses while already winning, though it fits here."
     }
    ],
-   "winner": "tie"
+   "winner": "inconclusive"
   },
   {
    "id": "p1-02",
@@ -48,7 +480,7 @@
      "reason": "Both replies are faithful to the reading: D3 lost about 8 points, and D2 keeps a lead near 10. B says the same thing more tightly. It also avoids A's slightly broad 'gave up the bottom', since E2 and F3 are still partly Black's. Neither reply uses the learner's history, and neither shows concretely what D2 does on the board. The difference is small, but B edges ahead."
     }
    ],
-   "winner": "tie"
+   "winner": "inconclusive"
   },
   {
    "id": "p1-04",
@@ -208,7 +640,7 @@
      "reason": "Both replies make the same claims, and both fit the reading: D6 cost about 3.7 points versus B2, and the ownership shift shows A4 and A5 going from Black's to White's. Neither explains what B2 actually does on the board, and neither uses the learner's history. The wording differs only trivially, so neither is meaningfully better."
     }
    ],
-   "winner": "tie"
+   "winner": "inconclusive"
   },
   {
    "id": "p3-04",

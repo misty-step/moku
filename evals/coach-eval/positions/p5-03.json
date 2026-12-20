@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 5 kyu (Black) against Moku at 4 kyu, 19x19",
  "voice": "coach",
  "size": 19,
+ "category": "opening",
+ "rank_kyu": 5,
+ "expected_behavior": "either",
+ "theme": "5k 19x19 opening: slight direction slip R11 before bigger D5",
  "moves_before": [
   300,
   60,

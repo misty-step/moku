@@ -13,6 +13,7 @@ import {
 import { address, auth, scopes, signIn, type Auth, type AuthEnv } from "./auth";
 import { v1 } from "./api";
 import { unpack } from "./record";
+import { renderReportPage } from "./report";
 import { browserEvent, capture, failure, type Signals } from "./telemetry";
 import type { Color, Game, Position, Size } from "./types";
 export { Engine } from "./engine";
@@ -388,6 +389,40 @@ async function route(request: Request, env: Env, ctx: ExecutionContext) {
   // Translator use by day, for whoever watches the spend. Counts only.
   if (path === "/api/coach/usage" && request.method === "GET")
     return json(await usage(env, env.DB));
+  if (
+    (path === "/docs/coach-eval-report.md" ||
+      path === "/docs/coach-eval-report") &&
+    (request.method === "GET" || request.method === "HEAD")
+  ) {
+    const reqUrl = new URL(request.url);
+    const rawRequested = reqUrl.searchParams.get("raw") === "1";
+    const wantsHtml =
+      !rawRequested &&
+      (request.headers.get("accept") ?? "").includes("text/html");
+    const assetReq = new Request(
+      new URL("/docs/coach-eval-report.md", request.url),
+      { method: "GET" },
+    );
+    const asset = await env.ASSETS.fetch(assetReq);
+    if (!asset.ok) return asset;
+    if (wantsHtml) {
+      const md = await asset.text();
+      return new Response(renderReportPage(md), {
+        status: 200,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-cache",
+        },
+      });
+    }
+    return new Response(await asset.text(), {
+      status: 200,
+      headers: {
+        "content-type": "text/markdown; charset=utf-8",
+        "cache-control": "no-cache",
+      },
+    });
+  }
   if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
 
   // Sign-in itself, and the personal API a player's agent reads with a key.

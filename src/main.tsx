@@ -1417,7 +1417,11 @@ function App() {
               </div>
               <p>
                 Ask Moku is always there in More and in Review when you want a
-                reading.
+                reading.{" "}
+                <a href="/docs/coach-eval-report.md">
+                  How Moku’s coach is tested
+                </a>
+                .
               </p>
             </>
           )}

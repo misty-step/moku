@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 8 kyu (Black) against Moku at 7 kyu, 9x9",
  "voice": "key",
  "size": 9,
+ "category": "fighting",
+ "rank_kyu": 8,
+ "expected_behavior": "speak",
+ "theme": "8k 9x9 early fight: timid G4 gives White the vital point G5 (-24% winrate)",
  "moves_before": [
   24,
   32,

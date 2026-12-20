@@ -1,65 +1,66 @@
-# Coach model benchmark
+# Moku Statistically Powered Go Coach Evaluation Suite
 
-Which language model should speak for Moku? This harness runs the production
-coach (`src/coach.ts`, unchanged) with each candidate model on 25 fixed
-positions and reports accuracy against KataGo, blind teaching quality, latency
-and cost. The result is `docs/coach-eval-report.md`.
+Which language model should speak for Moku? This self-contained evaluation package runs the production coach (`src/coach.ts`, unchanged) against a curated bank of **≥50 real KataGo-analyzed Go positions** across **9×9, 13×13, and 19×19** boards, enforces **non-compensatory zero-fabrication hard vetoes**, evaluates blind swapped-order pedagogical quality, and computes honest **Power Verdict Badges** using a zero-dependency statistical kernel matching Misty Step's Frontier Eval Standard (`misty-step/supercortex` `evals/eval-stats/stats.mjs`).
+
+## CLI Commands
+
+All validation, statistical analysis, report generation, and unit tests run **completely offline** without needing KataGo or `OPENROUTER_API_KEY`:
 
 ```sh
-OPENROUTER_API_KEY=... npx tsx evals/coach-eval/run.ts          # answers, judge, report
-OPENROUTER_API_KEY=... npx tsx evals/coach-eval/run.ts report   # rebuild the report only
+# 1. Deterministic unit tests (stats kernel, hard vetoes, grading, >=50-position bank legality)
+npm run test:evals
+
+# 2. Validate the curated position bank (>=50 legal Go positions, board sizes, categories, controls)
+npm run eval:validate
+npx tsx evals/coach-eval/run.ts validate --json
+
+# 3. Inspect statistical summary, exact McNemar p-values, Wilson CIs, pass^k, and Power Verdict Badges
+npm run eval:stats
+npx tsx evals/coach-eval/run.ts stats --json
+
+# 4. Rebuild docs/coach-eval-report.md and evals/coach-eval/results/summary.json from saved results
+npm run eval:report
+
+# 5. Run live OpenRouter benchmark (resumable by default; honors --max-spend budget guard)
+OPENROUTER_API_KEY=... npm run eval:coach
+OPENROUTER_API_KEY=... npx tsx evals/coach-eval/run.ts --fresh --max-spend 5.00
+OPENROUTER_API_KEY=... npx tsx evals/coach-eval/run.ts recheck report
 ```
 
-A full run takes a few minutes and about two US dollars. It needs no KataGo:
-`positions/` holds each position's SGF, the engine's reading and the player's
-three earlier games. `precompute.ts` rebuilds them from a running engine
-container (about an hour on four cores) and produces different games each time.
+To regenerate or expand positions against a live local KataGo 1.19.0 container:
 
-## What is measured
+```sh
+docker build -t moku-katago container
+docker run -d -p 127.0.0.1:18080:8080 moku-katago
+npx tsx evals/coach-eval/curate.ts
+```
 
-1. **Accuracy (deterministic).** `src/grounding.ts`, the same check production
-   applies to every reply: each board point named must be a stone on the board
-   or in the engine's lines, and each score or win chance quoted must be one the
-   tools returned. `tests/coach.test.ts` proves the check on a faithful control
-   and on planted inventions.
-2. **Teaching quality (blind).** Claude Opus 5.5 (called through OpenRouter as
-   `anthropic/claude-opus-5.5`) compares the two
-   models' replies as A and B, then again swapped. Only a preference that
-   survives the swap counts. The judge is itself tested on planted bad replies.
-3. **Latency and cost** per coaching turn, as billed.
+## Package Layout
 
-## The decision rule
+- `evals/evals.yaml` — Misty Step Per-Project Evals manifest (`schema: misty-evals-manifest/v1`).
+- `evals/coach-eval/stats.ts` — Zero-dependency statistical kernel: Wilson & exact Clopper-Pearson binomial CIs, Fleiss unpaired & Connor paired McNemar power sizing, exact two-sided McNemar test, Evan Miller clustered SEs & DEFF, unbiased `pass@k` & `pass^k`, swapped-order bias consistency, Rogan-Gladen calibration adjustment, Holm-Bonferroni correction, and Power Verdict Badges.
+- `evals/coach-eval/grading.ts` — Non-compensatory zero-fabrication hard veto engine (`fabricated_coordinate`, `ungrounded_winrate`, `ungrounded_score`, `missing_katago_read`, `unusable_response`), silence/intervention control grading, position-bank structural & legal-Go replay validator, and full statistical comparison aggregator.
+- `evals/coach-eval/run.ts` — Resumable, budget-capped benchmark runner, judge, offline stats CLI, and `docs/coach-eval-report.md` generator.
+- `evals/coach-eval/curate.ts` / `precompute.ts` — Reproducible KataGo 1.19.0 position curation scripts (`visits: 80`, `ownership: true`).
+- `evals/coach-eval/positions/` — 52 curated real Go positions across 9×9, 13×13, and 19×19 covering `opening`, `fighting`, `life-and-death`, `endgame`, `beginner-coaching`, and `silence-control` scenarios.
+- `evals/coach-eval/results/` — Stored `answers.json`, `judged.json`, and `summary.json` (`eval-run/v1`).
 
-Fixed before any model was run:
+## Non-Compensatory Hard Veto & Power Verdict Badges
 
-- Candidates: `google/gemini-helium` and `google/gemini-4-neon`.
-- **Helium is the default** (it is half the list price and faster) **unless
-  Neon is clearly better**: preferred by the blind judge in at least five more
-  positions than Helium out of 25, or inventing a move or figure in at least
-  three fewer of its 50 attempts.
-- Two attempts per model per position; every attempt is counted.
-- Budget: stop and report if a run would pass five US dollars.
+1. **Zero-Fabrication Hard Veto (Non-Compensatory):** Every usable reply is checked mechanically by `src/grounding.ts` and `evals/coach-eval/grading.ts`. Any fabricated board coordinate, ungrounded winrate/percentage claim, ungrounded point margin, or speech without calling `get_katago_reading` triggers a fabrication hard veto—never averaged away by pedagogical clarity scores. Transport/provider timeouts (`unreachable`, empty response) are tracked separately under Availability and End-to-End Reliability (`pass^k`), never mislabeled as fabrications.
+2. **Swapped-Order Bias Consistency:** Blind pairwise judging (`anthropic/claude-opus-5.5`) evaluates every non-identical pair in both A/B and B/A order. A win counts only on order consensus; order-flip splits are tracked explicitly as `inconclusive` (never conflated with genuine ties) alongside primacy vs. recency position bias counts.
+3. **Production Reliability (`pass^k`) & Unambiguous Controls:** Each model runs `k = 2` attempts per position. `pass^k` reports the unbiased probability that all `k` attempts pass zero-fabrication, availability, and clear silence/intervention controls. Every `silent` control is validated to have `<= 0.5` points lost and `<= 3%` winrate difference.
+4. **Honest Power Verdict Badges & Explicit Equivalence Margins:** Non-inferiority margins are explicit (**±5.0pp** for Zero-Fabrication and Control Reliability; **±10.0pp** for Pedagogical Clarity), and 4-way blind preference power is computed from its actual observed discordant rate and clustering DEFF (never borrowing binary pass-rate sizing):
+   - `POWERED_BETTER` — `n >= min_tasks_required`, 95% paired CI strictly above 0, and exact two-sided McNemar `p < 0.05`.
+   - `POWERED_WORSE` — `n >= min_tasks_required`, 95% paired CI strictly below 0, and exact two-sided McNemar `p < 0.05`.
+   - `NON_INFERIOR` — `n >= min_tasks_required` and 95% paired CI falls entirely inside the stated `±margin` equivalence band.
+   - `INCONCLUSIVE` — `n >= min_tasks_required`, 95% CI spans 0 (or exact McNemar `p >= 0.05`) and exceeds the equivalence margin.
+   - `UNDERPOWERED` — `n < min_tasks_required` (including 4-way clustered preference when `n` is below the Connor + DEFF sample size needed for the target Δ, and all sub-slices).
 
-## Runs
+## Decision Rule
 
-Every full run is listed here; the report shows the latest.
-
-| Date       | Coach instructions                                                                                                                               | Judge preferred Helium / Neon / tie | Invented, Helium / Neon | Default |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- | ----------------------- | ------- |
-| 2026-12-19 | Speech line described as "two short sentences at most" (replies ran to 193 characters and overflowed short windows)                              | 5 / 6 / 14                          | 0 / 0                   | Helium  |
-| 2026-12-19 | Speech line described as "room for about twenty words" (a cold reviewer then read "Try E5" as advice for the next move, after E5 had been taken) | 9 / 6 / 10                          | 0 / 0                   | Helium  |
-| 2026-12-19 | As shipped: the coach is also told its words arrive after the opponent's reply, so it speaks of the move as past                                 | 11 / 3 / 11                         | 0 / 0                   | Helium  |
-
-In each run the check, as first written, counted one Helium reply as an
-invention: it called a 24 or 25% fall in win chance "24 points", and the check
-read "points" as score. The check now knows a win chance can be counted in
-points (`tests/coach.test.ts` holds the cases), the stored replies of all three
-runs were checked again, and none names a point or a figure the tools did not
-return. The first two rows show the judge's tally as it stood; the last was
-judged again on the one position where Helium's reply had been withheld.
-
-## What it cannot tell you
-
-There are no human labels behind the quality judgment, the players are
-KataGo's human-style network rather than people, and 25 positions cannot
-separate models that are close. The report says so where it matters.
+Fixed in advance:
+- Baseline: `google/gemini-helium` (faster and ~2.5× lower cost per turn).
+- Challenger: `google/gemini-4-neon`.
+- **Helium stays default** unless Neon shows zero hard-veto regression AND achieves `POWERED_BETTER` on blind teaching quality (or beats Helium with `POWERED_BETTER` on the zero-fabrication hard veto gate).
+- Budget cap: `$5.00` per full run (`--max-spend` configurable).

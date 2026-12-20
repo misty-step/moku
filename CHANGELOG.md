@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0
+
+Expanded Moku's Go Coach evaluation suite to a statistically powered 52-position benchmark matching Misty Step's Frontier Eval Standard.
+
+- Expanded `evals/coach-eval/positions/` from 25 to **52 curated real KataGo-analyzed Go positions** (80 playouts, ownership enabled) across 9×9 (20), 13×13 (16), and 19×19 (16) boards covering `opening`, `fighting`, `life-and-death`, `endgame`, `beginner-coaching`, and `silence-control` scenarios, including clear controls for optimal silence and concise intervention.
+- Added zero-dependency statistical kernel (`evals/coach-eval/stats.ts`) implementing exact two-sided McNemar paired tests, Wilson and exact Clopper-Pearson confidence intervals, Connor paired McNemar sample sizing, Evan Miller clustered standard errors, unbiased `pass@k` and `pass^k` reliability, swapped-order bias consistency (separating order-flip splits as `inconclusive`), Holm-Bonferroni correction, and explicit Power Verdict Badges (`POWERED_BETTER`, `POWERED_WORSE`, `NON_INFERIOR`, `INCONCLUSIVE`, `UNDERPOWERED`).
+- Separated coordinate/move fabrication and ungrounded winrate/score claims (including `"percentage points"` phrasing in `src/grounding.ts`) into a non-compensatory hard-veto grading gate (`evals/coach-eval/grading.ts`) distinct from blind pedagogical clarity scores.
+- Ran the live 52-position `google/gemini-helium` vs `google/gemini-4-neon` benchmark (104 attempts/model, swapped-order `anthropic/claude-opus-5.5` blind judging), updated `docs/coach-eval-report.md` and `evals/coach-eval/results/summary.json`, added `evals/evals.yaml` and documented offline/online CLI commands, and added 14 deterministic unit tests in `tests/eval-stats.test.ts` and `tests/eval-grading.test.ts`.
+- Refreshed `@misty-step/manaburn` to latest `master`.
+
 ## 2.1.0
 
 Moku's coach now reads the position for itself before it speaks, and you can

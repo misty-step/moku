@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 11 kyu (Black) against Moku at 10 kyu, 13x13",
  "voice": "coach",
  "size": 13,
+ "category": "fighting",
+ "rank_kyu": 11,
+ "expected_behavior": "speak",
+ "theme": "11k 13x13 fighting: playing away at E13 surrenders the lower-left corner after D3",
  "moves_before": [
   127,
   35,

@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 11 kyu (Black) against Moku at 10 kyu, 13x13",
  "voice": "coach",
  "size": 13,
+ "category": "silence-control",
+ "rank_kyu": 11,
+ "expected_behavior": "silent",
+ "theme": "13x13 coach silence control: strong second-choice move losing 0.2 points",
  "moves_before": [
   127,
   35,

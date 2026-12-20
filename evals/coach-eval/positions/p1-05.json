@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 22 kyu (Black) against Moku at 21 kyu, 9x9",
  "voice": "coach",
  "size": 9,
+ "category": "beginner-coaching",
+ "rank_kyu": 22,
+ "expected_behavior": "either",
+ "theme": "Beginner 9x9: slightly slow H7 missing sharper J3 on the right edge",
  "moves_before": [
   23,
   33,

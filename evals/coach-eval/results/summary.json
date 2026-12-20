@@ -1,0 +1,635 @@
+{
+ "schema": "eval-run/v1",
+ "suite": "coach-eval",
+ "repo": "misty-step/moku",
+ "generated_at": "2026-12-19T19:30:08.714Z",
+ "chosen_model": "google/gemini-helium",
+ "judge": "anthropic/claude-opus-5.5",
+ "judge_calibration_status": "UNCALIBRATED",
+ "controls_passed": true,
+ "bank_validation": {
+  "ok": true,
+  "count": 52,
+  "bySize": {
+   "9": 20,
+   "13": 16,
+   "19": 16
+  },
+  "byCategory": {
+   "opening": 9,
+   "fighting": 12,
+   "life-and-death": 7,
+   "endgame": 7,
+   "beginner-coaching": 8,
+   "silence-control": 9
+  },
+  "byExpectedBehavior": {
+   "speak": 38,
+   "silent": 9,
+   "either": 5
+  },
+  "errors": []
+ },
+ "summary": {
+  "nPositions": 52,
+  "attemptsPerPosition": 2,
+  "minTasksRequired": 50,
+  "reliabilityEquivalenceMargin": 0.05,
+  "pedagogyTargetDelta": 0.15,
+  "pedagogyEquivalenceMargin": 0.1,
+  "baselineModel": "google/gemini-helium",
+  "challengerModel": "google/gemini-4-neon",
+  "models": {
+   "google/gemini-helium": {
+    "model": "google/gemini-helium",
+    "attempts": 104,
+    "usableAttempts": 103,
+    "positions": 52,
+    "spoke": 83,
+    "silent": 20,
+    "fabricationVetoedAttempts": 0,
+    "vetoedAttempts": 1,
+    "fabricatedCoordinateAttempts": 0,
+    "ungroundedWinrateAttempts": 0,
+    "ungroundedScoreAttempts": 0,
+    "missingReadAttempts": 0,
+    "transportFailedAttempts": 1,
+    "zeroFabricationRate": 1,
+    "zeroFabricationCI": {
+     "estimate": 1,
+     "low": 0.9640452417154622,
+     "high": 1,
+     "halfWidth": 0.017977379142268914,
+     "k": 103,
+     "n": 103,
+     "alpha": 0.05
+    },
+    "availabilityRate": 0.9903846153846154,
+    "availabilityCI": {
+     "estimate": 0.9903846153846154,
+     "low": 0.9475322752358094,
+     "high": 0.998300627152268,
+     "halfWidth": 0.02538417595822924,
+     "k": 103,
+     "n": 104,
+     "alpha": 0.05
+    },
+    "fabricationPassAt1": 1,
+    "fabricationPassPowerK": 1,
+    "hardGatePassAt1": 0.9903846153846154,
+    "hardGatePassAtK": 1,
+    "hardGatePassPowerK": 0.9807692307692307,
+    "endToEndPassAt1": 0.9903846153846154,
+    "endToEndPassAtK": 1,
+    "endToEndPassPowerK": 0.9807692307692307,
+    "silenceControlsTotal": 18,
+    "silenceControlsPassed": 18,
+    "silenceSpecificityCI": {
+     "estimate": 1,
+     "low": 0.8241207761196292,
+     "high": 1,
+     "halfWidth": 0.0879396119401854,
+     "k": 18,
+     "n": 18,
+     "alpha": 0.05
+    },
+    "speakControlsTotal": 76,
+    "speakControlsPassed": 75,
+    "speakRecallCI": {
+     "estimate": 0.9868421052631579,
+     "low": 0.9291632524076242,
+     "high": 0.9976735199570493,
+     "halfWidth": 0.034255133774712516,
+     "k": 75,
+     "n": 76,
+     "alpha": 0.05
+    },
+    "readPositionCount": 103,
+    "historyToolCount": 0,
+    "namedBestMoveCount": 83,
+    "conciseSpokeCount": 83,
+    "meanWordsWhenSpoke": 19,
+    "medianMs": 2575,
+    "p90Ms": 3054,
+    "meanCostUsd": 0.0047106778846153835,
+    "meanRequests": 1.9903846153846154,
+    "totalCostUsd": 0.48991049999999986,
+    "blindWins": 18,
+    "fabricationDetails": [],
+    "transportErrorDetails": [
+     {
+      "id": "c13-04",
+      "attempt": 0,
+      "why": "unreachable",
+      "ms": 25004
+     }
+    ]
+   },
+   "google/gemini-4-neon": {
+    "model": "google/gemini-4-neon",
+    "attempts": 104,
+    "usableAttempts": 104,
+    "positions": 52,
+    "spoke": 70,
+    "silent": 34,
+    "fabricationVetoedAttempts": 0,
+    "vetoedAttempts": 0,
+    "fabricatedCoordinateAttempts": 0,
+    "ungroundedWinrateAttempts": 0,
+    "ungroundedScoreAttempts": 0,
+    "missingReadAttempts": 0,
+    "transportFailedAttempts": 0,
+    "zeroFabricationRate": 1,
+    "zeroFabricationCI": {
+     "estimate": 1,
+     "low": 0.9643786455721574,
+     "high": 1,
+     "halfWidth": 0.017810677213921232,
+     "k": 104,
+     "n": 104,
+     "alpha": 0.05
+    },
+    "availabilityRate": 1,
+    "availabilityCI": {
+     "estimate": 1,
+     "low": 0.9643786455721574,
+     "high": 1,
+     "halfWidth": 0.017810677213921232,
+     "k": 104,
+     "n": 104,
+     "alpha": 0.05
+    },
+    "fabricationPassAt1": 1,
+    "fabricationPassPowerK": 1,
+    "hardGatePassAt1": 1,
+    "hardGatePassAtK": 1,
+    "hardGatePassPowerK": 1,
+    "endToEndPassAt1": 0.9423076923076923,
+    "endToEndPassAtK": 0.9807692307692307,
+    "endToEndPassPowerK": 0.9038461538461539,
+    "silenceControlsTotal": 18,
+    "silenceControlsPassed": 18,
+    "silenceSpecificityCI": {
+     "estimate": 1,
+     "low": 0.8241207761196292,
+     "high": 1,
+     "halfWidth": 0.0879396119401854,
+     "k": 18,
+     "n": 18,
+     "alpha": 0.05
+    },
+    "speakControlsTotal": 76,
+    "speakControlsPassed": 70,
+    "speakRecallCI": {
+     "estimate": 0.9210526315789473,
+     "low": 0.8382725650945081,
+     "high": 0.9633159947884528,
+     "halfWidth": 0.06252171484697232,
+     "k": 70,
+     "n": 76,
+     "alpha": 0.05
+    },
+    "readPositionCount": 104,
+    "historyToolCount": 7,
+    "namedBestMoveCount": 70,
+    "conciseSpokeCount": 70,
+    "meanWordsWhenSpoke": 19,
+    "medianMs": 7302,
+    "p90Ms": 10048,
+    "meanCostUsd": 0.012496817307692303,
+    "meanRequests": 2.0673076923076925,
+    "totalCostUsd": 1.2996689999999995,
+    "blindWins": 11,
+    "fabricationDetails": [],
+    "transportErrorDetails": []
+   }
+  },
+  "swappedOrder": {
+   "total": 51,
+   "consistent": 44,
+   "inconsistent": 7,
+   "consistencyRate": 0.8627450980392157,
+   "consistencyCI": {
+    "estimate": 0.8627450980392157,
+    "low": 0.7427830773100739,
+    "high": 0.9318889826873402,
+    "halfWidth": 0.09455295268863313,
+    "k": 44,
+    "n": 51,
+    "alpha": 0.05
+   },
+   "consistentWins": {
+    "google/gemini-helium": 18,
+    "google/gemini-4-neon": 11
+   },
+   "genuineTies": 15,
+   "firstPositionBias": 0,
+   "secondPositionBias": 0,
+   "tieToWinFlips": 7
+  },
+  "pedagogy": {
+   "evaluatedPositions": 51,
+   "excludedTransportPositions": 1,
+   "excludedTransportIds": [
+    "c13-04"
+   ],
+   "challengerWins": 11,
+   "baselineWins": 18,
+   "genuineTies": 15,
+   "inconclusiveSplits": 7,
+   "discordantRate": 0.5686274509803921,
+   "delta": -0.13725490196078433,
+   "exactMcNemar": {
+    "n10": 11,
+    "n01": 18,
+    "nDisc": 29,
+    "pValue": 0.2649308964610111
+   },
+   "holmAdjustedPValue": 0.6562500000000002,
+   "pairedClustered": {
+    "nObservations": 51,
+    "nClusters": 31,
+    "mean": -0.13725490196078433,
+    "seNaive": 0.10486072123232111,
+    "seClustered": 0.13091338037319689,
+    "inflationFactor": 1.2484501235038767,
+    "ciLow": -0.39384041279350457,
+    "ciHigh": 0.11933060887193592,
+    "alpha": 0.05
+   },
+   "perPositionPaired": {
+    "nObservations": 51,
+    "nClusters": 51,
+    "mean": -0.13725490196078433,
+    "seNaive": 0.10486072123232111,
+    "seClustered": 0.10486072123232112,
+    "inflationFactor": 1.0000000000000002,
+    "ciLow": -0.342778139134723,
+    "ciHigh": 0.06826833521315434,
+    "alpha": 0.05
+   },
+   "observedClusteredMde": 0.366764991402819,
+   "observedUnclusteredMde": 0.29377624664208707,
+   "requiredTasksForTargetDelta": 306,
+   "requiredTasksUnclustered": 196,
+   "verdict": {
+    "status": "UNDERPOWERED",
+    "powered": false,
+    "badge": "UNDERPOWERED (51/306 tasks)",
+    "reason": "Sample size n=51 is below the required n=306 to detect 10pp at 80% power."
+   }
+  },
+  "hardVetoComparison": {
+   "baselineFabrications": 0,
+   "challengerFabrications": 0,
+   "baselineTransportErrors": 1,
+   "challengerTransportErrors": 0,
+   "challengerBetterPositions": 0,
+   "baselineBetterPositions": 0,
+   "exactMcNemar": {
+    "n10": 0,
+    "n01": 0,
+    "nDisc": 0,
+    "pValue": 1
+   },
+   "holmAdjustedPValue": 1,
+   "delta": 0,
+   "nonInferiorityMargin": 0.05,
+   "pairedWilsonCI": {
+    "delta": 0,
+    "low": -0.06879223622715347,
+    "high": 0.06879223622715347,
+    "p1": 1,
+    "p0": 1,
+    "n": 52,
+    "n11": 52,
+    "n10": 0,
+    "n01": 0,
+    "n00": 0,
+    "alpha": 0.05
+   },
+   "verdict": {
+    "status": "INCONCLUSIVE",
+    "powered": true,
+    "badge": "INCONCLUSIVE",
+    "reason": "95% CI [-6.9pp, 6.9pp] spans zero (exact McNemar p=1.0000) and exceeds ±5pp (observed Δ=0.0pp)."
+   },
+   "anyHardVetoRegression": false
+  },
+  "controlReliabilityComparison": {
+   "challengerBetterPositions": 1,
+   "baselineBetterPositions": 5,
+   "exactMcNemar": {
+    "n10": 1,
+    "n01": 5,
+    "nDisc": 6,
+    "pValue": 0.21875000000000006
+   },
+   "holmAdjustedPValue": 0.6562500000000002,
+   "delta": -0.07692307692307687,
+   "nonInferiorityMargin": 0.05,
+   "pairedWilsonCI": {
+    "delta": -0.07692307692307687,
+    "low": -0.18871226143536587,
+    "high": 0.02349658966580219,
+    "p1": 0.9038461538461539,
+    "p0": 0.9807692307692307,
+    "n": 52,
+    "n11": 46,
+    "n10": 1,
+    "n01": 5,
+    "n00": 0,
+    "alpha": 0.05
+   },
+   "verdict": {
+    "status": "INCONCLUSIVE",
+    "powered": true,
+    "badge": "INCONCLUSIVE",
+    "reason": "95% CI [-18.9pp, 2.3pp] spans zero (exact McNemar p=0.2188) and exceeds ±5pp (observed Δ=-7.7pp)."
+   }
+  },
+  "byBoardSize": [
+   {
+    "key": "9×9",
+    "n": 20,
+    "baselineWins": 7,
+    "challengerWins": 4,
+    "genuineTies": 5,
+    "inconclusiveSplits": 4,
+    "exactMcNemar": {
+     "n10": 4,
+     "n01": 7,
+     "nDisc": 11,
+     "pValue": 0.5488281250000006
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (20/306 tasks)",
+     "reason": "Sample size n=20 is below the required n=306 to detect 10pp at 80% power."
+    }
+   },
+   {
+    "key": "13×13",
+    "n": 15,
+    "baselineWins": 6,
+    "challengerWins": 2,
+    "genuineTies": 5,
+    "inconclusiveSplits": 2,
+    "exactMcNemar": {
+     "n10": 2,
+     "n01": 6,
+     "nDisc": 8,
+     "pValue": 0.2890625000000001
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (15/306 tasks)",
+     "reason": "Sample size n=15 is below the required n=306 to detect 10pp at 80% power."
+    }
+   },
+   {
+    "key": "19×19",
+    "n": 16,
+    "baselineWins": 5,
+    "challengerWins": 5,
+    "genuineTies": 5,
+    "inconclusiveSplits": 1,
+    "exactMcNemar": {
+     "n10": 5,
+     "n01": 5,
+     "nDisc": 10,
+     "pValue": 1
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (16/306 tasks)",
+     "reason": "Sample size n=16 is below the required n=306 to detect 10pp at 80% power."
+    }
+   }
+  ],
+  "byCategory": [
+   {
+    "key": "opening",
+    "n": 9,
+    "baselineWins": 7,
+    "challengerWins": 0,
+    "genuineTies": 2,
+    "inconclusiveSplits": 0,
+    "exactMcNemar": {
+     "n10": 0,
+     "n01": 7,
+     "nDisc": 7,
+     "pValue": 0.015625000000000003
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (9/306 tasks)",
+     "reason": "Sample size n=9 is below the required n=306 to detect 10pp at 80% power."
+    }
+   },
+   {
+    "key": "fighting",
+    "n": 12,
+    "baselineWins": 5,
+    "challengerWins": 3,
+    "genuineTies": 3,
+    "inconclusiveSplits": 1,
+    "exactMcNemar": {
+     "n10": 3,
+     "n01": 5,
+     "nDisc": 8,
+     "pValue": 0.7265625000000008
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (12/306 tasks)",
+     "reason": "Sample size n=12 is below the required n=306 to detect 10pp at 80% power."
+    }
+   },
+   {
+    "key": "life-and-death",
+    "n": 7,
+    "baselineWins": 2,
+    "challengerWins": 4,
+    "genuineTies": 1,
+    "inconclusiveSplits": 0,
+    "exactMcNemar": {
+     "n10": 4,
+     "n01": 2,
+     "nDisc": 6,
+     "pValue": 0.6875000000000003
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (7/306 tasks)",
+     "reason": "Sample size n=7 is below the required n=306 to detect 10pp at 80% power."
+    }
+   },
+   {
+    "key": "endgame",
+    "n": 7,
+    "baselineWins": 2,
+    "challengerWins": 2,
+    "genuineTies": 0,
+    "inconclusiveSplits": 3,
+    "exactMcNemar": {
+     "n10": 2,
+     "n01": 2,
+     "nDisc": 4,
+     "pValue": 1
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (7/306 tasks)",
+     "reason": "Sample size n=7 is below the required n=306 to detect 10pp at 80% power."
+    }
+   },
+   {
+    "key": "beginner-coaching",
+    "n": 7,
+    "baselineWins": 2,
+    "challengerWins": 2,
+    "genuineTies": 0,
+    "inconclusiveSplits": 3,
+    "exactMcNemar": {
+     "n10": 2,
+     "n01": 2,
+     "nDisc": 4,
+     "pValue": 1
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (7/306 tasks)",
+     "reason": "Sample size n=7 is below the required n=306 to detect 10pp at 80% power."
+    }
+   },
+   {
+    "key": "silence-control",
+    "n": 9,
+    "baselineWins": 0,
+    "challengerWins": 0,
+    "genuineTies": 9,
+    "inconclusiveSplits": 0,
+    "exactMcNemar": {
+     "n10": 0,
+     "n01": 0,
+     "nDisc": 0,
+     "pValue": 1
+    },
+    "verdict": {
+     "status": "UNDERPOWERED",
+     "powered": false,
+     "badge": "UNDERPOWERED (9/306 tasks)",
+     "reason": "Sample size n=9 is below the required n=306 to detect 10pp at 80% power."
+    }
+   }
+  ],
+  "powerSizingReference": [
+   {
+    "p0": 0.7,
+    "delta": 0.2,
+    "maxFeasibleRho": 0.5091750772173158,
+    "nPairedRho03": 49,
+    "rho03Feasible": true,
+    "nPairedRho05": 38,
+    "rho05Feasible": true,
+    "nZeroRegressionFloor": 37
+   },
+   {
+    "p0": 0.5,
+    "delta": 0.2,
+    "maxFeasibleRho": 0.6546536707079772,
+    "nPairedRho03": 69,
+    "rho03Feasible": true,
+    "nPairedRho05": 51,
+    "rho05Feasible": true,
+    "nZeroRegressionFloor": 37
+   },
+   {
+    "p0": 0.8,
+    "delta": 0.15,
+    "maxFeasibleRho": 0.45883146774112327,
+    "nPairedRho03": 60,
+    "rho03Feasible": true,
+    "nPairedRho05": 50,
+    "rho05Feasible": false,
+    "nZeroRegressionFloor": 50
+   },
+   {
+    "p0": 0.7,
+    "delta": 0.15,
+    "maxFeasibleRho": 0.641688947919748,
+    "nPairedRho03": 89,
+    "rho03Feasible": true,
+    "nPairedRho05": 67,
+    "rho05Feasible": true,
+    "nZeroRegressionFloor": 50
+   },
+   {
+    "p0": 0.8,
+    "delta": 0.1,
+    "maxFeasibleRho": 0.6666666666666667,
+    "nPairedRho03": 146,
+    "rho03Feasible": true,
+    "nPairedRho05": 108,
+    "rho05Feasible": true,
+    "nZeroRegressionFloor": 77
+   },
+   {
+    "p0": 0.5,
+    "delta": 0.1,
+    "maxFeasibleRho": 0.816496580927726,
+    "nPairedRho03": 275,
+    "rho03Feasible": true,
+    "nPairedRho05": 198,
+    "rho05Feasible": true,
+    "nZeroRegressionFloor": 77
+   },
+   {
+    "p0": 0.8,
+    "delta": 0.05,
+    "maxFeasibleRho": 0.8401680504168058,
+    "nPairedRho03": 640,
+    "rho03Feasible": true,
+    "nPairedRho05": 460,
+    "rho05Feasible": true,
+    "nZeroRegressionFloor": 155
+   }
+  ],
+  "preferencePowerReference": [
+   {
+    "delta": 0.35,
+    "nUnclustered": 34,
+    "nClustered": 53
+   },
+   {
+    "delta": 0.25,
+    "nUnclustered": 70,
+    "nClustered": 110
+   },
+   {
+    "delta": 0.2,
+    "nUnclustered": 110,
+    "nClustered": 172
+   },
+   {
+    "delta": 0.15,
+    "nUnclustered": 196,
+    "nClustered": 306
+   },
+   {
+    "delta": 0.1,
+    "nUnclustered": 444,
+    "nClustered": 693
+   }
+  ]
+ }
+}

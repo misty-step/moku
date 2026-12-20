@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 11 kyu (Black) against Moku at 10 kyu, 13x13",
  "voice": "coach",
  "size": 13,
+ "category": "opening",
+ "rank_kyu": 11,
+ "expected_behavior": "speak",
+ "theme": "11k 13x13 opening: slow F10 gives up the huge K10 framework (-48% winrate)",
  "moves_before": [
   127,
   35,

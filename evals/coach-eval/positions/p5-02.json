@@ -3,6 +3,10 @@
  "source": "KataGo human-style network at 5 kyu (Black) against Moku at 4 kyu, 19x19",
  "voice": "key",
  "size": 19,
+ "category": "opening",
+ "rank_kyu": 5,
+ "expected_behavior": "speak",
+ "theme": "5k 19x19 opening: D12 flips a favorable opening by neglecting E15/D5",
  "moves_before": [
   300,
   60,
