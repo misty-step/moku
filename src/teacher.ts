@@ -1,6 +1,8 @@
 // Moku the teacher, as the browser knows it: ask the engine for a move or a
 // reading, and ask the coach what it makes of a move.
-import { api } from "./online";
+import { play } from "./go";
+import { api, browserKey } from "./online";
+import type { LineStone } from "./Board";
 import type { Cell, Position, Read, Verdict } from "./types";
 
 export type Voice = "silent" | "key" | "coach";
@@ -21,6 +23,16 @@ export const voices: { id: Voice; name: string; about: string }[] = [
 const letters = "ABCDEFGHJKLMNOPQRST";
 export const point = (i: number, size: number) =>
   i === -1 ? "Pass" : letters[i % size] + (size - Math.floor(i / size));
+
+/** Convert a board coordinate like "D4" back to a 0-based board index, or null if off-board. */
+export function pointIndex(coord: string, size: number): number | null {
+  const m = /^([A-HJ-T])(1[0-9]|[1-9])$/.exec(coord.toUpperCase());
+  if (!m) return null;
+  const x = letters.indexOf(m[1]);
+  const row = Number(m[2]);
+  if (x < 0 || x >= size || row < 1 || row > size) return null;
+  return (size - row) * size + x;
+}
 
 const position = (p: Position) => ({ size: p.size, moves: p.moves });
 
@@ -59,6 +71,99 @@ export function gloss(p: Position, played: number, voice: Voice, game: string) {
   );
 }
 
+export interface StreamHandlers {
+  onStatus?: (phase: string, label: string) => void;
+  onDelta?: (chunk: string) => void;
+  onDone?: (text: string | null) => void;
+  signal?: AbortSignal;
+}
+
+/** Stream Moku's explanation for a reviewed move or a live Ask Moku hint via SSE. */
+export async function streamGloss(
+  p: Position,
+  options: { played?: number; voice: Voice; game: string },
+  handlers: StreamHandlers,
+): Promise<string | null> {
+  const payload: Record<string, unknown> = {
+    ...position(p),
+    voice: options.voice,
+    game: options.game,
+    stream: true,
+  };
+  if (options.played !== undefined) payload.played = options.played;
+  try {
+    const response = await fetch("/api/moku/explain", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + browserKey(),
+        "content-type": "application/json",
+        accept: "text/event-stream",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+      signal: handlers.signal,
+    });
+    if (!response.ok) {
+      handlers.onDone?.(null);
+      return null;
+    }
+    const type = response.headers.get("content-type") ?? "";
+    if (!type.includes("text/event-stream") || !response.body) {
+      const json = (await response.json().catch(() => null)) as {
+        text?: string | null;
+      } | null;
+      const text = json?.text ?? null;
+      if (text) handlers.onDelta?.(text);
+      handlers.onDone?.(text);
+      return text;
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    let finalText: string | null = null;
+    let sawDone = false;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let sep: number;
+      while ((sep = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, sep);
+        buf = buf.slice(sep + 2);
+        let data = "";
+        for (const rawLine of block.split("\n")) {
+          if (rawLine.startsWith("data:")) data += rawLine.slice(5).trim();
+        }
+        if (!data) continue;
+        try {
+          const ev = JSON.parse(data) as {
+            type: string;
+            phase?: string;
+            label?: string;
+            text?: string | null;
+          };
+          if (ev.type === "status" && ev.label)
+            handlers.onStatus?.(ev.phase ?? "reading", ev.label);
+          else if (ev.type === "delta" && ev.text)
+            handlers.onDelta?.(ev.text);
+          else if (ev.type === "done") {
+            sawDone = true;
+            finalText = ev.text ?? null;
+            handlers.onDone?.(finalText);
+          }
+        } catch {
+          /* Ignore malformed keepalive chunk. */
+        }
+      }
+    }
+    if (!sawDone) handlers.onDone?.(finalText);
+    return finalText;
+  } catch {
+    if (!handlers.signal?.aborted) handlers.onDone?.(null);
+    return null;
+  }
+}
+
 /** A move the record keeps as a moment: it cost two points or 6% of the win
  * chance by the engine's count. */
 export const worthNoting = (v: Verdict) => v.loss >= 2 || v.drop >= 0.06;
@@ -80,4 +185,75 @@ export function overlay(read: Read, pick: number, p: Position) {
     if (l.move >= 0 && !path.has(l.move)) marks.set(l.move, "ABC"[i]);
   });
   return { marks, path };
+}
+
+export interface VariationStep {
+  move: number;
+  num: number;
+  color: Cell;
+}
+
+/** Extract the clean playable sequence of moves in a candidate's PV (capped for legibility). */
+export function variationSteps(
+  read: Read,
+  pick: number,
+  p: Position,
+  limit = 8,
+): VariationStep[] {
+  const chosen = read.lines[pick] ?? read.lines[0];
+  if (!chosen) return [];
+  const raw = chosen.pv.length ? chosen.pv : [chosen.move];
+  const steps: VariationStep[] = [];
+  let turn: Cell = p.turn;
+  for (const m of raw.slice(0, limit)) {
+    steps.push({ move: m, num: steps.length + 1, color: turn });
+    turn = (3 - turn) as Cell;
+  }
+  return steps;
+}
+
+/** Step-by-step interactive variation overlay for Ask Moku:
+ * replays moves `1..step` legally (so captures remove stones cleanly), marks
+ * every played variation stone with unmistakable Black/White color + step number
+ * (including move 1), highlights move `step` as current, and shows candidate
+ * letters for unplayed options. */
+export function stepOverlay(
+  read: Read,
+  pick: number,
+  p: Position,
+  step: number,
+  limit = 8,
+): {
+  boardPos: Position;
+  marks: Map<number, string>;
+  line: Map<number, LineStone>;
+  steps: VariationStep[];
+} {
+  const steps = variationSteps(read, pick, p, limit);
+  const clamped = Math.max(0, Math.min(step, steps.length));
+  let cur = p;
+  const line = new Map<number, LineStone>();
+  for (let i = 0; i < clamped; i++) {
+    const s = steps[i];
+    const next = play(cur, s.move);
+    if (next) cur = next;
+    if (s.move >= 0) {
+      line.set(s.move, {
+        num: s.num,
+        color: s.color,
+        current: i === clamped - 1,
+      });
+    }
+  }
+  // Remove any earlier variation stone that was subsequently captured during playback.
+  for (const idx of [...line.keys()]) {
+    if (cur.board[idx] === 0) line.delete(idx);
+  }
+  const marks = new Map<number, string>();
+  read.lines.forEach((l, i) => {
+    if (l.move >= 0 && !line.has(l.move) && !cur.board[l.move]) {
+      marks.set(l.move, "ABC"[i]);
+    }
+  });
+  return { boardPos: cur, marks, line, steps };
 }

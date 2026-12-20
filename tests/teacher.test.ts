@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { overlay, voices, worthNoting } from "../src/teacher";
+import {
+  overlay,
+  point,
+  pointIndex,
+  stepOverlay,
+  voices,
+  worthNoting,
+} from "../src/teacher";
 import { replay } from "../src/go";
 import type { Read, Verdict } from "../src/types";
 
@@ -67,4 +74,63 @@ test("the chosen line is drawn whole: its numbers win over other candidates' let
   assert.deepEqual([...second.path.keys()], [at(6, 3)]);
   // A pass in a line and a stone already on the board take no number.
   assert.deepEqual([...overlay(read, 2, pos).path.keys()], []);
+});
+
+test("pointIndex maps valid coordinates and rejects off-board strings", () => {
+  assert.equal(pointIndex("E5", 9), 40);
+  assert.equal(point(pointIndex("A9", 9)!, 9), "A9");
+  assert.equal(point(pointIndex("J1", 9)!, 9), "J1");
+  assert.equal(pointIndex("I5", 9), null);
+  assert.equal(pointIndex("K5", 9), null);
+  assert.equal(pointIndex("A10", 9), null);
+  assert.equal(pointIndex("T19", 19), 18);
+});
+
+test("stepOverlay advances variation move-by-move with alternating Black/White stones and current marker", () => {
+  const at = (x: number, y: number) => y * 9 + x;
+  const [a, b, c] = [at(5, 6), at(7, 3), at(7, 2)];
+  const read: Read = {
+    winrate: 0.5,
+    score: 0,
+    visits: 80,
+    lines: [
+      {
+        move: a,
+        pv: [a, at(4, 7), b, at(6, 3)],
+        winrate: 0.5,
+        score: 0,
+        visits: 40,
+      },
+      { move: b, pv: [b, at(6, 3)], winrate: 0.45, score: -1, visits: 20 },
+      { move: c, pv: [c], winrate: 0.4, score: -2, visits: 10 },
+    ],
+  };
+  // Black to move (2 stones already played).
+  const pos = replay(9, [at(4, 4), at(2, 2)])!;
+
+  // Step 0 shows candidate letters only, zero variation stones.
+  const s0 = stepOverlay(read, 0, pos, 0);
+  assert.equal(s0.line.size, 0);
+  assert.deepEqual([...s0.marks], [
+    [a, "A"],
+    [b, "B"],
+    [c, "C"],
+  ]);
+
+  // Step 1 places move 1 as a Black stone marked current, while B and C remain lettered.
+  const s1 = stepOverlay(read, 0, pos, 1);
+  assert.deepEqual([...s1.line], [[a, { num: 1, color: 1, current: true }]]);
+  assert.deepEqual([...s1.marks], [
+    [b, "B"],
+    [c, "C"],
+  ]);
+
+  // Step 3 places Black 1, White 2, Black 3 (current), superseding candidate letter B.
+  const s3 = stepOverlay(read, 0, pos, 3);
+  assert.deepEqual([...s3.line], [
+    [a, { num: 1, color: 1, current: false }],
+    [at(4, 7), { num: 2, color: 2, current: false }],
+    [b, { num: 3, color: 1, current: true }],
+  ]);
+  assert.deepEqual([...s3.marks], [[c, "C"]]);
 });

@@ -1,8 +1,47 @@
 import { LegalLinks } from "./LegalLinks";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { initial } from "./go";
 import { starters, type Puzzle } from "./study";
+import type { Cell, Position } from "./types";
 import { Mini } from "./ui";
+
+function diagram(rows: string[]): Position {
+  const p = initial(9);
+  p.board = rows
+    .join("")
+    .padEnd(81, ".")
+    .split("")
+    .map((s) => (s === "o" ? 2 : s === "x" ? 1 : 0)) as Cell[];
+  p.hashes = [p.board.join("")];
+  return p;
+}
+
+const illustrations: Record<number, Position> = {
+  // Corner star point: two edges shelter the first stone.
+  0: diagram([".........", ".........", "..x......"]),
+  // Classic ko shape in the center: White at E5 has one liberty at F5.
+  4: diagram([
+    ".........",
+    ".........",
+    ".........",
+    "....xo...",
+    "...xo.o..",
+    "....xo...",
+  ]),
+  // Clean settled board: Black owns the left, White owns the right, neutral center.
+  5: diagram([
+    "...x.o...",
+    "...x.o...",
+    "...x.o...",
+    "...x.o...",
+    "...x.o...",
+    "...x.o...",
+    "...x.o...",
+    "...x.o...",
+    "...x.o...",
+  ]),
+};
 
 const chapters = [
   {
@@ -58,21 +97,23 @@ const chapters = [
 export function Learn({
   practice,
   play,
+  finish,
 }: {
   practice: (l: Puzzle) => void;
   play: () => void;
+  finish?: string;
 }) {
   const [page, set] = useState(() => Number(localStorage.chapter) || 0);
   const chapter = chapters[page] ?? chapters[0];
   function turn(i: number) {
     set(i);
     localStorage.chapter = String(i);
-    window.scrollTo(0, 0);
   }
   const l = chapter.example === undefined ? null : starters[chapter.example];
+  const boardPos = l ? l.start : illustrations[page] ?? illustrations[0];
   return (
-    <div className="book">
-      <section>
+    <div className="book" data-calm="">
+      <section className="book-index">
         <h1>Learn Go</h1>
         <div className="contents">
           {chapters.map(({ title }, i) => (
@@ -87,17 +128,27 @@ export function Learn({
           ))}
         </div>
       </section>
-      <section className="chapter" key={page} aria-live="polite">
-        <h2>{chapter.title}</h2>
-        {l && <Mini pos={l.start} />}
-        {chapter.text.map((t) => (
-          <p key={t}>{t}</p>
-        ))}
-        {l && (
-          <button className="plain tinted" onClick={() => practice(l)}>
-            Try this puzzle <ArrowRight />
-          </button>
-        )}
+      <section className="chapter" aria-live="polite">
+        <div className="chapter-top">
+          <div className="chapter-head">
+            <h2>{chapter.title}</h2>
+            <div className="chapter-cta">
+              {l && (
+                <button className="plain tinted" onClick={() => practice(l)}>
+                  Try this puzzle <ArrowRight />
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="chapter-board">
+            <Mini pos={boardPos} finish={finish} large />
+          </div>
+        </div>
+        <div className="chapter-body" key={page}>
+          {chapter.text.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+        </div>
         <footer>
           <button disabled={!page} onClick={() => turn(page - 1)}>
             <ChevronLeft />

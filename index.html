@@ -21,6 +21,8 @@
       try {
         document.documentElement.dataset.theme = localStorage.theme || "auto";
         document.documentElement.dataset.room = localStorage.room || "paper";
+        document.documentElement.dataset.stones =
+          localStorage.stones || "classic";
       } catch {}
     </script>
   </head>

@@ -12,14 +12,14 @@ type Fields = Record<string, string | number | boolean | undefined>;
 
 // What the browser may report, and the fields each event may carry.
 const events: Record<string, string[]> = {
-  app_opened: ["voice", "board", "room", "account"],
+  app_opened: ["voice", "board", "room", "stones", "account"],
   game_started: ["mode", "size"],
   game_finished: ["mode", "size", "moves", "won", "rank"],
   review_opened: ["size"],
   moku_asked: ["size", "review"],
   puzzle_solved: ["personal"],
   voice_changed: ["voice"],
-  theme_changed: ["board", "room"],
+  theme_changed: ["board", "room", "stones"],
   devices_synced: ["how"],
 };
 const errors = ["TypeError", "RangeError", "ReferenceError", "SyntaxError"];

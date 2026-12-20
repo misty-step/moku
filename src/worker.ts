@@ -4,10 +4,12 @@ import { choose, point, query, reading, verdict, type KataTurn } from "./kata";
 import { opponent } from "./rank";
 import {
   historyTools,
+  katagoHintReading,
   katagoReading,
   teach,
   usage,
   type Coach,
+  type CoachEvent,
   type Voice,
 } from "./coach";
 import { address, auth, scopes, signIn, type Auth, type AuthEnv } from "./auth";
@@ -141,32 +143,126 @@ async function moku(
   const { size, moves } = pos;
   const n = moves.length;
   if (action === "explain") {
-    // The position before a move, the move, and how much the player wants said.
-    const played = data.played as number;
-    const voice = data.voice as Voice;
-    if (!["key", "coach"].includes(voice) || !play(pos, played))
+    // Either a played move in review/solo, or a live Ask Moku hint on the
+    // current position when `played` is omitted.
+    const isHint = data.played === undefined || data.played === null;
+    const played = isHint ? undefined : (data.played as number);
+    const voice = (isHint ? "coach" : data.voice) as Voice;
+    const wantsStream =
+      data.stream === true ||
+      (request.headers.get("accept") ?? "").includes("text/event-stream");
+    if (
+      (!isHint && (!["key", "coach"].includes(voice) || !play(pos, played!))) ||
+      (isHint && pos.passes >= 2)
+    ) {
+      if (wantsStream) {
+        return new Response(
+          `event: done\ndata: ${JSON.stringify({ type: "done", text: null })}\n\n`,
+          {
+            headers: {
+              "content-type": "text/event-stream; charset=utf-8",
+              "cache-control": "no-store",
+            },
+          },
+        );
+      }
       return json({ text: null });
+    }
     const { account } = await accounts.seatsOf(env.DB, seat);
-    const past = account
-      ? (await accounts.games(env.DB, account))
-          .filter((g) => g.id !== data.game)
-          .map(unpack)
-          .filter((g): g is Game => !!g)
-      : [];
+    const past =
+      !isHint && account
+        ? (await accounts.games(env.DB, account))
+            .filter((g) => g.id !== data.game)
+            .map(unpack)
+            .filter((g): g is Game => !!g)
+        : [];
     // The coach's tools. The reading is the same query Ask Moku makes, so
     // both show the player one set of numbers.
     let read: Promise<unknown> | undefined;
     const tools = {
       get_katago_reading: () =>
-        (read ??= analyze(
-          query(size, [...moves, played], {
-            turns: [n, n + 1],
-            visits: 80,
-            ownership: true,
-          }),
-        ).then((turns) => katagoReading(pos, played, turns[0], turns[1]))),
-      ...historyTools(past),
+        (read ??= isHint
+          ? analyze(
+              query(size, moves, {
+                turns: [n],
+                visits: 80,
+                ownership: true,
+              }),
+            ).then((turns) => katagoHintReading(pos, turns[0]))
+          : analyze(
+              query(size, [...moves, played!], {
+                turns: [n, n + 1],
+                visits: 80,
+                ownership: true,
+              }),
+            ).then((turns) => katagoReading(pos, played!, turns[0], turns[1]))),
+      ...(isHint ? {} : historyTools(past)),
     };
+    const logLesson = (lesson: Awaited<ReturnType<typeof teach>>) => {
+      if (lesson.source !== "off")
+        void capture(env, ctx, "coach_explained", {
+          runtime: "worker",
+          source: lesson.source,
+          spoke: !!lesson.text,
+          outcome: lesson.turn?.why,
+          tools: lesson.turn?.calls.join(" "),
+          requests: lesson.turn?.requests,
+          ms: lesson.turn?.ms,
+          prompt_tokens: lesson.turn?.spent.prompt_tokens,
+          completion_tokens: lesson.turn?.spent.completion_tokens,
+          cost_usd: lesson.turn?.spent.cost,
+        });
+    };
+    if (wantsStream) {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        async start(controller) {
+          const emit = (ev: CoachEvent) => {
+            try {
+              controller.enqueue(
+                encoder.encode(
+                  `event: ${ev.type}\ndata: ${JSON.stringify(ev)}\n\n`,
+                ),
+              );
+            } catch {
+              /* Client closed the stream early. */
+            }
+          };
+          try {
+            const lesson = await teach(
+              env,
+              env.DB,
+              pos,
+              played,
+              voice,
+              account,
+              tools,
+              past.length,
+              () => allowed(request, env, "coach", seat, env.COACH_LIMIT),
+              fetch,
+              (why) => void failure(env, ctx, "coach " + why, new Error(why)),
+              emit,
+            );
+            logLesson(lesson);
+          } catch (e) {
+            void failure(env, ctx, "coach stream", e);
+            emit({ type: "done", text: null, why: "unreachable" });
+          } finally {
+            try {
+              controller.close();
+            } catch {
+              /* Already closed. */
+            }
+          }
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          "content-type": "text/event-stream; charset=utf-8",
+          "cache-control": "no-store",
+        },
+      });
+    }
     const lesson = await teach(
       env,
       env.DB,
@@ -180,20 +276,7 @@ async function moku(
       fetch,
       (why) => void failure(env, ctx, "coach " + why, new Error(why)),
     );
-    // Every turn, paid or not, is visible in PostHog with what it cost.
-    if (lesson.source !== "off")
-      void capture(env, ctx, "coach_explained", {
-        runtime: "worker",
-        source: lesson.source,
-        spoke: !!lesson.text,
-        outcome: lesson.turn?.why,
-        tools: lesson.turn?.calls.join(" "),
-        requests: lesson.turn?.requests,
-        ms: lesson.turn?.ms,
-        prompt_tokens: lesson.turn?.spent.prompt_tokens,
-        completion_tokens: lesson.turn?.spent.completion_tokens,
-        cost_usd: lesson.turn?.spent.cost,
-      });
+    logLesson(lesson);
     return json({ text: lesson.text });
   }
   if (pos.passes >= 2) return error("This game is over.", 409);

@@ -1,6 +1,6 @@
 import type { Game, Size } from "./types";
 
-function browserKey() {
+export function browserKey() {
   const name = "moku-seat";
   let token = localStorage.getItem(name);
   if (!token) {

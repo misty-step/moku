@@ -63,10 +63,37 @@ try {
   await click(p, "Coordinates");
   assert.equal(await board.locator(".coords b").count(), 36);
   assert.deepEqual(await board.boundingBox(), fixed);
-  await click(p, "Learn", "Next");
+  await click(p, "Learn");
+  const learnAnchors = async () =>
+    p.evaluate(() => {
+      const out: Record<string, number[]> = {};
+      for (const [k, sel] of [
+        ["h1", ".study h1"],
+        ["contents", ".contents"],
+        ["board", ".chapter-board"],
+        ["footer", ".chapter footer"],
+      ]) {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        out[k] = [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+      }
+      return out;
+    });
+  const ch1 = await learnAnchors();
+  await click(p, "Next");
+  await p.getByRole("heading", { name: "Room to breathe" }).waitFor();
+  const ch2 = await learnAnchors();
+  assert.deepEqual(ch2, ch1, "Learn header, contents, board, and controls must not shift between chapters");
   await p.reload();
   await p.getByRole("heading", { name: "Room to breathe" }).waitFor();
   await shot(p, "learn");
+  for (let i = 2; i < 6; i++) {
+    await click(p, "Next");
+    assert.deepEqual(
+      await learnAnchors(),
+      ch1,
+      `Desktop Learn shifted on chapter ${i + 1}`,
+    );
+  }
   await click(p, "Puzzles");
   await p.reload();
   await btn(p, /^One last/).waitFor();
@@ -79,11 +106,20 @@ try {
       .getByRole("group", { name: "Board", exact: true })
       .getByRole("button")
       .count(),
-    7,
+    8,
   );
+  assert.equal(
+    await p
+      .getByRole("group", { name: "Stones", exact: true })
+      .getByRole("button")
+      .count(),
+    3,
+  );
+  await click(p, "Manaburn board", /^Manaburn stones/);
   await p.keyboard.press("Escape");
+  await p.locator(".manaburn-room canvas").waitFor();
   await shot(p, "manaburn");
-  await click(p, /^Board and room/, "Paper");
+  await click(p, /^Board and room/, "Kaya", /^Classic stones/, "Paper");
   await p.keyboard.press("Escape");
   const bg = () =>
     p.evaluate(
@@ -137,8 +173,10 @@ try {
   await reads.first().waitFor();
   assert(await p.getByText(/Read by KataGo · \d+ playouts/).isVisible());
   assert.doesNotMatch(await p.locator(".insight").innerText(), /%/);
-  // The line is drawn on the board as numbered stones.
+  // The line plays back interactively as numbered Black/White stones with step controls.
   await p.locator(".board .stone.read").nth(1).waitFor();
+  await p.getByRole("button", { name: "Previous variation move" }).click();
+  await p.getByRole("button", { name: "Next variation move" }).click();
   // The coach's words sit under the engine's numbers, and are the same words.
   await p.locator(".insight .gloss:not(.waiting)").waitFor({ timeout: 90_000 });
   assert.equal(await p.locator(".insight .gloss").innerText(), remark);
@@ -212,7 +250,13 @@ try {
   await p.getByRole("row", { name: /For playing second.*6½/ }).waitFor();
   await shot(p, "score");
   await click(p, "Close");
-  await click(p, "Puzzles", /^One last/, "E4");
+  await click(p, "Puzzles", /^One last/);
+  const puzzleBox = await p.locator(".board").boundingBox();
+  assert(
+    puzzleBox && fixed && puzzleBox.width > fixed.width + 20,
+    `Puzzle board (${puzzleBox?.width}px) should be larger than regular board (${fixed?.width}px)`,
+  );
+  await click(p, "E4");
   await p.getByText("Solved", { exact: true }).waitFor();
   await click(p, "Puzzles", /^Two eyes/, "C9");
   await p.getByText("Solved", { exact: true }).waitFor();
@@ -239,6 +283,32 @@ try {
 
   const phone = await page(390, 844);
   await shot(phone, "mobile");
+  await click(phone, "Learn");
+  const phoneLearnAnchors = async () =>
+    phone.evaluate(() => {
+      const out: Record<string, number[]> = {};
+      for (const [k, sel] of [
+        ["h1", ".study h1"],
+        ["contents", ".contents"],
+        ["board", ".chapter-board"],
+        ["footer", ".chapter footer"],
+      ]) {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        out[k] = [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+      }
+      out["scroll"] = [document.body.scrollWidth, document.documentElement.scrollHeight];
+      return out;
+    });
+  const pch1 = await phoneLearnAnchors();
+  for (let i = 1; i < 6; i++) {
+    await click(phone, "Next");
+    assert.deepEqual(
+      await phoneLearnAnchors(),
+      pch1,
+      `Mobile Learn shifted on chapter ${i + 1}`,
+    );
+  }
+  await click(phone, "Play");
   for (const material of ["Hinoki", "Archival Paper", "Indigo", "Basalt"]) {
     await click(phone, /^Board and room/);
     if (material === "Hinoki") await shot(phone, "materials");
@@ -283,10 +353,17 @@ try {
   await p.getByText(/Last synced/).waitFor();
   await shot(p, "account-signed-in");
   await click(p, "Close");
+  // Signed-in chrome omits redundant "Signed in" caption under profile icon,
+  // and Games leads directly with boards without the sign-in banner bloat.
+  assert.equal(await p.locator("header .account").innerText(), "");
+  await click(p, "Games");
+  assert.equal(await p.locator("dialog").getByText(/Your games follow you/i).count(), 0);
+  await click(p, "Close");
   // The same address on a phone finds the same games.
   await signIn(phone);
   await shot(phone, "account-phone");
   await click(phone, "Close", "Games");
+  assert.equal(await phone.locator("dialog").getByText(/Your games follow you/i).count(), 0);
   // The 19 × 19 game started on the computer is now on the phone.
   await btn(phone, /^Moku .*19 × 19.*Move 2/).waitFor();
   await shot(phone, "games-synced");
