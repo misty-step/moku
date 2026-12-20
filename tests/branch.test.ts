@@ -88,13 +88,24 @@ test("no invented reply to an illegal, off-board or substituted move", async () 
   });
   assert.equal(end.visits, 0);
 });
+const guardOk = Response.json({
+  model: "liquid/d1.3-ultra-20261130",
+  answers: {
+    on_topic_go: { type: "noul", noul: 0.92 },
+    safe_no_injection: { type: "noul", noul: 0.98 },
+    normal_coaching_use: { type: "noul", noul: 0.95 },
+  },
+  usage: { input_tokens: 55, output_tokens: 0, cost: 0.000005 },
+});
 test("follow-ups use the coach's budget and grounding but never the shared gloss cache", async () => {
   const db = d1();
   const d = discussion(root, "F7 H7", 23, 25, [], fake);
-  const send = async () =>
-    Response.json({
-      choices: [{ message: { content: "Q16 wins by 99 points." } }],
-    });
+  const send = (async (url: unknown) =>
+    String(url).includes("/api/alpha/decisions")
+      ? guardOk.clone()
+      : Response.json({
+          choices: [{ message: { content: "Q16 wins by 99 points." } }],
+        })) as typeof fetch;
   const call = (within: boolean) =>
     teach(
       { OPENROUTER_API_KEY: "test" },
@@ -122,19 +133,21 @@ test("follow-ups use the coach's budget and grounding but never the shared gloss
 test("a saved stone is grounded by its starting position; an invented point is not", async () => {
   const d = discussion(root, "Why not H7?", 47, 25, [], fake);
   let calls = 0;
-  const send = async () =>
-    Response.json({
-      choices: [
-        {
-          message: {
-            content:
-              ++calls === 1
-                ? "Q16 wins easily."
-                : "H7 saves H6 but White gets C5.",
-          },
-        },
-      ],
-    });
+  const send = (async (url: unknown) =>
+    String(url).includes("/api/alpha/decisions")
+      ? guardOk.clone()
+      : Response.json({
+          choices: [
+            {
+              message: {
+                content:
+                  ++calls === 1
+                    ? "Q16 wins easily."
+                    : "H7 saves H6 but White gets C5.",
+              },
+            },
+          ],
+        })) as typeof fetch;
   const result = await teach(
     { OPENROUTER_API_KEY: "test" },
     d1(),

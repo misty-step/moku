@@ -4,10 +4,16 @@
 // Nothing here scripts the lesson. Dormant until OPENROUTER_API_KEY is bound.
 import { reading, vertex, type KataTurn } from "./kata";
 import { grounded, type Grounding } from "./grounding";
+import {
+  guardCoachingRequest,
+  guardModel,
+  type GuardEnv,
+  type GuardResult,
+} from "./guard";
 import { blunders, layout, recent } from "./record";
 import type { Game, Position } from "./types";
 
-export interface Coach {
+export interface Coach extends GuardEnv {
   OPENROUTER_API_KEY?: string;
   COACH_MODEL?: string;
   /** Most paid coaching turns in one UTC day. */
@@ -42,7 +48,15 @@ export type CoachEvent =
       label: string;
     }
   | { type: "delta"; text: string }
-  | { type: "done"; text: string | null; why?: string };
+  | {
+      type: "done";
+      text: string | null;
+      why?: string;
+      code?: string;
+      notice?: string;
+      resetAt?: string;
+      coaching?: unknown;
+    };
 
 const percent = (n: number) => Math.round(n * 100);
 const round = (n: number) => Number(n.toFixed(1));
@@ -628,11 +642,59 @@ const bump = (db: D1Database, column: "cached" | "refused") =>
     .bind(today())
     .run();
 
+export const recordGuardrail = (
+  db: D1Database,
+  guard: Pick<GuardResult, "allowed" | "cost">,
+) =>
+  db
+    .prepare(
+      `INSERT INTO coach_usage (day, guard_checks, guard_blocked, guard_cost_micros)
+       VALUES (?1, 1, ?2, ?3)
+       ON CONFLICT (day) DO UPDATE SET
+         guard_checks = guard_checks + 1,
+         guard_blocked = guard_blocked + ?2,
+         guard_cost_micros = guard_cost_micros + ?3`,
+    )
+    .bind(today(), guard.allowed ? 0 : 1, Math.round(guard.cost * 1e6))
+    .run();
+
 export type Lesson = {
   text: string | null;
-  source: "off" | "saved" | "model" | "busy" | "capped";
+  source:
+    | "off"
+    | "saved"
+    | "model"
+    | "busy"
+    | "capped"
+    | "paywall"
+    | "fair_use"
+    | "blocked";
   turn?: Turn;
+  guard?: GuardResult;
+  code?: string;
+  notice?: string;
+  resetAt?: string;
 };
+
+export interface TeachGuardOptions {
+  /** Optional quota check before System 1 / LLM spend. */
+  access?: () => Promise<{
+    allowed: boolean;
+    code?: "paywall" | "fair_use";
+    message?: string;
+    resetAt?: string;
+    requestsLastMinute: number;
+    requestsToday: number;
+  }>;
+  /** Called once a non-silent coaching answer is produced. */
+  onConsume?: () => Promise<void>;
+  /** Called after every System 1 guardrail check for telemetry. */
+  onGuard?: (guard: GuardResult) => void;
+  /** If true, skip the internal guardrail (caller already ran and recorded it). */
+  preGuarded?: boolean;
+  /** Latest coaching snapshot to attach to SSE done events. */
+  snapshot?: () => Promise<unknown>;
+}
 
 /** Stream cached text smoothly in short word clusters so revisiting a position
  * still reads progressively without a jarring dump. */
@@ -669,6 +731,7 @@ export async function teach(
   failed: (why: string) => void = () => {},
   onEvent?: (event: CoachEvent) => void,
   follow?: Follow,
+  options?: TeachGuardOptions,
 ): Promise<Lesson> {
   const isHint = played === undefined;
   if (!env.OPENROUTER_API_KEY || (!isHint && voice === "silent")) {
@@ -702,7 +765,11 @@ export async function teach(
     const text = saved.text || null;
     if (onEvent) {
       if (text) await dripSaved(text, onEvent);
-      onEvent({ type: "done", text });
+      onEvent({
+        type: "done",
+        text,
+        coaching: options?.snapshot ? await options.snapshot() : undefined,
+      });
     }
     return { text, source: "saved" };
   }
@@ -710,6 +777,82 @@ export async function teach(
     await bump(db, "refused");
     onEvent?.({ type: "done", text: null, why: "busy" });
     return { text: null, source: "busy" };
+  }
+  let requestsLastMinute = 1;
+  let requestsToday = 0;
+  if (options?.access) {
+    const access = await options.access();
+    requestsLastMinute = access.requestsLastMinute;
+    requestsToday = access.requestsToday;
+    if (!access.allowed) {
+      await bump(db, "refused");
+      const source = access.code === "fair_use" ? "fair_use" : "paywall";
+      onEvent?.({
+        type: "done",
+        text: null,
+        why: source,
+        code: access.code,
+        notice: access.message,
+        resetAt: access.resetAt,
+        coaching: options.snapshot ? await options.snapshot() : undefined,
+      });
+      return {
+        text: null,
+        source,
+        code: access.code,
+        notice: access.message,
+        resetAt: access.resetAt,
+      };
+    }
+  }
+  // Front every uncached AI coaching turn with the fast liquid/d1.3-ultra
+  // System 1 guardrail BEFORE invoking the coaching model.
+  let guard: GuardResult | undefined;
+  if (!options?.preGuarded) {
+    const followCtx = follow?.context as
+      | { question?: string; previous_question?: string }
+      | undefined;
+    guard = await guardCoachingRequest(
+      env,
+      follow && typeof followCtx?.question === "string"
+        ? {
+            kind: "follow",
+            boardSize: pos.size,
+            moveCount: pos.moves.length,
+            question: followCtx.question,
+            previousQuestion: followCtx.previous_question,
+            requestsLastMinute,
+            requestsToday,
+          }
+        : {
+            kind: isHint ? "hint" : "move_explain",
+            boardSize: pos.size,
+            moveCount: pos.moves.length,
+            voice: effectiveVoice,
+            requestsLastMinute,
+            requestsToday,
+          },
+      send,
+    );
+    await recordGuardrail(db, guard);
+    options?.onGuard?.(guard);
+    if (!guard.allowed) {
+      await bump(db, "refused");
+      onEvent?.({
+        type: "done",
+        text: null,
+        why: guard.reason ?? "blocked",
+        code: guard.reason,
+        notice: guard.message,
+      });
+      return {
+        text: null,
+        source: "blocked",
+        guard,
+        code: guard.reason,
+        notice: guard.message,
+      };
+    }
   }
   // Take one turn from today's allowance, or find that none is left.
   const room =
@@ -725,7 +868,7 @@ export async function teach(
   if (!room) {
     await bump(db, "refused");
     onEvent?.({ type: "done", text: null, why: "capped" });
-    return { text: null, source: "capped" };
+    return { text: null, source: "capped", guard };
   }
   const turn = await coach(
     env,
@@ -757,6 +900,7 @@ export async function teach(
       today(),
     )
     .run();
+  if (turn.text && options?.onConsume) await options.onConsume();
   if (!follow && (turn.text || turn.why === "silent"))
     await db
       .prepare(
@@ -765,8 +909,13 @@ export async function teach(
       .bind(key, turn.text ?? "", Date.now())
       .run();
   else if (!turn.text && turn.why !== "silent") failed(turn.why ?? "no answer");
-  onEvent?.({ type: "done", text: turn.text, why: turn.why });
-  return { text: turn.text, source: "model", turn };
+  onEvent?.({
+    type: "done",
+    text: turn.text,
+    why: turn.why,
+    coaching: options?.snapshot ? await options.snapshot() : undefined,
+  });
+  return { text: turn.text, source: "model", turn, guard };
 }
 
 /** Coaching use by day, newest first, for whoever watches the spend. */
@@ -777,13 +926,17 @@ export async function usage(env: Coach, db: D1Database) {
   return {
     on: !!env.OPENROUTER_API_KEY,
     model: model(env),
+    guard_model: guardModel(env),
     // How the default model was chosen, served with the app.
     benchmark: "/docs/coach-eval-report.md",
     daily_turn_limit: cap(env),
-    days: results.map(({ cost_micros, calls, ...day }) => ({
-      ...day,
-      turns: calls,
-      cost_usd: Number(cost_micros) / 1e6,
-    })),
+    days: results.map(
+      ({ cost_micros, guard_cost_micros, calls, ...day }) => ({
+        ...day,
+        turns: calls,
+        cost_usd: Number(cost_micros) / 1e6,
+        guard_cost_usd: Number(guard_cost_micros ?? 0) / 1e6,
+      }),
+    ),
   };
 }

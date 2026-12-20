@@ -1,9 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import pkg from "../package.json" with { type: "json" };
 import worker from "../src/worker";
 import { replay } from "../src/go";
 import { point, type KataTurn } from "../src/kata";
 import { d1 } from "./d1";
+
+const guardPass = () =>
+  Response.json({
+    model: "liquid/d1.3-ultra-20261130",
+    answers: {
+      on_topic_go: { type: "noul", noul: 0.93 },
+      safe_no_injection: { type: "noul", noul: 0.98 },
+      normal_coaching_use: { type: "noul", noul: 0.96 },
+    },
+    usage: { input_tokens: 55, output_tokens: 0, cost: 0.000005 },
+  });
 
 type Sent = { url: string; body: string; type: string | null };
 /** The real Worker with outbound calls recorded and a scripted engine. */
@@ -312,6 +324,7 @@ test("a coach that fails is reported, and Moku just says nothing", async (t) => 
     globalThis,
     "fetch",
     async (url: URL | string, init: RequestInit) => {
+      if (String(url).includes("/api/alpha/decisions")) return guardPass();
       if (String(url).includes("openrouter.ai"))
         return Response.json({
           choices: [{ finish_reason: "length", message: { content: null } }],
@@ -327,7 +340,9 @@ test("a coach that fails is reported, and Moku just says nothing", async (t) => 
     voice: "coach",
   });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { text: null });
+  const payload = (await response.json()) as { text: string | null; coaching: { freeUsed: number } };
+  assert.equal(payload.text, null);
+  assert.equal(payload.coaching.freeUsed, 0);
   const envelope = s.sent.find((x) => x.url.includes("sentry.io"))!;
   const event = JSON.parse(envelope.body.split("\n")[2]);
   assert.equal(event.tags.operation, "coach no answer");
@@ -335,10 +350,12 @@ test("a coach that fails is reported, and Moku just says nothing", async (t) => 
 });
 
 test("the coach reads the position through its tools, and its words are checked against them", async (t) => {
-  const s = station({ OPENROUTER_API_KEY: "sk-test" }, engine);
+  const s = station({ OPENROUTER_API_KEY: "sk-test", FREE_COACH_LIMIT: "10" }, engine);
   let model = scripted("E7 keeps the corner; G3 gives up 3 points.");
-  t.mock.method(globalThis, "fetch", async (_: unknown, init: RequestInit) =>
-    model.reply(JSON.parse(init.body as string)),
+  t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) =>
+    String(url).includes("/api/alpha/decisions")
+      ? guardPass()
+      : model.reply(JSON.parse(init.body as string)),
   );
   const ask = async (moves: number[], voice = "coach", played = 60) =>
     (
@@ -419,8 +436,10 @@ test("haiku and sonnet are never used, whatever the deployment asks for", async 
       engine,
     );
     const model = scripted("E7 is better than G3.");
-    t.mock.method(globalThis, "fetch", async (_: unknown, init: RequestInit) =>
-      model.reply(JSON.parse(init.body as string)),
+    t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) =>
+      String(url).includes("/api/alpha/decisions")
+        ? guardPass()
+        : model.reply(JSON.parse(init.body as string)),
     );
     await s.call("/moku/explain", {
       size: 9,
@@ -450,6 +469,7 @@ test("a coaching turn is paid for once per move, within a visitor's limit and th
     globalThis,
     "fetch",
     async (url: URL | string, init: RequestInit) => {
+      if (String(url).includes("/api/alpha/decisions")) return guardPass();
       if (String(url).includes("openrouter.ai")) {
         const body = JSON.parse(init.body as string);
         if (body.messages.length === 2) turns++;
@@ -485,6 +505,7 @@ test("a coaching turn is paid for once per move, within a visitor's limit and th
   assert.equal(seen.on, true);
   assert.equal(seen.daily_turn_limit, 2);
   assert.equal(seen.model, "google/gemini-helium");
+  assert.equal(seen.guard_model, "liquid/d1.3-ultra");
   // Each turn was two requests to the model: one to call the tool, one to answer.
   assert.deepEqual(seen.days, [
     {
@@ -495,6 +516,9 @@ test("a coaching turn is paid for once per move, within a visitor's limit and th
       prompt_tokens: 1600,
       completion_tokens: 80,
       cost_usd: 0.004,
+      guard_checks: 3,
+      guard_blocked: 0,
+      guard_cost_usd: 0.000015,
     },
   ]);
   // Each answer is also an event carrying its source, tools and cost.
@@ -520,10 +544,13 @@ test("a coaching turn is paid for once per move, within a visitor's limit and th
 test("health says which optional services a deployment has, never their values", async () => {
   const bare = (await (await station().get("/health")).json()) as object;
   assert.deepEqual(bare, {
+    version: pkg.version,
     sha: "abc123",
     posthog: false,
     sentry: false,
     coach: false,
+    guardrail: false,
+    billing: { on: false },
     signIn: { on: false, email: false },
   });
   const full = await (
@@ -531,16 +558,24 @@ test("health says which optional services a deployment has, never their values",
       POSTHOG_KEY: "phc_test",
       SENTRY_DSN: "https://pub1234@o1.ingest.sentry.io/4507",
       OPENROUTER_API_KEY: "sk-secret",
+      STRIPE_SECRET_KEY: "sk_live_secret_do_not_leak",
+      STRIPE_PRICE_ID: "price_pro_monthly",
     }).get("/health")
   ).text();
   assert.deepEqual(JSON.parse(full), {
+    version: pkg.version,
     sha: "abc123",
     posthog: true,
     sentry: true,
     coach: true,
+    guardrail: true,
+    billing: { on: true },
     signIn: { on: false, email: false },
   });
-  assert.doesNotMatch(full, /sk-secret|pub1234|phc_test/);
+  assert.doesNotMatch(
+    full,
+    /sk-secret|pub1234|phc_test|sk_live_secret|price_pro_monthly/,
+  );
 });
 
 test("a pass that ends the game is judged by the result it got, not by an estimate", async () => {
@@ -591,7 +626,8 @@ test("Ask Moku explain streams SSE progress and text deltas for live hints and s
     );
 
   let step = 0;
-  t.mock.method(globalThis, "fetch", async (_: unknown, init: RequestInit) => {
+  t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) => {
+    if (String(url).includes("/api/alpha/decisions")) return guardPass();
     const body = JSON.parse(init.body as string);
     assert.equal(body.stream, true);
     const called = body.messages.some((m: any) => m.role === "tool");

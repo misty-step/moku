@@ -374,7 +374,7 @@ p,
   flex: none;
   font-size: 15px;
 }
-@media (max-width: 760px), (max-height: 680px) {
+@media (max-width: 768px), (max-height: 680px) {
   .next-game {
     font-size: 14px;
   }
@@ -1370,15 +1370,60 @@ p,
 .insight small {
   font-size: 12px;
 }
-@media (min-width: 1180px) {
-  .insight {
-    position: absolute;
-    top: var(--across);
-    left: calc(100% + 32px);
-    width: min(320px, calc((100vw - var(--rail) - 100%) / 2 - 48px));
-    margin: 0;
-    padding: 14px 16px;
-  }
+/* Coaching plan & Moku Pro cards (Account drawer and inline Ask Moku invite). */
+.pro-card {
+  display: grid;
+  gap: 8px;
+  padding: 13px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pro-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pro-card-head strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+.pro-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--layer);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pro-pill.active {
+  background: var(--accent);
+  color: var(--reverse);
+  box-shadow: none;
+}
+.pro-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--muted);
+}
+.pro-card .pro-usage {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.pro-card .actions {
+  margin: 4px 0 0;
+}
+.pro-card > button.primary {
+  width: 100%;
+  margin-top: 2px;
 }
 dialog {
   width: min(366px, 100%);
@@ -1572,8 +1617,8 @@ label input {
   color: var(--accent);
 }
 .portrait {
-  gap: 18px;
-  margin-bottom: 22px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 .portrait .moku {
   width: 68px;
@@ -1595,12 +1640,15 @@ label input {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   gap: 8px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 .facts div {
-  padding: 11px 14px 12px;
+  padding: 10px 14px;
   border-radius: 14px;
   background: var(--tint);
+}
+article form p {
+  margin: 8px 0 14px;
 }
 .facts dt {
   font-size: 13px;
@@ -1774,7 +1822,7 @@ h3.verdict {
     height: 46px;
   }
 }
-@media (max-width: 760px), (max-height: 560px) {
+@media (max-width: 768px), (max-height: 560px) {
   :root {
     --rail: 0px;
     --goban: min(calc(100vw - 32px), max(300px, 100dvh - 270px));
@@ -1894,32 +1942,31 @@ h3.verdict {
   }
 }
 
-@media (min-width: 681px) {
+@media (min-width: 769px) {
   .table:has(.scrubber) {
     width: max(320px, min(var(--goban), calc(100dvh - 292px)));
   }
 }
-@media (min-width: 681px) and (max-height: 730px) {
+@media (min-width: 769px) and (max-height: 730px) {
   .table:has(.scrubber) {
     width: max(320px, calc(100dvh - 248px));
   }
 }
-/* Below the wide layout the read takes room under the board, so the board
-   gives a little back before the page has to scroll. */
-@media (min-width: 681px) and (max-width: 1179px) {
-  .table:has(.insight) {
-    width: max(300px, min(var(--goban), calc(100dvh - 560px)));
+/* Narrow tablet bridge (769px–819px): keep desktop rail, stack read calmly below dock. */
+@media (min-width: 769px) and (max-width: 819px) {
+  .table.with-insight {
+    width: max(300px, min(var(--goban), calc(100dvh - 480px)));
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .across {
-    padding: 4px 0 12px;
+    padding: 4px 0 10px;
   }
   .dock {
     gap: 2px;
   }
   .speech {
-    min-height: 62px;
+    min-height: 56px;
     align-content: center;
   }
   .wide-only {
@@ -1944,21 +1991,18 @@ h3.verdict {
   main:has(.insight) {
     place-items: start center;
   }
-  .table:has(.insight) {
-    width: max(280px, min(var(--goban), calc(100dvh - 600px)));
-  }
   .insight {
     gap: 8px;
-    margin-top: 12px;
+    margin-top: 8px;
   }
 
   .reads {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
   }
   .reads button {
     flex-wrap: wrap;
-    gap: 2px 7px;
+    gap: 2px 6px;
     padding: 6px 8px;
     min-height: 44px;
     font-size: 12.5px;

@@ -1,5 +1,6 @@
 // Moku the teacher, as the browser knows it: ask the engine for a move or a
 // reading, and ask the coach what it makes of a move.
+import type { CoachingStatus } from "./billing";
 import { play } from "./go";
 import { api, browserKey } from "./online";
 import type { LineStone } from "./Board";
@@ -61,20 +62,40 @@ export function ask(p: Position, next?: number) {
 
 /** What Moku has to say about a move, if anything. `p` is the position the
  * move was played in. Null when Moku stays quiet or has no voice here. */
-export function gloss(p: Position, played: number, voice: Voice, game: string) {
-  return api<{ text: string | null }>("/moku/explain", {
-    data: { ...position(p), played, voice, game },
-    timeout: 60_000,
-  }).then(
-    (r) => r.text,
+export function gloss(
+  p: Position,
+  played: number,
+  voice: Voice,
+  game: string,
+  onCoaching?: (coaching: CoachingStatus) => void,
+) {
+  return api<{ text: string | null; coaching?: CoachingStatus }>(
+    "/moku/explain",
+    {
+      data: { ...position(p), played, voice, game },
+      timeout: 60_000,
+    },
+  ).then(
+    (r) => {
+      if (r.coaching) onCoaching?.(r.coaching);
+      return r.text;
+    },
     () => null,
   );
+}
+
+export interface StreamDoneMeta {
+  why?: string;
+  code?: string;
+  notice?: string;
+  resetAt?: string;
+  coaching?: CoachingStatus;
 }
 
 export interface StreamHandlers {
   onStatus?: (phase: string, label: string) => void;
   onDelta?: (chunk: string) => void;
-  onDone?: (text: string | null) => void;
+  onDone?: (text: string | null, meta?: StreamDoneMeta) => void;
   signal?: AbortSignal;
 }
 
@@ -111,10 +132,19 @@ export async function streamGloss(
     if (!type.includes("text/event-stream") || !response.body) {
       const json = (await response.json().catch(() => null)) as {
         text?: string | null;
+        code?: string;
+        notice?: string;
+        resetAt?: string;
+        coaching?: CoachingStatus;
       } | null;
       const text = json?.text ?? null;
       if (text) handlers.onDelta?.(text);
-      handlers.onDone?.(text);
+      handlers.onDone?.(text, {
+        code: json?.code,
+        notice: json?.notice,
+        resetAt: json?.resetAt,
+        coaching: json?.coaching,
+      });
       return text;
     }
     const reader = response.body.getReader();
@@ -141,6 +171,11 @@ export async function streamGloss(
             phase?: string;
             label?: string;
             text?: string | null;
+            why?: string;
+            code?: string;
+            notice?: string;
+            resetAt?: string;
+            coaching?: CoachingStatus;
           };
           if (ev.type === "status" && ev.label)
             handlers.onStatus?.(ev.phase ?? "reading", ev.label);
@@ -149,7 +184,13 @@ export async function streamGloss(
           else if (ev.type === "done") {
             sawDone = true;
             finalText = ev.text ?? null;
-            handlers.onDone?.(finalText);
+            handlers.onDone?.(finalText, {
+              why: ev.why,
+              code: ev.code,
+              notice: ev.notice,
+              resetAt: ev.resetAt,
+              coaching: ev.coaching,
+            });
           }
         } catch {
           /* Ignore malformed keepalive chunk. */

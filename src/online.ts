@@ -1,4 +1,24 @@
+import type { CoachingStatus } from "./billing";
 import type { Game, Size } from "./types";
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  resetAt?: string;
+  coaching?: CoachingStatus;
+  constructor(
+    message: string,
+    status: number,
+    meta?: { code?: string; resetAt?: string; coaching?: CoachingStatus },
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = meta?.code;
+    this.resetAt = meta?.resetAt;
+    this.coaching = meta?.coaching;
+  }
+}
 
 export function browserKey() {
   const name = "moku-seat";
@@ -39,8 +59,19 @@ export async function api<T>(
     throw new Error("Can’t reach Moku. Check your connection.");
   });
   const result = (await response.json().catch(() => null)) as
-    (T & { error?: string }) | null;
-  if (!response.ok || !result) throw new Error(result?.error ?? fallback);
+    | (T & {
+        error?: string;
+        code?: string;
+        resetAt?: string;
+        coaching?: CoachingStatus;
+      })
+    | null;
+  if (!response.ok || !result)
+    throw new ApiError(result?.error ?? fallback, response.status, {
+      code: result?.code,
+      resetAt: result?.resetAt,
+      coaching: result?.coaching,
+    });
   return result;
 }
 

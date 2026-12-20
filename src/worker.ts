@@ -1,18 +1,37 @@
+import pkg from "../package.json" with { type: "json" };
 import { discussion, extend } from "./branch";
 import { initial, play, replay, score } from "./go";
 import * as accounts from "./accounts";
+import {
+  billingOn,
+  checkCoachingAccess,
+  coachingStatus,
+  confirmCheckoutSession,
+  createCheckoutSession,
+  createPortalSession,
+  getSubscription,
+  handleStripeWebhook,
+  hashIp,
+  isActiveSubscription,
+  recordCoachingUse,
+  recordMinuteAttempt,
+  setSubscriptionCancellation,
+  type BillingEnv,
+} from "./billing";
 import { choose, point, query, reading, verdict, type KataTurn } from "./kata";
 import { opponent } from "./rank";
 import {
   historyTools,
   katagoHintReading,
   katagoReading,
+  recordGuardrail,
   teach,
   usage,
   type Coach,
   type CoachEvent,
   type Voice,
 } from "./coach";
+import { guardCoachingRequest } from "./guard";
 import { address, auth, scopes, signIn, type Auth, type AuthEnv } from "./auth";
 import { v1 } from "./api";
 import { unpack } from "./record";
@@ -20,7 +39,7 @@ import { browserEvent, capture, failure, type Signals } from "./telemetry";
 import type { Color, Game, Position, Size } from "./types";
 export { Engine } from "./engine";
 
-interface Env extends Signals, Coach, AuthEnv {
+interface Env extends Signals, Coach, AuthEnv, BillingEnv {
   ASSETS: Fetcher;
   MATCHES: DurableObjectNamespace;
   ENGINE: DurableObjectNamespace;
@@ -54,21 +73,14 @@ function error(message: string, status = 400) {
   return json({ error: message }, status);
 }
 
-// A proxy may stream a small POST without a Content-Length header. Cap the
-// bytes we actually read rather than trusting (or requiring) that header.
-async function body(request: Request, cap: number) {
+async function rawText(request: Request, cap: number): Promise<string | null> {
   const reader = request.body?.getReader();
-  if (!reader) return;
+  if (!reader) return "";
   const buffer = new Uint8Array(cap);
   let length = 0;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done)
-      return length
-        ? (JSON.parse(
-            new TextDecoder().decode(buffer.subarray(0, length)),
-          ) as unknown)
-        : undefined;
+    if (done) return new TextDecoder().decode(buffer.subarray(0, length));
     if (length + value.length > buffer.length) {
       await reader.cancel();
       return null;
@@ -76,6 +88,14 @@ async function body(request: Request, cap: number) {
     buffer.set(value, length);
     length += value.length;
   }
+}
+
+// A proxy may stream a small POST without a Content-Length header. Cap the
+// bytes we actually read rather than trusting (or requiring) that header.
+async function body(request: Request, cap: number) {
+  const text = await rawText(request, cap);
+  if (text === null) return null;
+  return text ? (JSON.parse(text) as unknown) : undefined;
 }
 // `bare` allows a request with nothing in it, such as "give me a code".
 const record = async (request: Request, cap: number, bare = false) => {
@@ -169,6 +189,8 @@ async function moku(
       return json({ text: null });
     }
     const { account } = await accounts.seatsOf(env.DB, seat);
+    const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
+    const identity = { account, seat, ipHash };
     const past =
       !isHint && account
         ? (await accounts.games(env.DB, account))
@@ -198,13 +220,50 @@ async function moku(
             ).then((turns) => katagoReading(pos, played!, turns[0], turns[1]))),
       ...(isHint ? {} : historyTools(past)),
     };
+    let activePlan: "free" | "pro" = "free";
+    const teachOptions = {
+      access: async () => {
+        const res = await checkCoachingAccess(env, env.DB, identity);
+        activePlan = res.status.plan;
+        const minuteCount = res.allowed
+          ? await recordMinuteAttempt(env.DB, identity)
+          : res.requestsLastMinute;
+        return {
+          allowed: res.allowed,
+          code: res.code,
+          message: res.message,
+          resetAt: res.resetAt,
+          requestsLastMinute: minuteCount,
+          requestsToday: res.requestsToday,
+        };
+      },
+      onConsume: () => recordCoachingUse(env.DB, identity, activePlan),
+      onGuard: (guard: {
+        allowed: boolean;
+        reason?: string;
+        model: string;
+        cost: number;
+        ms: number;
+      }) =>
+        void capture(env, ctx, "coach_guardrail", {
+          runtime: "worker",
+          kind: isHint ? "hint" : "move_explain",
+          allowed: guard.allowed,
+          reason: guard.reason,
+          model: guard.model,
+          cost_usd: guard.cost,
+          ms: guard.ms,
+        }),
+      snapshot: async () =>
+        (await coachingStatus(env, env.DB, identity)).status,
+    };
     const logLesson = (lesson: Awaited<ReturnType<typeof teach>>) => {
       if (lesson.source !== "off")
         void capture(env, ctx, "coach_explained", {
           runtime: "worker",
           source: lesson.source,
           spoke: !!lesson.text,
-          outcome: lesson.turn?.why,
+          outcome: lesson.turn?.why ?? lesson.code,
           tools: lesson.turn?.calls.join(" "),
           requests: lesson.turn?.requests,
           ms: lesson.turn?.ms,
@@ -242,6 +301,8 @@ async function moku(
               fetch,
               (why) => void failure(env, ctx, "coach " + why, new Error(why)),
               emit,
+              undefined,
+              teachOptions,
             );
             logLesson(lesson);
           } catch (e) {
@@ -275,9 +336,24 @@ async function moku(
       () => allowed(request, env, "coach", seat, env.COACH_LIMIT),
       fetch,
       (why) => void failure(env, ctx, "coach " + why, new Error(why)),
+      undefined,
+      undefined,
+      teachOptions,
     );
     logLesson(lesson);
-    return json({ text: lesson.text });
+    const updatedCoaching = (await coachingStatus(env, env.DB, identity))
+      .status;
+    return json({
+      text: lesson.text,
+      ...(lesson.code
+        ? {
+            code: lesson.code,
+            notice: lesson.notice,
+            resetAt: lesson.resetAt,
+          }
+        : {}),
+      coaching: updatedCoaching,
+    });
   }
   if (pos.passes >= 2) return error("This game is over.", 409);
   const started = Date.now();
@@ -300,6 +376,80 @@ async function moku(
         !extend(pos, selected)
       )
         return error("Check the moves and ask a short question.");
+      if (
+        data.direct !== undefined &&
+        (!Array.isArray(data.direct) ||
+          data.direct.length > 5 ||
+          !data.direct.every((v) => typeof v === "string" && v.length <= 4))
+      )
+        return error("Enter up to five moves.");
+      if (!env.OPENROUTER_API_KEY)
+        return error(
+          "The coach is unavailable right now. Try again later.",
+          503,
+        );
+      if (!(await allowed(request, env, "coach", seat, env.COACH_LIMIT)))
+        return error("Too many questions. Try again in a minute.", 429);
+
+      const { account } = await accounts.seatsOf(env.DB, seat);
+      const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
+      const identity = { account, seat, ipHash };
+      const access = await checkCoachingAccess(env, env.DB, identity);
+      if (!access.allowed) {
+        return json(
+          {
+            error: access.message,
+            code: access.code,
+            resetAt: access.resetAt,
+            coaching: access.status,
+          },
+          access.code === "paywall" ? 402 : 429,
+        );
+      }
+
+      const previous =
+        typeof data.previous === "string"
+          ? data.previous.slice(0, 180)
+          : undefined;
+      const requestsLastMinute = await recordMinuteAttempt(env.DB, identity);
+      const guard = await guardCoachingRequest(
+        env,
+        {
+          kind: "follow",
+          boardSize: pos.size,
+          moveCount: pos.moves.length,
+          question: question.trim(),
+          previousQuestion: previous,
+          requestsLastMinute,
+          requestsToday: access.requestsToday,
+        },
+        fetch,
+      );
+      await recordGuardrail(env.DB, guard);
+      void capture(env, ctx, "coach_guardrail", {
+        runtime: "worker",
+        kind: "follow",
+        allowed: guard.allowed,
+        reason: guard.reason,
+        model: guard.model,
+        cost_usd: guard.cost,
+        ms: guard.ms,
+      });
+      if (!guard.allowed) {
+        return json(
+          {
+            error: guard.message,
+            code: guard.reason,
+            coaching: access.status,
+          },
+          guard.reason === "abuse_loop"
+            ? 429
+            : guard.reason === "unavailable"
+              ? 503
+              : 422,
+        );
+      }
+
       const dialogue = discussion(
         pos,
         question,
@@ -308,17 +458,6 @@ async function moku(
         selected,
         analyze,
       );
-      if (
-        data.direct !== undefined &&
-        (!Array.isArray(data.direct) ||
-          data.direct.length > 5 ||
-          !data.direct.every((v) => typeof v === "string" && v.length <= 4))
-      )
-        return error("Enter up to five moves.");
-      const previous =
-        typeof data.previous === "string"
-          ? data.previous.slice(0, 180)
-          : undefined;
       // A sequence entered without prose specifies the branch unambiguously.
       const direct =
         (data.direct as string[] | undefined) ??
@@ -336,13 +475,18 @@ async function moku(
           compare_lines: dialogue.check,
         },
         0,
-        () => allowed(request, env, "coach", seat, env.COACH_LIMIT),
+        async () => true,
         fetch,
         undefined,
         undefined,
         {
           context: { ...dialogue.context, previous_question: previous },
           direct,
+        },
+        {
+          preGuarded: true,
+          onConsume: () =>
+            recordCoachingUse(env.DB, identity, access.status.plan),
         },
       );
       const answer = dialogue.answer();
@@ -374,7 +518,9 @@ async function moku(
             ".",
         );
       }
-      return json({ ...answer, text: lesson.text });
+      const updatedCoaching = (await coachingStatus(env, env.DB, identity))
+        .status;
+      return json({ ...answer, text: lesson.text, coaching: updatedCoaching });
     }
     if (action === "move") {
       const grade = opponent(Number.isFinite(data.grade) ? +data.grade! : 25);
@@ -462,12 +608,16 @@ async function me(
 
   if (action === "" && method === "GET") {
     const since = Number(new URL(request.url).searchParams.get("since")) || 0;
-    const passkeys = user
-      ? await db
-          .prepare('SELECT COUNT(*) AS n FROM "passkey" WHERE "userId" = ?')
-          .bind(user.id)
-          .first<{ n: number }>()
-      : null;
+    const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
+    const [passkeys, coaching] = await Promise.all([
+      user
+        ? db
+            .prepare('SELECT COUNT(*) AS n FROM "passkey" WHERE "userId" = ?')
+            .bind(user.id)
+            .first<{ n: number }>()
+        : null,
+      coachingStatus(env, db, { account: user?.id ?? null, seat, ipHash }),
+    ]);
     return json({
       user: user && {
         email: address(user.email),
@@ -476,6 +626,7 @@ async function me(
       },
       games: user ? await accounts.games(db, user.id, since) : undefined,
       coach: !!env.OPENROUTER_API_KEY,
+      coaching: coaching.status,
       signIn: on,
     });
   }
@@ -553,20 +704,137 @@ async function me(
   return error("Not found.", 404);
 }
 
+/** Moku Pro Stripe billing endpoints (signed-in Better Auth sessions only). */
+async function billing(
+  action: string,
+  request: Request,
+  env: Env,
+  seat: string,
+) {
+  if (request.method !== "POST") return error("Method not allowed.", 405);
+  const on = signIn(env);
+  if (!on.on) return error("Sign-in isn't set up here.", 503);
+  const better = authFor(request, env);
+  const session = await better.api.getSession({ headers: request.headers });
+  const user = session?.user ?? null;
+  if (!user) return error("Sign in first to manage Moku Pro.", 401);
+
+  const origin = env.ORIGIN || new URL(request.url).origin;
+  const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
+  const sub = await getSubscription(env.DB, user.id);
+
+  try {
+    if (action === "/checkout") {
+      if (!billingOn(env))
+        return json(
+          {
+            error: "Moku Pro billing isn’t active on this copy yet.",
+            code: "billing_unconfigured",
+          },
+          503,
+        );
+      if (isActiveSubscription(sub) && sub?.stripe_customer_id) {
+        const portal = await createPortalSession(env, {
+          customerId: sub.stripe_customer_id,
+          origin,
+        });
+        return json({ url: portal.url, portal: true });
+      }
+      const checkout = await createCheckoutSession(env, {
+        account: user.id,
+        email: address(user.email),
+        customerId: sub?.stripe_customer_id ?? null,
+        origin,
+      });
+      return json({ url: checkout.url });
+    }
+    if (action === "/portal") {
+      if (!env.STRIPE_SECRET_KEY)
+        return error("Moku Pro billing isn’t active on this copy yet.", 503);
+      if (!sub?.stripe_customer_id)
+        return error("No billing profile found for this account.", 404);
+      const portal = await createPortalSession(env, {
+        customerId: sub.stripe_customer_id,
+        origin,
+      });
+      return json({ url: portal.url });
+    }
+    if (action === "/cancel" || action === "/resume") {
+      if (!env.STRIPE_SECRET_KEY)
+        return error("Moku Pro billing isn’t active on this copy yet.", 503);
+      if (!sub?.stripe_subscription_id || !isActiveSubscription(sub))
+        return error("No active Moku Pro subscription to update.", 404);
+      await setSubscriptionCancellation(
+        env,
+        env.DB,
+        user.id,
+        sub.stripe_subscription_id,
+        action === "/cancel",
+      );
+      const updated = (
+        await coachingStatus(env, env.DB, { account: user.id, seat, ipHash })
+      ).status;
+      return json({ ok: true, coaching: updated });
+    }
+    if (action === "/confirm") {
+      const data = await record(request, 1024);
+      const sessionId = String(data?.sessionId ?? "");
+      if (!sessionId) return error("Missing checkout session.");
+      const confirmed = await confirmCheckoutSession(
+        env,
+        env.DB,
+        user.id,
+        sessionId,
+      );
+      const updated = (
+        await coachingStatus(env, env.DB, { account: user.id, seat, ipHash })
+      ).status;
+      return json({ ok: confirmed, coaching: updated });
+    }
+  } catch (e) {
+    return error(
+      e instanceof Error ? e.message : "Could not reach Stripe. Try again.",
+      502,
+    );
+  }
+  return error("Not found.", 404);
+}
+
 async function route(request: Request, env: Env, ctx: ExecutionContext) {
   const path = new URL(request.url).pathname;
   if (path === "/api/health")
     return json({
+      version: pkg.version,
       sha: env.REVISION,
       // Which optional services this deployment has been given.
       posthog: !!env.POSTHOG_KEY,
       sentry: !!env.SENTRY_DSN,
       coach: !!env.OPENROUTER_API_KEY,
+      guardrail: !!(env.OPENROUTER_DECISIONS_API_KEY || env.OPENROUTER_API_KEY),
+      billing: { on: billingOn(env) },
       signIn: signIn(env),
     });
   // Translator use by day, for whoever watches the spend. Counts only.
   if (path === "/api/coach/usage" && request.method === "GET")
     return json(await usage(env, env.DB));
+  if (path === "/api/billing/webhook" && request.method === "POST") {
+    const raw = await rawText(request, 262_144);
+    if (raw === null) return error("Payload too large.", 413);
+    const result = await handleStripeWebhook(
+      env,
+      env.DB,
+      raw,
+      request.headers.get("stripe-signature"),
+    );
+    if (!result.ok)
+      return error(
+        result.status === 503
+          ? "Billing webhook isn’t configured."
+          : "Invalid Stripe signature.",
+        result.status,
+      );
+    return json({ received: true, event: result.event });
+  }
   if (
     (path === "/docs/coach-eval-report.md" ||
       path === "/docs/coach-eval-report") &&
@@ -630,6 +898,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext) {
   const { account, seats } = await accounts.seatsOf(env.DB, seat);
   if (path === "/api/me" || path.startsWith("/api/me/"))
     return me(path.slice(7), request, env, seat, account);
+  if (path.startsWith("/api/billing/"))
+    return billing(path.slice(12), request, env, seat);
 
   const create = path === "/api/games" && request.method === "POST";
   const match = path.match(
