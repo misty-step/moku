@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0
+
+- Added the MIT license, static Privacy Policy and Terms of Service pages, shared theme preference, and navigation from Settings and Learn. Added headed browser coverage and refreshed Manaburn to 0.7.0.
+
 ## 2.3.0
 
 - Fixed the table geometry across rail drawers and made direct rail switching possible. Added hash-addressable Learn and Puzzles, chapter memory, board coordinates, capture counts and a turn-end Pass icon.

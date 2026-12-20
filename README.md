@@ -166,3 +166,9 @@ with sign-in, set the signing secret once:
 `openssl rand -base64 36 | npx wrangler secret put BETTER_AUTH_SECRET`. Compare `/api/health`
 with the reviewed commit, then play a move on the HTTPS site: a new engine
 instance takes a little while to start the first time.
+
+## License and policies
+
+Moku is [MIT licensed](LICENSE). Read the [Privacy Policy](https://moku.mistystep.io/privacy)
+and [Terms of Service](https://moku.mistystep.io/terms) from Settings or the foot of Learn.
+Run `npm run test:legal` against the preview to check both themes and navigation in Chrome.

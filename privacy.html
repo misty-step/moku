@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — Moku</title>
+    <link rel="icon" href="/interval.svg" />
+    <script>
+      try {
+        document.documentElement.dataset.mbTheme = localStorage.theme || "auto";
+      } catch {}
+    </script>
+    <script type="module" src="/src/legal.ts"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/"
+        ><img src="/interval.svg" width="36" height="36" alt="" />Moku</a
+      >
+      <label title="Theme">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.75"
+        >
+          <path class="auto" d="M3 4h18v13H3z M12 17v4 M8 21h8" />
+          <path
+            class="light"
+            d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v1M12 21v1M2 12h1M21 12h1M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1"
+          />
+          <path class="dark" d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" />
+        </svg>
+        <select aria-label="Theme">
+          <option value="auto">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select></label
+      >
+    </header>
+    <main>
+      <h1>Privacy Policy</h1>
+      <p>
+        Misty Step runs Moku. You can play Go right away, without an account.
+        Sign in if you want your games and rank to follow you across devices.
+      </p>
+
+      <h2>Playing as a guest</h2>
+      <p>
+        This browser saves your games, skill rating (rank) and preferences. A
+        random key helps Moku recognize your seat in a game. Clear Moku’s site
+        data to remove local copies. You’ll lose any progress you haven’t
+        synced.
+      </p>
+      <p>
+        Even as a guest, you send moves to our servers when you play Moku or ask
+        for analysis. For a game with a friend, we store the moves, seats and
+        clocks so you can both return. Share the invite only with your opponent.
+      </p>
+
+      <h2>What changes when you sign in</h2>
+      <p>
+        Use a one-time email link or a passkey. We store your email if you
+        provide it, passkey details if you add one, and a session cookie to keep
+        you signed in. Cloudflare hosts Moku and delivers sign-in emails.
+      </p>
+      <p>
+        Signing in uploads games from this browser to your account. We keep them
+        to sync your history and calculate your rank. Signing out leaves local
+        games on the device. On a shared computer, clear site data before
+        another player signs in.
+      </p>
+      <p>
+        If you give an app a personal API key, it can read the parts of your
+        account you choose. Revoke the key in Account to stop future access.
+      </p>
+
+      <h2>The opponent and the coach</h2>
+      <p>
+        KataGo, our AI opponent, reads the board to play moves and offer hints.
+        For optional explanations, we send positions and analysis through
+        OpenRouter to an AI model. The coach can also use recent games and past
+        mistakes from your account.
+      </p>
+      <p>
+        We save explanations to reuse them. Guests can see the same explanation
+        for the same moves. Choose <strong>Silent</strong> under Moku’s voice to
+        play without asking the coach.
+      </p>
+
+      <h2>Usage and errors</h2>
+      <p>
+        We use PostHog to see how people play, including guests. A random visit
+        ID groups events like starting a game, opening review or finishing a
+        game at a particular rank. PostHog and Sentry receive error reports to
+        help us fix problems.
+      </p>
+
+      <h2>Privacy and deletion</h2>
+      <p>
+        For support, privacy questions or to ask us to delete your account or
+        saved games, email Misty Step at
+        <a href="mailto:hello@mistystep.io">hello@mistystep.io</a>. We may ask
+        you to confirm the account is yours. Clearing your browser alone won’t
+        delete server records.
+      </p>
+    </main>
+    <footer>
+      <a href="/">← Back to Moku</a><a href="/terms">Terms of Service</a>
+    </footer>
+  </body>
+</html>

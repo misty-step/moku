@@ -1,3 +1,4 @@
+import { LegalLinks } from "./LegalLinks";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -1410,6 +1411,7 @@ function App() {
                   void fullscreen();
                 }}
               />
+              <LegalLinks />
             </>
           )}
           {panel === "new" && (

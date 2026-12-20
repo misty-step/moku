@@ -1919,3 +1919,47 @@ h3 {
 .insight details .odds {
   margin-block: 12px;
 }
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line);
+}
+.legal-links a:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+article:has(.legal-links) {
+  padding-block: 12px;
+}
+article:has(.legal-links) header {
+  margin-bottom: 12px;
+}
+article:has(.legal-links) .row {
+  min-height: 48px;
+  padding-block: 6px;
+}
+article .legal-links {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .preferences .swatches button {
+    gap: 4px;
+    padding-block: 4px;
+  }
+}

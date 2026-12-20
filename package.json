@@ -1,6 +1,6 @@
 {
   "name": "moku",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,8 @@
     "preview": "wrangler d1 migrations apply moku --local && wrangler dev --ip 127.0.0.1 --port 8787",
     "test:browser": "tsx tests/browser.ts",
     "test:engine": "tsx tests/engine.ts",
-    "deploy": "npm run build && wrangler d1 migrations apply moku --remote && wrangler deploy --var REVISION:$(git rev-parse HEAD)"
+    "deploy": "npm run build && wrangler d1 migrations apply moku --remote && wrangler deploy --var REVISION:$(git rev-parse HEAD)",
+    "test:legal": "tsx tests/legal.ts"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.31",
@@ -38,5 +39,6 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "wrangler": "^4.176.0"
-  }
+  },
+  "license": "MIT"
 }

@@ -1,3 +1,4 @@
+import { LegalLinks } from "./LegalLinks";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import { starters, type Puzzle } from "./study";
@@ -117,6 +118,7 @@ export function Learn({
             </button>
           )}
         </footer>
+        <LegalLinks />
       </section>
     </div>
   );
