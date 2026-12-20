@@ -266,7 +266,6 @@ export async function coachingStatus(
   const [
     seatFree,
     acctFree,
-    ipFree,
     proDailyUsed,
     proMonthlyUsed,
     requestsLastMinute,
@@ -275,9 +274,6 @@ export async function coachingStatus(
   ] = await Promise.all([
     readCount(db, "seat:" + identity.seat, "free"),
     identity.account ? readCount(db, "acct:" + identity.account, "free") : 0,
-    identity.ipHash
-      ? readCount(db, "ip:" + identity.ipHash, "free:" + month)
-      : 0,
     identity.account ? readCount(db, "acct:" + identity.account, dayBucket) : 0,
     identity.account
       ? readCount(db, "acct:" + identity.account, monthBucket)
@@ -295,7 +291,9 @@ export async function coachingStatus(
   ]);
 
   const heavyUsed = ledger?.every_tokens ?? 0;
-  const freeUsed = Math.max(seatFree, acctFree, ipFree);
+  // A club, school or household can share a network. Network counters pace
+  // abuse, but are never the identity of a player or their reply allowance.
+  const freeUsed = Math.max(seatFree, acctFree);
   const freeRemaining = Math.max(0, freeMax - freeUsed);
 
   return {
@@ -464,8 +462,6 @@ export async function recordCoachingUse(
   } else {
     ops.push(bump("seat:" + identity.seat, "free"));
     if (identity.account) ops.push(bump("acct:" + identity.account, "free"));
-    if (identity.ipHash)
-      ops.push(bump("ip:" + identity.ipHash, "free:" + month));
     const actor = identity.account
       ? "acct:" + identity.account
       : identity.ipHash

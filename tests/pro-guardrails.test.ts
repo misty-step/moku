@@ -180,7 +180,7 @@ test("prompt injection and off-topic follow-ups are blocked by liquid/d1.3-ultra
   assert.equal(blockedJson.coaching.freeRemaining, 3);
 });
 
-test("3 free Ask Moku coaching messages are enforced per IP and account, while KataGo engine reads stay 100% free forever", async (t) => {
+test("3 free Ask Moku coaching messages belong to the visitor, not the shared IP, while KataGo engine reads stay 100% free forever", async (t) => {
   const h = harness();
   let heliumCalls = 0;
   t.mock.method(
@@ -223,6 +223,7 @@ test("3 free Ask Moku coaching messages are enforced per IP and account, while K
   );
 
   const guestA = h.client("a", "203.0.113.50");
+  await guestA.send("/api/me");
   // Spend 3 free coaching replies on 3 distinct positions.
   for (const [idx, move] of [20, 21, 22].entries()) {
     const res = await guestA.send("/api/moku/explain", "POST", {
@@ -252,21 +253,42 @@ test("3 free Ask Moku coaching messages are enforced per IP and account, while K
   assert.equal(paywall.coaching.freeRemaining, 0);
   assert.equal(heliumCalls, callsAfterThree);
 
-  // Clearing localStorage (a fresh browser key) on the SAME IP cannot bypass the 3-message cap.
-  const freshBrowserSameIp = h.client("b", "203.0.113.50");
-  const blockedSameIp = await freshBrowserSameIp.send(
-    "/api/moku/follow",
-    "POST",
-    {
-      size: 9,
-      moves: [40, 24],
-      recommended: point("E7", 9),
-      selected: [point("E7", 9)],
-      question: "Why not D4?",
-    },
+  // Rotating the browser key alone must not silently refill this visitor.
+  const snapshot = async (client: typeof guestA, headers = {}) =>
+    (
+      (await (
+        await client.send("/api/me", "GET", undefined, headers)
+      ).json()) as { coaching: { freeRemaining: number } }
+    ).coaching.freeRemaining;
+  assert.equal(
+    await snapshot(guestA, { authorization: "Bearer " + "c".repeat(64) }),
+    0,
   );
-  assert.equal(blockedSameIp.status, 402);
   assert.equal(heliumCalls, callsAfterThree);
+
+  // Independent browsers at a school or club share network pacing, not replies.
+  const guestB = h.client("b", "203.0.113.50");
+  assert.equal(await snapshot(guestB), 3);
+  const own = await guestB.send("/api/moku/explain", "POST", {
+    size: 9,
+    moves: [40, 24],
+    voice: "coach",
+  });
+  assert.equal(own.status, 200);
+  assert.equal(await snapshot(guestB), 2);
+  assert.equal(await snapshot(guestA), 0);
+  const signedIn = h.client("d", "203.0.113.50");
+  await signedIn.signIn("learner@example.com");
+  assert.equal(await snapshot(signedIn), 3);
+  await signedIn.send("/api/moku/explain", "POST", {
+    size: 9,
+    moves: [40, 25],
+    voice: "coach",
+  });
+  const otherDevice = h.client("e", "203.0.113.51");
+  await otherDevice.signIn("learner@example.com");
+  assert.equal(await snapshot(otherDevice), 2);
+  assert.equal(await snapshot(h.client("f", "203.0.113.50")), 3);
 
   // Core studio (KataGo move + KataGo Ask Moku engine read) stays 100% free!
   const engineAsk = await guestA.send("/api/moku/ask", "POST", {

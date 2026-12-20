@@ -144,6 +144,17 @@ function position(data: Record<string, unknown>): Position | null {
   }
 }
 
+// A first-party cookie remembers only the original quota bucket when local
+// storage is cleared. Never use this value for auth, game seats or history.
+function quotaSeat(request: Request, seat: string) {
+  return (
+    request.headers
+      .get("cookie")
+      ?.match(/(?:^|;\s*)__Host-moku-trial=([a-zA-Z0-9+/]{43}=)(?:;|$)/)?.[1] ??
+    seat
+  );
+}
+
 /** Moku's moves and readings. Every answer here comes from the KataGo container. */
 async function moku(
   action: string,
@@ -209,7 +220,7 @@ async function moku(
     }
     const account = await signedInAccount();
     const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
-    const identity = { account, seat, ipHash };
+    const identity = { account, seat: quotaSeat(request, seat), ipHash };
     const passive = !isHint && data.passive === true;
     const access = passive
       ? await checkCoachingAccess(env, env.DB, identity)
@@ -450,7 +461,7 @@ async function moku(
 
       const account = await signedInAccount();
       const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
-      const identity = { account, seat, ipHash };
+      const identity = { account, seat: quotaSeat(request, seat), ipHash };
       const access = await checkCoachingAccess(env, env.DB, identity);
       if (review && access.status.plan === "free") {
         return json(
@@ -696,9 +707,13 @@ async function me(
             .bind(user.id)
             .first<{ n: number }>()
         : null,
-      coachingStatus(env, db, { account: user?.id ?? null, seat, ipHash }),
+      coachingStatus(env, db, {
+        account: user?.id ?? null,
+        seat: quotaSeat(request, seat),
+        ipHash,
+      }),
     ]);
-    return json({
+    const reply = json({
       user: user && {
         email: address(user.email),
         since: new Date(user.createdAt).getTime(),
@@ -709,6 +724,12 @@ async function me(
       coaching: coaching.status,
       signIn: on,
     });
+    if (!request.headers.get("cookie")?.includes("__Host-moku-trial="))
+      reply.headers.append(
+        "Set-Cookie",
+        `__Host-moku-trial=${seat}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
+      );
+    return reply;
   }
   if (!user || !better) return error("Sign in first.", 401);
   if (action === "/games" && method === "PUT") {
@@ -866,7 +887,11 @@ async function billing(
         );
       }
       const updated = (
-        await coachingStatus(env, env.DB, { account: user.id, seat, ipHash })
+        await coachingStatus(env, env.DB, {
+          account: user.id,
+          seat: quotaSeat(request, seat),
+          ipHash,
+        })
       ).status;
       return json({ ok: confirmed, coaching: updated });
     }

@@ -102,3 +102,35 @@ export function ledger(replay?: string) {
     },
   );
 }
+
+// A rate-limit subject is not a trial subject: players may share a club Wi-Fi
+// address, change networks or come back to their own browser.
+export function visitors(replay?: string) {
+  return checkProperty(
+    {
+      name: "Shared networks never pool free coaching replies",
+      seed: 110,
+      maxRuns: 90,
+      replay,
+    },
+    gen.array(gen.int({ min: 0, max: 5 }), { minLength: 2, maxLength: 14 }),
+    async (history) => {
+      const db = d1();
+      const consumed = [0, 0, 0];
+      for (const id of history) {
+        const index = id % 3;
+        const identity = {
+          account: null,
+          seat: "browser" + index,
+          ipHash: id < 3 ? "club" : "home",
+        };
+        const { status } = await coachingStatus({}, db, identity);
+        assert.equal(status.freeUsed, consumed[index]);
+        if (status.freeRemaining) {
+          await recordCoachingUse(db, identity, "free");
+          consumed[index]++;
+        }
+      }
+    },
+  );
+}

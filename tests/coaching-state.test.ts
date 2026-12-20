@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CoordinatesIcon, PassIcon } from "../src/BoardIcons";
 import { coachState, playVoice } from "../src/coachState";
-import { requests, ledger } from "./coaching-history";
+import { requests, ledger, visitors } from "./coaching-history";
 import { harness } from "./coaching-harness";
 import {
   upsertSubscription,
@@ -13,7 +13,7 @@ import {
   checkCoachingAccess,
 } from "../src/billing";
 
-for (const history of [requests, ledger])
+for (const history of [requests, ledger, visitors])
   test("Tear: " + history.name, async () => {
     const result = await history();
     assert.equal(result.status, "passed", result.failure?.message);

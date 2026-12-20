@@ -60,7 +60,7 @@ about its play or its advice is hand-written.
   on OpenRouter Decisions, `output_tokens = 0`) that blocks off-topic requests,
   prompt injections, and abusive loops for fractions of a cent before KataGo
   follow-ups or the coaching model run. Signed-in free players and guests get 3
-  free Ask Moku coaching replies (strictly fenced per browser, account, and IP),
+  free Ask Moku coaching replies (per browser and account, with network-level rate limiting),
   then can choose **Moku Pro** ($5/month; 40 replies/day and 400/month)
   or **Moku Master** ($15/month; 150/day and 1,800/month). Both include Key
   moments and a single-call review of the largest three to five swings,
@@ -90,7 +90,7 @@ The Cloudflare Worker (`src/worker.ts`) serves the Vite build and the API.
 | Signals      | `src/telemetry.ts`, `src/signals.ts`        | Browser → `/api/events` → PostHog and Sentry.                                                                                                                                    |
 
 **Accounts and sync.** Every browser has a random key; the server knows only
-its hash. A guest's rank and games live in that browser. Sign-in is
+its hash. A first-party cookie retains the original free coaching bucket for a year, without granting access to games. A guest's rank and games live in that browser. Sign-in is
 [Better Auth](https://better-auth.com) running on the same D1 database. A
 player enters an email address and opens the one-time link Moku sends (through
 Cloudflare Email Sending, valid for ten minutes); the first link creates the
