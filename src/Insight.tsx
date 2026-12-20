@@ -1,6 +1,14 @@
-import { X } from "lucide-react";
-import { Icon } from "./ui";
-import { point } from "./teacher";
+import { type ReactNode } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import { Icon, Moku } from "./ui";
+import { point, pointIndex, type VariationStep } from "./teacher";
 import type { Read } from "./types";
 
 const letters = "ABC";
@@ -19,9 +27,53 @@ const amount = (n: number) =>
 export const margin = (score: number) =>
   Math.abs(score) < 0.25 ? "Even" : (score > 0 ? "B+" : "W+") + half(score);
 
-/** Moku's read of the position on the board: the engine's candidates, the line
- * behind each one and what it does to the score. Shown beside the board, never
- * over it. */
+/** Render coach prose with interactive board coordinates (identical innerText,
+ * bidirectional hover/tap highlight with the board). */
+function LinkedProse({
+  text,
+  size,
+  activePoint,
+  onHover,
+  onSelect,
+}: {
+  text: string;
+  size: number;
+  activePoint: number | null;
+  onHover: (i: number | null) => void;
+  onSelect: (i: number) => void;
+}) {
+  const parts: ReactNode[] = [];
+  const re = /\b([A-HJ-T](?:1[0-9]|[1-9]))\b/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text)) !== null) {
+    const idx = pointIndex(match[1], size);
+    if (idx === null) continue;
+    if (match.index > last) parts.push(text.slice(last, match.index));
+    const token = match[1];
+    parts.push(
+      <button
+        key={match.index + "-" + token}
+        type="button"
+        className={"coord-ref" + (activePoint === idx ? " active" : "")}
+        onMouseEnter={() => onHover(idx)}
+        onMouseLeave={() => onHover(null)}
+        onFocus={() => onHover(idx)}
+        onBlur={() => onHover(null)}
+        onClick={() => onSelect(idx)}
+      >
+        {token}
+      </button>,
+    );
+    last = match.index + token.length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
+/** Moku's read of the position on the board: the engine's candidates,
+ * interactive step-by-step variation playback, streaming coach advice, and
+ * synchronized coordinate highlighting with the board. */
 export function Insight({
   read,
   failed,
@@ -32,7 +84,17 @@ export function Insight({
   land,
   setLand,
   gloss,
+  streaming = false,
+  statusLabel,
   considering = false,
+  steps,
+  step,
+  playing,
+  onStep,
+  onTogglePlay,
+  activePoint,
+  onHoverPoint,
+  onSelectPoint,
   retry,
   close,
 }: {
@@ -45,8 +107,20 @@ export function Insight({
   land: boolean;
   setLand: (on: boolean) => void;
   gloss?: string | null;
-  /** The coach is looking at this move and hasn't answered yet. */
+  /** True while coach words are actively streaming in. */
+  streaming?: boolean;
+  /** Live thinking stage label while engine/coach works. */
+  statusLabel?: string;
+  /** The coach is looking at this position and hasn't streamed text yet. */
   considering?: boolean;
+  steps: VariationStep[];
+  step: number;
+  playing: boolean;
+  onStep: (n: number) => void;
+  onTogglePlay: () => void;
+  activePoint: number | null;
+  onHoverPoint: (i: number | null) => void;
+  onSelectPoint: (i: number) => void;
   retry: () => void;
   close: () => void;
 }) {
@@ -55,6 +129,7 @@ export function Insight({
   const sign = mover === 1 ? 1 : -1;
   const behind = read?.game && best ? sign * (best.score - read.game.score) : 0;
   const winner = (lead: number) => (lead > 0 ? "Black" : "White");
+  const totalSteps = steps.length;
   return (
     <aside
       className="insight"
@@ -73,7 +148,20 @@ export function Insight({
           </button>
         </>
       ) : !read ? (
-        <p className="reading">Reading the position…</p>
+        <div className="reading-live" role="status" aria-live="polite">
+          <div className="thinking-head">
+            <Moku mood="thinking" />
+            <div>
+              <strong>Reading the board…</strong>
+              <small>Exploring top variations with KataGo</small>
+            </div>
+          </div>
+          <div className="shimmer-lines" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </div>
+        </div>
       ) : (
         <>
           <p className="lead">
@@ -84,7 +172,15 @@ export function Insight({
           <ol className="reads">
             {read.lines.map((l, i) => (
               <li key={i}>
-                <button aria-pressed={i === pick} onClick={() => choose(i)}>
+                <button
+                  aria-pressed={i === pick}
+                  className={activePoint === l.move ? "synced-row" : undefined}
+                  onClick={() => choose(i)}
+                  onMouseEnter={() => l.move >= 0 && onHoverPoint(l.move)}
+                  onMouseLeave={() => onHoverPoint(null)}
+                  onFocus={() => l.move >= 0 && onHoverPoint(l.move)}
+                  onBlur={() => onHoverPoint(null)}
+                >
                   <b>{letters[i]}</b>
                   <strong>{point(l.move, size)}</strong>
                   <span>{margin(l.score)}</span>
@@ -92,11 +188,95 @@ export function Insight({
               </li>
             ))}
           </ol>
-          {chosen && chosen.pv.length > 1 && (
-            <p className="pv">
-              <b>Line {letters[read.lines.indexOf(chosen)]}</b>{" "}
-              {chosen.pv.map((m) => point(m, size)).join(" → ")}
-            </p>
+          {chosen && totalSteps > 0 && (
+            <div
+              className="variation-player"
+              role="region"
+              aria-label={`Line ${letters[read.lines.indexOf(chosen)]} playback`}
+            >
+              <div className="variation-bar">
+                <span className="variation-title">
+                  <b>Line {letters[read.lines.indexOf(chosen)]}</b>
+                  <small>
+                    {step === 0 ? "Start" : `${step} / ${totalSteps}`}
+                  </small>
+                </span>
+                <div className="variation-controls">
+                  <button
+                    type="button"
+                    className="step-btn"
+                    aria-label={playing ? "Pause variation" : "Play variation"}
+                    title={playing ? "Pause" : "Play"}
+                    onClick={onTogglePlay}
+                  >
+                    {playing ? <Pause /> : <Play />}
+                  </button>
+                  <button
+                    type="button"
+                    className="step-btn"
+                    aria-label="Previous variation move"
+                    title="Previous step"
+                    disabled={step <= 0}
+                    onClick={() => onStep(step - 1)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <button
+                    type="button"
+                    className="step-btn"
+                    aria-label="Next variation move"
+                    title="Next step"
+                    disabled={step >= totalSteps}
+                    onClick={() => onStep(step + 1)}
+                  >
+                    <ChevronRight />
+                  </button>
+                  <button
+                    type="button"
+                    className="step-btn"
+                    aria-label="Reset variation"
+                    title="Reset"
+                    disabled={step === 0 && !playing}
+                    onClick={() => onStep(0)}
+                  >
+                    <RotateCcw />
+                  </button>
+                </div>
+              </div>
+              <div className="pv pv-steps" role="list">
+                {steps.map((s) => {
+                  const isCurrent = step === s.num;
+                  const isPlayed = s.num <= step;
+                  const isSynced = s.move >= 0 && activePoint === s.move;
+                  return (
+                    <button
+                      key={s.num}
+                      type="button"
+                      role="listitem"
+                      className={
+                        "pv-step" +
+                        (isCurrent ? " current" : isPlayed ? " played" : "") +
+                        (isSynced ? " synced" : "")
+                      }
+                      aria-current={isCurrent ? "step" : undefined}
+                      aria-label={`Step ${s.num}: ${s.color === 1 ? "Black" : "White"} ${point(s.move, size)}`}
+                      onClick={() => {
+                        onStep(s.num);
+                        if (s.move >= 0) onSelectPoint(s.move);
+                      }}
+                      onMouseEnter={() => s.move >= 0 && onHoverPoint(s.move)}
+                      onMouseLeave={() => onHoverPoint(null)}
+                      onFocus={() => s.move >= 0 && onHoverPoint(s.move)}
+                      onBlur={() => onHoverPoint(null)}
+                    >
+                      <i className={"stone-dot c" + s.color} aria-hidden />
+                      <span className="step-num">{s.num}</span>
+                      <span>{point(s.move, size)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
           {read.pass !== undefined && !read.game?.final && (
             <p className="played">
@@ -132,10 +312,25 @@ export function Insight({
             )
           )}
           {gloss ? (
-            <p className="gloss">{gloss}</p>
+            <p
+              className={"gloss" + (streaming ? " streaming" : "")}
+              aria-live="polite"
+            >
+              <LinkedProse
+                text={gloss}
+                size={size}
+                activePoint={activePoint}
+                onHover={onHoverPoint}
+                onSelect={onSelectPoint}
+              />
+              {streaming && <span className="stream-caret" aria-hidden />}
+            </p>
           ) : (
             considering && (
-              <p className="gloss waiting">Moku is looking at this move…</p>
+              <div className="gloss waiting" role="status" aria-live="polite">
+                <Moku mood="thinking" />
+                <span>{statusLabel || "Moku is reading this position…"}</span>
+              </div>
             )
           )}
           <footer>

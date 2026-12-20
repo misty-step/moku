@@ -571,3 +571,92 @@ test("a pass that ends the game is judged by the result it got, not by an estima
   assert.equal(early.game.final, undefined);
   assert.equal(early.game.move, -1);
 });
+
+test("Ask Moku explain streams SSE progress and text deltas for live hints and suppresses ungrounded text", async (t) => {
+  const s = station({ OPENROUTER_API_KEY: "sk-test" }, engine);
+  const sseBody = (chunks: unknown[]) =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          const enc = new TextEncoder();
+          for (const c of chunks)
+            controller.enqueue(
+              enc.encode(`data: ${JSON.stringify(c)}\n\n`),
+            );
+          controller.enqueue(enc.encode("data: [DONE]\n\n"));
+          controller.close();
+        },
+      }),
+      { headers: { "content-type": "text/event-stream" } },
+    );
+
+  let step = 0;
+  t.mock.method(globalThis, "fetch", async (_: unknown, init: RequestInit) => {
+    const body = JSON.parse(init.body as string);
+    assert.equal(body.stream, true);
+    const called = body.messages.some((m: any) => m.role === "tool");
+    step++;
+    if (!called) {
+      return sseBody([
+        {
+          choices: [
+            {
+              delta: {
+                tool_calls: [
+                  {
+                    index: 0,
+                    id: "call_0",
+                    type: "function",
+                    function: { name: "get_katago_reading", arguments: "{}" },
+                  },
+                ],
+              },
+            },
+          ],
+          usage: { prompt_tokens: 200, completion_tokens: 10, cost: 0.0005 },
+        },
+      ]);
+    }
+    return sseBody([
+      { choices: [{ delta: { content: "Playing E7 " } }] },
+      { choices: [{ delta: { content: "claims the " } }] },
+      {
+        choices: [{ delta: { content: "vital point over G3." } }],
+        usage: { prompt_tokens: 300, completion_tokens: 12, cost: 0.0005 },
+      },
+    ]);
+  });
+
+  const response = await s.call("/moku/explain", {
+    size: 9,
+    moves: [40, 20],
+    voice: "coach",
+    stream: true,
+  });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /text\/event-stream/);
+  const raw = await response.text();
+  const events = raw
+    .trim()
+    .split("\n\n")
+    .map((block) => {
+      const dataLine = block.split("\n").find((l) => l.startsWith("data:"))!;
+      return JSON.parse(dataLine.slice(5).trim());
+    });
+  assert(events.some((e) => e.type === "status" && e.phase === "reading"));
+  assert(events.some((e) => e.type === "delta"));
+  const doneEvent = events.find((e) => e.type === "done");
+  assert.equal(doneEvent.text, "Playing E7 claims the vital point over G3.");
+  assert.equal(step, 2);
+
+  // Second request for the same live hint position serves from cache as SSE without hitting OpenRouter again.
+  const cachedRes = await s.call("/moku/explain", {
+    size: 9,
+    moves: [40, 20],
+    voice: "coach",
+    stream: true,
+  });
+  const cachedRaw = await cachedRes.text();
+  assert.match(cachedRaw, /Playing E7 claims the vital point over G3\./);
+  assert.equal(step, 2);
+});

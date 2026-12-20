@@ -42,9 +42,18 @@ import {
 } from "lucide-react";
 import "@misty-step/manaburn/manaburn.css";
 import "./style.css";
-import { Board, Surface, finishes, type Finish } from "./Board";
+import {
+  Board,
+  StoneSwatch,
+  Surface,
+  finishes,
+  stoneStyles,
+  type Finish,
+  type StoneStyle,
+} from "./Board";
 import { Learn } from "./Learn";
 import { Insight } from "./Insight";
+import { ManaburnRoom } from "./ManaburnRoom";
 import { play, replay, score } from "./go";
 import { useLibrary } from "./library";
 import { createGame, joinGame, sendMove } from "./online";
@@ -70,9 +79,10 @@ import {
   about,
   ask,
   gloss,
-  overlay,
   point,
   reply,
+  stepOverlay,
+  streamGloss,
   voices,
   wake,
   worthNoting,
@@ -220,6 +230,13 @@ function App() {
   const [finish, setFinish] = useState<Finish>(() =>
     stored("finish", finishes, "Kaya"),
   );
+  const [stones, setStones] = useState<StoneStyle>(() =>
+    stored(
+      "stones",
+      stoneStyles.map((s) => s.id),
+      "classic",
+    ),
+  );
   const [room, setRoom] = useState<Room>(() =>
     stored(
       "room",
@@ -272,14 +289,25 @@ function App() {
   } | null>(null);
   const [stall, setStall] = useState<"waking" | "failed" | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // Ask Moku: whether the read is open, what it shows and every read so far.
+  // Ask Moku: whether the read is open, what it shows, variation playback, and
+  // streaming coach commentary.
   const [asking, setAsking] = useState(false);
   const [pick, setPick] = useState(0);
   const [land, setLand] = useState(false);
+  const [varStep, setVarStep] = useState(0);
+  const [varPlaying, setVarPlaying] = useState(false);
+  const [insightHoverPoint, setInsightHoverPoint] = useState<number | null>(
+    null,
+  );
+  const [boardHoverPoint, setBoardHoverPoint] = useState<number | null>(null);
+  const [pinnedPoint, setPinnedPoint] = useState<number | null>(null);
   const [reads, setReads] = useState<Record<string, Read | "failed">>({});
-  // What the coach said about a move in review: waiting, its words, or nothing.
+  // What the coach said/is streaming for a position in Ask Moku.
   const [glosses, setGlosses] = useState<
-    Record<string, string | null | undefined>
+    Record<
+      string,
+      { text: string; done: boolean; status?: string } | null
+    >
   >({});
   const [, setClock] = useState(0);
   const level = useMemo(() => progress(games), [games]);
@@ -475,23 +503,33 @@ function App() {
       setLand(false);
     }
   }
-  function look(change: { finish?: Finish; room?: Room }) {
+  function look(change: { finish?: Finish; room?: Room; stones?: StoneStyle }) {
     if (change.finish) setFinish((localStorage.finish = change.finish));
     if (change.room)
       setRoom(
         (document.documentElement.dataset.room = localStorage.room =
           change.room),
       );
+    if (change.stones)
+      setStones(
+        (document.documentElement.dataset.stones = localStorage.stones =
+          change.stones),
+      );
     track("theme_changed", {
       board: change.finish ?? finish,
       room: change.room ?? room,
+      stones: change.stones ?? stones,
     });
   }
+  useEffect(() => {
+    document.documentElement.dataset.stones = stones;
+  }, [stones]);
   useEffect(() => {
     track("app_opened", {
       voice,
       board: finish,
       room,
+      stones,
       account: synced ? "synced" : "guest",
     });
     if (solo && !done) void wake();
@@ -596,30 +634,120 @@ function App() {
       clearTimeout(timer);
     };
   }, [asking, key, reads[key] === undefined]);
-  // In review, the coach looks at the move the game continued with, once the
-  // player has rested on it, and says what it makes of it or nothing at all.
-  const told = key + ":" + voice;
+  // Stream coach commentary inside Ask Moku — both for a reviewed game move
+  // ("See why" / Review) and for an explicit live hint ("Ask Moku for a hint").
+  const isReviewGloss = !!(read?.game && !read.game.final);
+  const told = key + ":" + (isReviewGloss ? voice : "hint");
   useEffect(() => {
     const best = read?.lines[0];
-    if (
-      !sync.me?.coach ||
-      voice === "silent" ||
-      !read?.game ||
-      read.game.final ||
-      !best ||
-      read.game.move === best.move ||
-      told in glosses
-    )
+    if (!asking || !read || !best || !sync.me?.coach) return;
+    if (isReviewGloss) {
+      if (voice === "silent" || read.game!.move === best.move) return;
+    } else if (read.game?.final || p.passes >= 2) {
       return;
-    const played = read.game.move;
+    }
+    const existing = glosses[told];
+    if (existing !== undefined && (existing === null || existing.done)) return;
+    const played = isReviewGloss ? read.game!.move : undefined;
+    const ctrl = new AbortController();
+    const delay = review ? 220 : 0;
     const timer = setTimeout(() => {
-      setGlosses((all) => ({ ...all, [told]: undefined }));
-      void gloss(p, played, voice, g.id).then((text) =>
-        setGlosses((all) => ({ ...all, [told]: text })),
+      setGlosses((all) => ({
+        ...all,
+        [told]: {
+          text: "",
+          done: false,
+          status: "Reading KataGo’s top lines…",
+        },
+      }));
+      void streamGloss(
+        p,
+        {
+          played,
+          voice: isReviewGloss ? voice : "coach",
+          game: g.id,
+        },
+        {
+          signal: ctrl.signal,
+          onStatus: (_phase, label) =>
+            setGlosses((all) => {
+              const cur = all[told];
+              return cur && !cur.done
+                ? { ...all, [told]: { ...cur, status: label } }
+                : all;
+            }),
+          onDelta: (chunk) =>
+            setGlosses((all) => {
+              const cur = all[told];
+              return {
+                ...all,
+                [told]: {
+                  text: (cur?.text ?? "") + chunk,
+                  done: false,
+                  status: cur?.status,
+                },
+              };
+            }),
+          onDone: (finalText) =>
+            setGlosses((all) => ({
+              ...all,
+              [told]: finalText ? { text: finalText, done: true } : null,
+            })),
+        },
       );
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [read, told, sync.me?.coach]);
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [asking, read, told, isReviewGloss, sync.me?.coach, voice]);
+  // Interactive variation playback: animate move-by-move (1 -> 2 -> 3) when a
+  // reading arrives or the player picks another candidate.
+  const playback = useMemo(
+    () => (read ? stepOverlay(read, pick, p, varStep) : null),
+    [read, pick, p, varStep],
+  );
+  const totalSteps = playback?.steps.length ?? 0;
+  useEffect(() => {
+    setInsightHoverPoint(null);
+    setBoardHoverPoint(null);
+    setPinnedPoint(null);
+    if (!asking || !read) {
+      setVarStep(0);
+      setVarPlaying(false);
+      return;
+    }
+    const chosen = read.lines[pick] ?? read.lines[0];
+    const len = chosen ? Math.min((chosen.pv.length ? chosen.pv : [chosen.move]).length, 8) : 0;
+    if (!len) {
+      setVarStep(0);
+      setVarPlaying(false);
+      return;
+    }
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setVarStep(len);
+      setVarPlaying(false);
+    } else {
+      setVarStep(1);
+      setVarPlaying(len > 1);
+    }
+  }, [asking, key, pick, !!read]);
+  useEffect(() => {
+    if (!varPlaying || !asking || totalSteps <= 1) return;
+    if (varStep >= totalSteps) {
+      setVarPlaying(false);
+      return;
+    }
+    const id = setTimeout(() => {
+      setVarStep((s) => {
+        const nextStep = Math.min(totalSteps, s + 1);
+        if (nextStep >= totalSteps) setVarPlaying(false);
+        return nextStep;
+      });
+    }, 650);
+    return () => clearTimeout(id);
+  }, [varPlaying, varStep, totalSteps, asking]);
   const prev = useRef(g);
   useEffect(() => {
     if (
@@ -747,9 +875,7 @@ function App() {
             : "pleased"
           : "idle";
   const voiceName = voices.find((v) => v.id === voice)!.name;
-  const rank = level.games
-    ? (level.settled ? "" : "About ") + rankName(level.grade)
-    : "Unranked";
+  const rank = level.games ? rankName(level.grade) : "Unranked";
   const panelTitle = {
     settings: "Settings",
     games: "Games",
@@ -798,10 +924,38 @@ function App() {
       />
     ));
   }
-  // What the engine's read draws on the board.
-  const { marks, path } = read
-    ? overlay(read, pick, p)
-    : { marks: undefined, path: undefined };
+  // What the engine's read draws on the board (stepped interactively).
+  // Hovering/tapping inside Insight rings the board intersection; hovering on
+  // the board highlights matching coordinates and steps inside Insight.
+  const boardFocusPoint = insightHoverPoint ?? pinnedPoint;
+  const insightActivePoint = boardHoverPoint ?? insightHoverPoint ?? pinnedPoint;
+  const boardPos = playback ? playback.boardPos : p;
+  const marks = playback?.marks;
+  const varLine = playback?.line;
+  const varSteps = playback?.steps ?? [];
+  const activeGloss = glosses[told];
+  const handleStep = (n: number) => {
+    setVarPlaying(false);
+    setVarStep(Math.max(0, Math.min(totalSteps, n)));
+  };
+  const handleTogglePlay = () => {
+    if (varPlaying) {
+      setVarPlaying(false);
+      return;
+    }
+    if (!totalSteps) return;
+    if (varStep >= totalSteps || varStep === 0) {
+      setVarStep(1);
+      setVarPlaying(totalSteps > 1);
+    } else {
+      setVarPlaying(true);
+    }
+  };
+  const handleSelectPoint = (idx: number) => {
+    setPinnedPoint((cur) => (cur === idx ? null : idx));
+    const found = varSteps.find((s) => s.move === idx);
+    if (found) handleStep(found.num);
+  };
   const active = games.filter((x) => !finished(x));
   const before = useMemo(
     () => progress(games.filter((x) => x.id !== g.id)),
@@ -830,12 +984,29 @@ function App() {
         {finishes.map((f) => (
           <button
             key={f}
-            aria-label={f}
+            aria-label={f === "Manaburn" ? "Manaburn board" : f}
             aria-pressed={finish === f}
             onClick={() => look({ finish: f })}
           >
             <Surface finish={f} />
             <span>{f}</span>
+          </button>
+        ))}
+      </div>
+      <h4>Stones</h4>
+      <div className="swatches stone-swatches" role="group" aria-label="Stones">
+        {stoneStyles.map((s) => (
+          <button
+            key={s.id}
+            aria-label={`${s.name} stones: ${s.sub}`}
+            aria-pressed={stones === s.id}
+            onClick={() => look({ stones: s.id })}
+          >
+            <StoneSwatch styleId={s.id} />
+            <span className="stone-label">
+              <b>{s.name}</b>
+              <small>{s.sub}</small>
+            </span>
           </button>
         ))}
       </div>
@@ -918,6 +1089,11 @@ function App() {
     );
   return (
     <>
+      <ManaburnRoom
+        active={room === "manaburn"}
+        paused={asking}
+        themePref={theme}
+      />
       <header className="top">
         <button
           className="brand"
@@ -1012,13 +1188,13 @@ function App() {
             )}
           </div>
           <button
-            className="account"
+            className={"account" + (synced ? " synced" : "")}
             aria-label={"Account: " + accountLine}
             title={accountLine}
             onClick={() => open("account")}
           >
             {synced ? <UserRoundCheck /> : <UserRound />}
-            <span>{synced ? "Signed in" : "Guest"}</span>
+            {!synced && <span>Guest</span>}
           </button>
 
           <Icon
@@ -1031,33 +1207,46 @@ function App() {
       </header>
       {space === "learn" ? (
         <main inert={sheet} className="study">
-          <Learn play={() => visit("play")} practice={puzzle} />
+          <Learn play={() => visit("play")} practice={puzzle} finish={finish} />
         </main>
       ) : space === "puzzles" ? (
         <main inert={sheet} className="study">
-          <section className="library">
+          <section className="library" data-calm="">
             <h1>Puzzles</h1>
             <h3>Starter puzzles</h3>
-            {starters.map((l) => (
-              <Row
-                key={l.name}
-                lead={<Mini pos={l.start} />}
-                label={l.name}
-                sub={l.task}
-                act={() => puzzle(l)}
-              />
-            ))}
+            <div className="puzzle-grid">
+              {starters.map((l) => (
+                <button
+                  key={l.name}
+                  className="puzzle-card"
+                  onClick={() => puzzle(l)}
+                >
+                  <Mini pos={l.start} finish={finish} large />
+                  <span>
+                    <strong>{l.name}</strong>
+                    <small>{l.task}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
             <h3>From your games</h3>
-            {personal.map((l, i) => (
-              <Row
-                key={i}
-                lead={<Mini pos={l.start} />}
-                label={l.name}
-                sub={l.task}
-                act={() => puzzle(l)}
-              />
-            ))}
-            {!personal.length && (
+            {personal.length > 0 ? (
+              <div className="puzzle-grid">
+                {personal.map((l, i) => (
+                  <button
+                    key={i}
+                    className="puzzle-card"
+                    onClick={() => puzzle(l)}
+                  >
+                    <Mini pos={l.start} finish={finish} large />
+                    <span>
+                      <strong>{l.name}</strong>
+                      <small>{l.task}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
               <p>
                 Finish a game with a chance to capture. You’ll find the position
                 here to try again.
@@ -1067,7 +1256,10 @@ function App() {
         </main>
       ) : (
         <main inert={sheet}>
-          <section className="table">
+          <section
+            className={"table" + (lesson ? " puzzle" : "")}
+            data-calm=""
+          >
             <div className="across">
               {solo || lesson || review ? (
                 <button
@@ -1101,16 +1293,19 @@ function App() {
               {across}
             </div>
             <Board
-              p={p}
+              p={boardPos}
               move={move}
               finish={finish}
+              stones={stones}
               locked={locked}
               coordinates={coordinates}
               territory={p.passes === 2 ? tally.territory : undefined}
               hint={hint?.move}
               marks={marks}
-              line={path}
+              line={varLine}
               owner={land ? read?.ownership : undefined}
+              focusPoint={asking ? boardFocusPoint : null}
+              onHoverPoint={asking ? setBoardHoverPoint : undefined}
             />
             {asking && !lesson && p.passes < 2 && (
               <Insight
@@ -1122,12 +1317,26 @@ function App() {
                 choose={setPick}
                 land={land}
                 setLand={setLand}
-                gloss={glosses[told]}
-                considering={told in glosses && glosses[told] === undefined}
+                gloss={activeGloss?.text || null}
+                streaming={!!(activeGloss && !activeGloss.done && activeGloss.text)}
+                statusLabel={activeGloss?.status}
+                considering={!!(activeGloss && !activeGloss.done && !activeGloss.text)}
+                steps={varSteps}
+                step={varStep}
+                playing={varPlaying}
+                onStep={handleStep}
+                onTogglePlay={handleTogglePlay}
+                activePoint={insightActivePoint}
+                onHoverPoint={setInsightHoverPoint}
+                onSelectPoint={handleSelectPoint}
                 retry={() => setReads(({ [key]: _, ...rest }) => rest)}
                 close={() => {
                   setAsking(false);
                   setLand(false);
+                  setVarPlaying(false);
+                  setInsightHoverPoint(null);
+                  setBoardHoverPoint(null);
+                  setPinnedPoint(null);
                 }}
               />
             )}
@@ -1479,18 +1688,6 @@ function App() {
                   {gameList(games.filter(finished))}
                 </>
               )}
-              <button className="status" onClick={() => open("account")}>
-                {synced ? <UserRoundCheck /> : <UserRound />}
-                <span>
-                  {accountLine}
-                  <small>
-                    {synced
-                      ? "Sign in on another device to find them there."
-                      : "Sign in to keep them and find them on any device."}
-                  </small>
-                </span>
-                <ChevronRight />
-              </button>
             </>
           )}
           {panel === "invite" && (

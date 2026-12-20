@@ -165,13 +165,32 @@ export function Drawer({
 }
 
 /** A thumbnail of the position as it stands. */
-export function Mini({ pos }: { pos: Position }) {
+export function Mini({
+  pos,
+  finish,
+  large = false,
+}: {
+  pos: Position;
+  finish?: string;
+  large?: boolean;
+}) {
   const n = pos.size;
   const c = 100 / n;
+  const stars = n === 9 ? [2, 6] : n === 13 ? [3, 9] : [3, 9, 15];
   return (
-    <svg className="mini" viewBox="0 0 100 100" aria-hidden>
+    <svg
+      className={"mini" + (large ? " large" : "")}
+      data-finish={finish}
+      viewBox="0 0 100 100"
+      aria-hidden
+    >
       <rect width="100" height="100" rx="9" />
-      <g stroke="#67472d" opacity=".56" strokeWidth={n > 13 ? 0.48 : 0.72}>
+      <g
+        className="mini-grid"
+        stroke="var(--mini-grid, #67472d)"
+        opacity=".56"
+        strokeWidth={n > 13 ? 0.48 : large ? 0.65 : 0.72}
+      >
         {Array.from({ length: n }, (_, i) => (
           <path
             key={i}
@@ -179,6 +198,21 @@ export function Mini({ pos }: { pos: Position }) {
           />
         ))}
       </g>
+      {large && (
+        <g className="mini-stars" fill="var(--mini-star, var(--mini-grid, #67472d))" opacity=".72">
+          {stars.flatMap((x) =>
+            stars.map((y) => (
+              <circle
+                key={x + "-" + y}
+                cx={(x + 0.5) * c}
+                cy={(y + 0.5) * c}
+                r={n === 19 ? 0.7 : 1.05}
+              />
+            )),
+          )}
+          {n !== 19 && <circle cx={50} cy={50} r={1.05} />}
+        </g>
+      )}
       {pos.board.map((stone, i) =>
         stone ? (
           <circle
@@ -186,7 +220,7 @@ export function Mini({ pos }: { pos: Position }) {
             className={"m" + stone}
             cx={((i % n) + 0.5) * c}
             cy={(Math.floor(i / n) + 0.5) * c}
-            r={c * 0.47}
+            r={c * 0.46}
           />
         ) : null,
       )}
