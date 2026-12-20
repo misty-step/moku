@@ -625,13 +625,13 @@ function App() {
         setSaid(null);
         commit({ ...g, pos, moments, updated: Date.now() });
         // The engine measured a cost: ask the coach whether it has something
-        // to say. Its words arrive when ready, if the board hasn't moved on.
+        // to say. On free plans, keep the 3 free Ask Moku replies intact until
+        // the player asks Moku directly or explicitly switches to Coach voice.
         const coachingState = sync.me?.coaching;
         const canSpeakPassively =
           !coachingState ||
           coachingState.plan === "pro" ||
-          (coachingState.freeRemaining > 0 &&
-            (voice === "coach" || worthNoting(you!)));
+          (coachingState.freeRemaining > 0 && voice === "coach");
         if (
           you &&
           you.loss > 0 &&

@@ -162,8 +162,10 @@
   flex-wrap: wrap;
 }
 .prompts button {
+  width: auto;
+  flex: none;
   font-size: 13px;
-  padding: 0 10px;
+  padding: 0 12px;
   min-height: 34px;
   background: var(--tint);
   border-radius: 24px;
@@ -214,7 +216,13 @@
   color: var(--muted);
   padding-inline: 2px;
 }
+.coaching-meta span {
+  white-space: nowrap;
+}
 .coaching-meta .meta-link {
+  width: auto;
+  flex: none;
+  white-space: nowrap;
   min-height: 28px;
   padding: 0 6px;
   font-size: 12px;
