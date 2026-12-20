@@ -1,3 +1,4 @@
+import { discussion, extend } from "./branch";
 import { initial, play, replay, score } from "./go";
 import * as accounts from "./accounts";
 import { choose, point, query, reading, verdict, type KataTurn } from "./kata";
@@ -15,7 +16,6 @@ import {
 import { address, auth, scopes, signIn, type Auth, type AuthEnv } from "./auth";
 import { v1 } from "./api";
 import { unpack } from "./record";
-import { renderReportPage } from "./report";
 import { browserEvent, capture, failure, type Signals } from "./telemetry";
 import type { Color, Game, Position, Size } from "./types";
 export { Engine } from "./engine";
@@ -133,7 +133,7 @@ async function moku(
     if (!response.ok) throw new Error("Engine answered " + response.status);
     return (await response.json()) as KataTurn[];
   };
-  if (!["move", "ask", "explain"].includes(action))
+  if (!["move", "ask", "explain", "follow"].includes(action))
     return error("Not found.", 404);
   if (!(await allowed(request, env, "moku", seat)))
     return error("Moku needs a moment to catch up. Try again shortly.", 429);
@@ -282,6 +282,100 @@ async function moku(
   if (pos.passes >= 2) return error("This game is over.", 409);
   const started = Date.now();
   try {
+    if (action === "follow") {
+      const { question, recommended, played, selected } = data as {
+        question: string;
+        recommended: number;
+        played?: number;
+        selected: number[];
+      };
+      if (
+        typeof question !== "string" ||
+        !question.trim() ||
+        question.length > 180 ||
+        !play(pos, recommended) ||
+        (played !== undefined && !play(pos, played)) ||
+        !Array.isArray(selected) ||
+        selected.length > 8 ||
+        !extend(pos, selected)
+      )
+        return error("Check the moves and ask a short question.");
+      const dialogue = discussion(
+        pos,
+        question,
+        recommended,
+        played,
+        selected,
+        analyze,
+      );
+      if (
+        data.direct !== undefined &&
+        (!Array.isArray(data.direct) ||
+          data.direct.length > 5 ||
+          !data.direct.every((v) => typeof v === "string" && v.length <= 4))
+      )
+        return error("Enter up to five moves.");
+      const previous =
+        typeof data.previous === "string"
+          ? data.previous.slice(0, 180)
+          : undefined;
+      // A sequence entered without prose specifies the branch unambiguously.
+      const direct =
+        (data.direct as string[] | undefined) ??
+        (/^(?:[a-z]\d+|pass)(?:[ ,]+(?:[a-z]\d+|pass))*$/i.test(question.trim())
+          ? question.trim().split(/[ ,]+/)
+          : undefined);
+      const lesson = await teach(
+        env,
+        env.DB,
+        pos,
+        undefined,
+        "coach",
+        null,
+        {
+          compare_lines: dialogue.check,
+        },
+        0,
+        () => allowed(request, env, "coach", seat, env.COACH_LIMIT),
+        fetch,
+        undefined,
+        undefined,
+        {
+          context: { ...dialogue.context, previous_question: previous },
+          direct,
+        },
+      );
+      const answer = dialogue.answer();
+      void capture(env, ctx, "coach_explained", {
+        runtime: "worker",
+        source: lesson.source,
+        spoke: !!lesson.text,
+        tools: lesson.turn?.calls.join(" "),
+        ms: lesson.turn?.ms,
+        requests: lesson.turn?.requests,
+        cost_usd: lesson.turn?.spent.cost,
+      });
+      if (!answer) {
+        if (lesson.source === "busy")
+          return error("Too many questions. Try again in a minute.", 429);
+        if (
+          lesson.source === "off" ||
+          lesson.source === "capped" ||
+          lesson.turn?.why === "unreachable" ||
+          lesson.turn?.why?.startsWith("answered ")
+        )
+          return error(
+            "The coach is unavailable right now. Try again later.",
+            503,
+          );
+        return error(
+          "Which legal moves should I test? Enter the coordinates in order, starting with " +
+            (pos.turn === 1 ? "Black" : "White") +
+            ".",
+        );
+      }
+      return json({ ...answer, text: lesson.text });
+    }
     if (action === "move") {
       const grade = opponent(Number.isFinite(data.grade) ? +data.grade! : 25);
       const turns = await analyze(
@@ -342,6 +436,7 @@ async function moku(
     }
     return json(read);
   } catch (e) {
+    if (action === "follow" && e instanceof RangeError) return error(e.message);
     failure(env, ctx, "engine " + action, e);
     return error("Moku can’t reach the engine right now. Try again.", 503);
   }
@@ -482,28 +577,17 @@ async function route(request: Request, env: Env, ctx: ExecutionContext) {
     const wantsHtml =
       !rawRequested &&
       (request.headers.get("accept") ?? "").includes("text/html");
-    const assetReq = new Request(
-      new URL("/docs/coach-eval-report.md", request.url),
-      { method: "GET" },
-    );
-    const asset = await env.ASSETS.fetch(assetReq);
+    const file = wantsHtml
+      ? "/docs/coach-eval-view"
+      : "/docs/coach-eval-report.md";
+    const asset = await env.ASSETS.fetch(new URL(file, request.url));
     if (!asset.ok) return asset;
-    if (wantsHtml) {
-      const md = await asset.text();
-      return new Response(renderReportPage(md), {
-        status: 200,
-        headers: {
-          "content-type": "text/html; charset=utf-8",
-          "cache-control": "no-cache",
-        },
-      });
-    }
-    return new Response(await asset.text(), {
-      status: 200,
-      headers: {
-        "content-type": "text/markdown; charset=utf-8",
-        "cache-control": "no-cache",
-      },
+    const headers = new Headers(asset.headers);
+    if (!wantsHtml) headers.set("content-type", "text/markdown; charset=utf-8");
+    headers.set("cache-control", "no-cache");
+    headers.set("vary", "Accept");
+    return new Response(request.method === "HEAD" ? null : asset.body, {
+      headers,
     });
   }
   if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);

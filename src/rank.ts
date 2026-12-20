@@ -4,7 +4,14 @@ export const strongest = -8;
 export const clamp = (grade: number) =>
   Math.min(weakest, Math.max(strongest, grade));
 export function rankName(grade: number) {
+  return rank(grade, "full");
+}
+export function shortRank(grade: number) {
+  return rank(grade, "short");
+}
+function rank(grade: number, style: "full" | "short") {
   const g = Math.round(clamp(grade));
+  if (style === "short") return g > 0 ? g + "k" : 1 - g + "d";
   return g > 0 ? g + " kyu" : 1 - g + " dan";
 }
 

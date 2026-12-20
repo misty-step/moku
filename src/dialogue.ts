@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from "react";
+import type { Comparison } from "./branch";
+import type { Position, Read } from "./types";
+import { api } from "./online";
+import { point } from "./teacher";
+
+export type Exchange = Comparison & { question: string };
+export type Thread = {
+  history: Exchange[];
+  active?: Exchange;
+  pending?: string;
+  error?: string;
+};
+export type Action =
+  | { type: "ask"; question: string }
+  | { type: "answer"; answer: Comparison }
+  | { type: "fail"; error: string }
+  | { type: "show"; item?: Exchange };
+export function update(thread: Thread, action: Action): Thread {
+  const { history, active, pending } = thread;
+  switch (action.type) {
+    case "ask":
+      return { history, active, pending: action.question };
+    case "fail":
+      return { history, active, error: action.error };
+    case "show":
+      return { history, active: action.item };
+    case "answer": {
+      if (!pending) return thread;
+      const item = { question: pending, ...action.answer };
+      return { history: [item, ...history], active: item };
+    }
+  }
+}
+
+export function useDiscussion(
+  key: string,
+  p: Position,
+  base: Read | undefined,
+  pick: number,
+  choose: (n: number) => void,
+) {
+  const [thread, setThread] = useState<Thread>({ history: [] });
+  const generation = useRef(0);
+  useEffect(() => {
+    setThread({ history: [] });
+    return () => {
+      generation.current++;
+    };
+  }, [key]);
+  const { active } = thread;
+  const read =
+    base && active
+      ? {
+          ...base,
+          lines: active.lines,
+          visits: active.lines.reduce((n, l) => n + l.visits, 0),
+          game: undefined,
+          pass: undefined,
+        }
+      : base;
+  const show = (item?: Exchange) => {
+    generation.current++;
+    choose(0);
+    setThread(update(thread, { type: "show", item }));
+  };
+  async function ask(question: string, force?: number[]) {
+    if (!base || !read || !question.trim() || thread.pending) return;
+    const generationAtStart = ++generation.current;
+    const waiting = update(thread, { type: "ask", question });
+    setThread(waiting);
+    try {
+      const answer = await api<Comparison>("/moku/follow", {
+        data: {
+          size: p.size,
+          moves: p.moves,
+          played: base.game?.move,
+          recommended: base.lines[0].move,
+          selected: (read.lines[pick] ?? read.lines[0]).pv.slice(0, 8),
+          question,
+          direct: force?.map((i) => point(i, p.size)),
+          previous: active?.question,
+        },
+        timeout: 90000,
+      });
+      if (generationAtStart !== generation.current) return;
+      choose(0);
+      setThread(update(waiting, { type: "answer", answer }));
+    } catch (e) {
+      if (generationAtStart === generation.current)
+        setThread(
+          update(waiting, { type: "fail", error: (e as Error).message }),
+        );
+    }
+  }
+  return { thread, show, ask, read, base };
+}
+export type Dialogue = ReturnType<typeof useDiscussion>;

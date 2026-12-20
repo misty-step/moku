@@ -42,12 +42,18 @@ about its play or its advice is hand-written.
   engine's top candidates, the line it expects after each, the estimated
   score for each (win chances under Read by KataGo), how the move played in the game compares, and an optional
   territory estimate, with the coach's words beneath when it had any. The
-  playout count is printed under it.
+  playout count is printed under it. Tap **Why not…?** or ask about a reply
+  in your own words. To force a specific sequence type up to five coordinates
+  in order, e.g. `F7 H7`. The coach's `compare_lines` tool validates the moves
+  and runs KataGo after each proposed sequence, not just at the starting board.
+  Switch lines to compare them or return to **Original read**. Follow-ups
+  share the voice budget, never use account history, and stay in the open
+  drawer rather than the shared explanation cache.
 - **What the coach costs.** It needs `OPENROUTER_API_KEY`; without it Moku
   plays and reads but does not speak. The model is `COACH_MODEL`, by default
   `google/gemini-helium`, chosen by the benchmark in
   [`docs/coach-eval-report.md`](docs/coach-eval-report.md) (served by the app
-  at `/docs/coach-eval-report.md`); Claude Haiku and
+  in Settings → Go coach evaluation, or at `/docs/coach-eval-report`); Claude Haiku and
   Sonnet are refused whatever the variable says. A turn is a few requests to
   the model (one to look, one to answer) and costs about half a US cent.
   Spend is fenced four ways: a turn may make at most five requests, what was

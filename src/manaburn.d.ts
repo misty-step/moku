@@ -6,8 +6,6 @@ declare module "@misty-step/manaburn/field.mjs" {
     setColors(colors?: {
       canvas?: [string, string];
       ink?: [string, string];
-      primary?: [string, string];
-      secondary?: [string, string];
       accent?: [string, string];
     }): void;
     tune(next?: {

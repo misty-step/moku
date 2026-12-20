@@ -44,6 +44,8 @@ const said = (p: Page) => p.locator(".speech .says");
 try {
   const p = await page(1440, 960);
   await shot(p, "opening");
+  assert.equal(await p.locator(".byline .rank-badge").innerText(), "24k");
+  assert.equal(await p.locator(".voice-state").innerText(), "Quiet");
   const board = p.locator(".board");
   const fixed = await board.boundingBox();
   for (const name of ["Games", "Settings"]) {
@@ -54,6 +56,21 @@ try {
   }
   await click(p, "Games", "Settings");
   await p.getByRole("dialog", { name: "Settings" }).waitFor();
+  const matte = btn(p, /^Matte stones/);
+  await matte.hover();
+  const stoneCard = await matte.boundingBox();
+  const room = await p.getByRole("heading", { name: "Room" }).boundingBox();
+  assert(stoneCard && room && stoneCard.y + stoneCard.height + 8 <= room.y);
+  assert(
+    await matte.evaluate((card) => {
+      const r = card.getBoundingClientRect();
+      return [...card.children].every((child) => {
+        const c = child.getBoundingClientRect();
+        return c.top >= r.top + 4 && c.bottom <= r.bottom - 4;
+      });
+    }),
+    "Stone preview and label should sit inside the hover fill",
+  );
   assert.deepEqual(await board.boundingBox(), fixed);
   await click(p, "Games");
   await p.getByRole("dialog", { name: "Games" }).waitFor();
@@ -119,6 +136,15 @@ try {
   await p.keyboard.press("Escape");
   await p.locator(".manaburn-room canvas").waitFor();
   await shot(p, "manaburn");
+  await p.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await p.waitForTimeout(500);
+  const field = () =>
+    p.screenshot({ clip: { x: 100, y: 120, width: 150, height: 360 } });
+  const still = await field();
+  await p.mouse.move(160, 280);
+  await p.waitForTimeout(400);
+  assert(still.equals(await field()), "Reduced motion should freeze Manaburn");
+  await p.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await click(p, /^Board and room/, "Kaya", /^Classic stones/, "Paper");
   await p.keyboard.press("Escape");
   const bg = () =>
@@ -150,6 +176,7 @@ try {
   await click(p, "A1");
   await p.getByText("Move 4", { exact: true }).waitFor();
   assert.equal(await said(p).count(), 0);
+  assert.equal(await p.locator(".voice-state").innerText(), "Silent");
   await click(p, "Undo");
   await p.getByText("Move 2", { exact: true }).waitFor();
 
@@ -161,6 +188,7 @@ try {
   await p.getByText("Move 4", { exact: true }).waitFor();
   await said(p).waitFor({ timeout: 90_000 });
   const remark = await said(p).innerText();
+  assert.equal(await p.locator(".voice-state").innerText(), "Coaching");
   assert.match(remark, /\bA1\b/);
   assert.match(remark, /\b[B-HJ][1-9]\b/);
   assert.doesNotMatch(remark, filler);
@@ -244,12 +272,20 @@ try {
   );
   await p.getByText(/wins by/).waitFor();
   await shot(p, "territory");
+  const newGame = p.locator(".across button.primary");
+  assert.equal(await newGame.innerText(), "New game");
+  await click(p, "New game", "Close");
   assert.equal(await p.locator(".land").count(), 2);
   await click(p, "Score");
   await p.getByRole("heading", { name: /White wins by 6½/ }).waitFor();
   await p.getByRole("row", { name: /For playing second.*6½/ }).waitFor();
   await shot(p, "score");
-  await click(p, "Close");
+  assert.equal(await p.locator("dialog button.primary").innerText(), "New game");
+  await click(p, "Review game", "Previous move");
+  assert.equal(await newGame.innerText(), "New game");
+  await click(p, "New game", "Close", "Done");
+  // Compare puzzle and regular boards at the same viewport.
+  await p.setViewportSize({ width: 1440, height: 960 });
   await click(p, "Puzzles", /^One last/);
   const puzzleBox = await p.locator(".board").boundingBox();
   assert(
@@ -261,14 +297,10 @@ try {
   await click(p, "Puzzles", /^Two eyes/, "C9");
   await p.getByText("Solved", { exact: true }).waitFor();
   await shot(p, "puzzle");
-  await click(
-    p,
-    "Exit puzzle",
-    "Games",
-    "New game",
-    "19 × 19",
-    /^Play with Moku/,
-  );
+  await click(p, "Exit puzzle", "Games");
+  // A finished board also offers New game behind the Games drawer.
+  await p.getByRole("dialog").getByRole("button", { name: "New game" }).click();
+  await click(p, "19 × 19", /^Play with Moku/);
   await btn(p, "E5").focus();
   await p.keyboard.press("ArrowRight");
   await p.keyboard.press("Enter");

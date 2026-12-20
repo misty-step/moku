@@ -69,22 +69,23 @@ export function ManaburnRoom({
     });
 
     if (field.inspect().ok) {
+      // Pin the drifting organic form; otherwise dark mode picks caustics.
+      field.setForm("organic");
       fieldRef.current = field;
       setFallback2d(false);
       field.setColors({
         canvas: ["#F5F2EA", "#13171C"],
         ink: ["#1B1A16", "#8F99A6"],
-        primary: ["#D23F1E", "#E85B3A"],
-        secondary: ["#D23F1E", "#E85B3A"],
+        accent: ["#D23F1E", "#E85B3A"],
       });
       field.tune({
         cell: 4,
         dot: 0.68,
         count: 4,
-        speed: 0.52,
+        speed: 0.32,
         balance: -0.05,
         calm: 48,
-        lens: 0.48,
+        lens: 0.2,
         ripple: 0.45,
       });
       field.pause(paused);
@@ -132,7 +133,7 @@ export function ManaburnRoom({
       size: 1.3,
       rest: 0.18,
       glow: 0.65,
-      twinkle: 0.6,
+      twinkle: 0.2,
       decay: 1.35,
       reach: 120,
       push: 6,

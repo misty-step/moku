@@ -24,6 +24,9 @@ import {
   SlidersHorizontal,
   CornerDownRight,
   MessageCircle,
+  MessageCircleDashed,
+  MessageCircleMore,
+  MessageCircleOff,
   Minimize,
   Monitor,
   Moon,
@@ -42,6 +45,8 @@ import {
 } from "lucide-react";
 import "@misty-step/manaburn/manaburn.css";
 import "./style.css";
+import "./dialogue.css";
+import {useDiscussion} from "./dialogue";
 import {
   Board,
   StoneSwatch,
@@ -89,7 +94,7 @@ import {
   type Voice,
 } from "./teacher";
 import type { Cell, Game, Position, Read, Size, Verdict } from "./types";
-import { Drawer, Icon, Mark, Mini, Moku, Row, type Mood } from "./ui";
+import { Drawer, Icon, Mark, Mini, Moku, RankBadge, Row, type Mood } from "./ui";
 
 type Panel =
   | "games"
@@ -703,21 +708,26 @@ function App() {
   }, [asking, read, told, isReviewGloss, sync.me?.coach, voice]);
   // Interactive variation playback: animate move-by-move (1 -> 2 -> 3) when a
   // reading arrives or the player picks another candidate.
+  const dialogue = useDiscussion(g.id + ":" + key + ":" + asking, p, read, pick, (n) => {
+    setPick(n);
+    setLand(false);
+  });
+  const variation = dialogue.read;
   const playback = useMemo(
-    () => (read ? stepOverlay(read, pick, p, varStep) : null),
-    [read, pick, p, varStep],
+    () => (variation ? stepOverlay(variation, pick, p, varStep) : null),
+    [variation, pick, p, varStep],
   );
   const totalSteps = playback?.steps.length ?? 0;
   useEffect(() => {
     setInsightHoverPoint(null);
     setBoardHoverPoint(null);
     setPinnedPoint(null);
-    if (!asking || !read) {
+    if (!asking || !variation) {
       setVarStep(0);
       setVarPlaying(false);
       return;
     }
-    const chosen = read.lines[pick] ?? read.lines[0];
+    const chosen = variation.lines[pick] ?? variation.lines[0];
     const len = chosen ? Math.min((chosen.pv.length ? chosen.pv : [chosen.move]).length, 8) : 0;
     if (!len) {
       setVarStep(0);
@@ -732,7 +742,7 @@ function App() {
       setVarStep(1);
       setVarPlaying(len > 1);
     }
-  }, [asking, key, pick, !!read]);
+  }, [asking, key, pick, !!variation, dialogue.thread.active]);
   useEffect(() => {
     if (!varPlaying || !asking || totalSteps <= 1) return;
     if (varStep >= totalSteps) {
@@ -745,9 +755,9 @@ function App() {
         if (nextStep >= totalSteps) setVarPlaying(false);
         return nextStep;
       });
-    }, 650);
+    }, dialogue.thread.active ? 1050 : 650);
     return () => clearTimeout(id);
-  }, [varPlaying, varStep, totalSteps, asking]);
+  }, [varPlaying, varStep, totalSteps, asking, dialogue.thread.active]);
   const prev = useRef(g);
   useEffect(() => {
     if (
@@ -817,7 +827,7 @@ function App() {
                   ? "I pass. Pass too and we’ll count the board."
                   : "";
   // Plain status for everything that isn't Moku talking.
-  const status = lesson
+  const status = dialogue.thread.active ? "Exploring a line · Your game stays unchanged." : lesson
     ? answer === null
       ? lesson.task
       : "Solved. " + lesson.lesson
@@ -850,13 +860,11 @@ function App() {
                 " · " +
                 timeLeft(g)
             : solo
-              ? level.games
-                ? "Playing at " + rankName(opponent(level.grade))
-                : "Finding your level"
+              ? ""
               : p.passes
                 ? color(3 - p.turn) + " passed. Pass again to count."
                 : color(p.turn) + " to play.");
-  const line = notice || hint?.reason || speech;
+  const line = dialogue.thread.active ? "" : notice || hint?.reason || speech;
   const title = lesson
     ? lesson.name
     : review
@@ -875,6 +883,20 @@ function App() {
             : "pleased"
           : "idle";
   const voiceName = voices.find((v) => v.id === voice)!.name;
+  // Only a visible coach remark counts; the welcome and engine status do not.
+  const coaching = dialogue.thread.active
+    ? !!dialogue.thread.active.text
+    : (!!speaking && line === speaking.text) || (asking && !!glosses[told]?.text);
+  const VoiceIcon = coaching
+    ? MessageCircleMore
+    : voice === "silent"
+      ? MessageCircleOff
+      : MessageCircleDashed;
+  const voiceState = coaching
+    ? "Coaching"
+    : voice === "silent"
+      ? "Silent"
+      : "Quiet";
   const rank = level.games ? rankName(level.grade) : "Unranked";
   const panelTitle = {
     settings: "Settings",
@@ -1027,7 +1049,13 @@ function App() {
     </>
   );
   let across: ReactNode;
-  if (lesson || review)
+  if (done && !lesson)
+    across = (
+      <button className="primary next-game" onClick={() => open("new")}>
+        <Plus /> New game
+      </button>
+    );
+  else if (lesson || review)
     across = (
       <Icon
         label={review ? "Close review" : "Exit puzzle"}
@@ -1069,12 +1097,6 @@ function App() {
         onClick={() => analyze(speaking.verdict.ply, true)}
       >
         See why <ChevronRight />
-      </button>
-    );
-  else if (end && !g.resigned && !g.online?.timeout)
-    across = (
-      <button className="quiet" onClick={() => open("score")}>
-        Score <ChevronRight />
       </button>
     );
   else
@@ -1277,16 +1299,24 @@ function App() {
                 <div className="byline">
                   <strong>{title}</strong>
                   {solo && !end && !lesson && !review && (
-                    <small>{voiceName}</small>
+                    <>
+                      <RankBadge grade={opponent(level.grade)} />
+                      <small
+                        className={"voice-state" + (coaching ? " active" : "")}
+                        title={"Moku’s voice: " + voiceName}
+                      >
+                        <VoiceIcon /> {voiceState}
+                      </small>
+                    </>
                   )}
                 </div>
                 {line ? (
                   <span className="says" key={line}>
                     {line}
                   </span>
-                ) : (
+                ) : status ? (
                   <span>{status}</span>
-                )}
+                ) : null}
               </div>
               {across}
             </div>
@@ -1295,7 +1325,7 @@ function App() {
               move={move}
               finish={finish}
               stones={stones}
-              locked={locked}
+              locked={locked || !!dialogue.thread.active}
               coordinates={coordinates}
               territory={p.passes === 2 ? tally.territory : undefined}
               hint={hint?.move}
@@ -1307,7 +1337,9 @@ function App() {
             />
             {asking && !lesson && p.passes < 2 && (
               <Insight
-                read={read}
+                key={key}
+                dialogue={dialogue}
+                read={variation}
                 failed={current === "failed"}
                 size={p.size}
                 mover={p.turn}
@@ -1497,9 +1529,16 @@ function App() {
                   </div>
                   <i />
                   {end ? (
-                    <button className="plain" onClick={() => analyze()}>
-                      Review
-                    </button>
+                    <>
+                      {!g.resigned && !g.online?.timeout && (
+                        <button className="plain" onClick={() => open("score")}>
+                          Score
+                        </button>
+                      )}
+                      <button className="plain tinted" onClick={() => analyze()}>
+                        Review
+                      </button>
+                    </>
                   ) : (
                     <>
                       {!g.online && (
@@ -1522,46 +1561,44 @@ function App() {
                         <CornerDownRight />
                         Pass
                       </button>
-                    </>
-                  )}
-                  <div className="popup-wrap">
-                    <Icon
-                      label="More"
-                      icon={Ellipsis}
-                      act={() => toggle("more")}
-                    />
-                    {pop === "more" && (
-                      <div className="popup more">
-                        <small>
-                          Captures · Black {p.captures[0]} · White{" "}
-                          {p.captures[1]}
-                        </small>
-                        {!end && solo && (
-                          <button disabled={locked} onClick={guide}>
-                            <Lightbulb />
-                            Ask Moku for a hint
-                          </button>
-                        )}
-                        <button onClick={() => analyze()}>
-                          <History />
-                          Review game
-                        </button>
-                        <button onClick={() => open("new")}>
-                          <Plus />
-                          New game
-                        </button>
-                        {!end && (
-                          <button
-                            disabled={thinking || busy}
-                            onClick={() => open("resign")}
-                          >
-                            <Flag />
-                            Resign
-                          </button>
+                      <div className="popup-wrap">
+                        <Icon
+                          label="More"
+                          icon={Ellipsis}
+                          act={() => toggle("more")}
+                        />
+                        {pop === "more" && (
+                          <div className="popup more">
+                            <small>
+                              Captures · Black {p.captures[0]} · White{" "}
+                              {p.captures[1]}
+                            </small>
+                            {solo && (
+                              <button disabled={locked} onClick={guide}>
+                                <Lightbulb />
+                                Ask Moku for a hint
+                              </button>
+                            )}
+                            <button onClick={() => analyze()}>
+                              <History />
+                              Review game
+                            </button>
+                            <button onClick={() => open("new")}>
+                              <Plus />
+                              New game
+                            </button>
+                            <button
+                              disabled={thinking || busy}
+                              onClick={() => open("resign")}
+                            >
+                              <Flag />
+                              Resign
+                            </button>
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -1618,6 +1655,7 @@ function App() {
                   void fullscreen();
                 }}
               />
+              <a className="eval-link" href="/docs/coach-eval-report">Go coach evaluation</a>
               <LegalLinks />
             </>
           )}
@@ -1626,14 +1664,12 @@ function App() {
               {sizes}
               <Row
                 lead={<Moku />}
-                label="Play with Moku"
-                sub={
-                  level.games
-                    ? "Moku plays at " +
-                      rankName(opponent(level.grade)) +
-                      ", a stone above you."
-                    : "A teaching game. You play Black."
+                label={
+                  <>
+                    Play with Moku <RankBadge grade={opponent(level.grade)} />
+                  </>
                 }
+                sub="A teaching game. You play Black."
                 act={() => start(fresh("solo", size))}
               />
               <Row
@@ -1770,7 +1806,7 @@ function App() {
               <p>
                 KataGo reads the board. Gemini Helium explains moves using that
                 reading. Ask for a hint in More or explore a line in Review.{" "}
-                <a href="/docs/coach-eval-report.md">
+                <a href="/docs/coach-eval-report">
                   How Moku’s coach is tested
                 </a>
                 .
@@ -2124,6 +2160,12 @@ function App() {
                   }}
                 />
               </div>
+              <div className="actions">
+                <button className="primary" onClick={() => open("new")}>
+                  New game
+                </button>
+                <button onClick={() => analyze()}>Review game</button>
+              </div>
               <table className="tally">
                 <thead>
                   <tr>
@@ -2198,12 +2240,6 @@ function App() {
                     ))}
                 </>
               )}
-              <div className="actions">
-                <button onClick={() => open("new")}>New game</button>
-                <button className="primary" onClick={() => analyze()}>
-                  Review game
-                </button>
-              </div>
             </>
           )}
           {panel === "rules" && (

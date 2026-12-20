@@ -1,0 +1,155 @@
+.insight {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+  align-content: start;
+}
+@media (min-width: 1180px) {
+  .table:has(.insight) {
+    width: min(var(--goban), calc(100vw - var(--rail) - 400px));
+    right: clamp(
+      0px,
+      calc((var(--goban) + 744px + var(--rail) - 100vw) / 2),
+      180px
+    );
+  }
+  .insight {
+    top: 50%;
+    transform: translateY(-50%);
+    max-height: calc(100dvh - 40px);
+    width: 338px;
+    left: calc(100% + 16px);
+  }
+}
+@media (max-width: 1179px) {
+  .insight {
+    max-height: min(460px, max(260px, 100dvh - 574px));
+  }
+}
+@media (max-width: 680px) {
+  .insight {
+    max-height: max(220px, 100dvh - 560px);
+  }
+}
+.insight .reads {
+  margin: 0;
+}
+.insight .reads strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.insight .reads button span:last-child {
+  white-space: nowrap;
+}
+.answer,
+.follow {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.answer .question {
+  font-weight: 550;
+  color: var(--accent);
+}
+.insight .return-read {
+  font-size: 14px;
+  padding: 0 6px 0 0;
+  gap: 2px;
+  margin-left: -4px;
+  min-height: 36px;
+}
+.follow {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.follow .prompts,
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prompts button {
+  font-size: 13px;
+  padding: 0 10px;
+  min-height: 34px;
+  background: var(--tint);
+  border-radius: 24px;
+  color: var(--accent);
+}
+.prompts button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.composer {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 4px;
+}
+.composer:focus-within {
+  border-color: var(--accent);
+}
+.composer input {
+  border: none;
+  background: none;
+  min-width: 0;
+  outline: none;
+  flex: 1;
+  color: inherit;
+  padding-left: 9px;
+  font: inherit;
+}
+.composer button {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--primary);
+  color: var(--reverse);
+}
+.composer button:disabled {
+  background: var(--tint);
+  color: var(--muted);
+  opacity: 1;
+}
+.follow details button {
+  font-size: 14px;
+  text-align: left;
+  color: var(--accent);
+  min-height: 36px;
+  padding: 4px 0;
+}
+.insight .source {
+  color: var(--muted);
+}
+.eval-link {
+  display: block;
+  color: var(--accent);
+  font-size: 14px;
+  padding: 12px 0;
+  text-underline-offset: 3px;
+}
+@media (max-width: 680px) {
+  .composer input {
+    font-size: 16px;
+  }
+  .insight .answer + .reads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.jump-follow {
+  display: none;
+}
+@media (max-width: 1179px), (max-height: 740px) {
+  .jump-follow {
+    display: inline-flex;
+    color: var(--accent);
+    font-size: 13px;
+    margin-left: auto;
+    padding-inline: 8px;
+  }
+  .follow {
+    scroll-margin-block: 14px;
+  }
+}

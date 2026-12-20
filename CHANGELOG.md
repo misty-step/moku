@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0
+
+- Added bounded, uncached Ask Moku follow-ups with exact KataGo searches after legal variations, comparison playback, and in-drawer history.
+- Pinned organic Manaburn in both themes, contained stone swatch feedback, and surfaced voice activity, compact rank and New game through review.
+- Generate an accessible coach comparison with per-position boards, replies and engine evidence from the archived evaluation at build time.
+
 ## 2.5.0
 
 - Trimmed redundant signed-in chrome (removed `"Signed in"` caption beneath the signed-in profile icon and the Games-drawer sign-in banner) and displayed unsettled skill ranks cleanly (e.g., `27 kyu`) without hedging copy.

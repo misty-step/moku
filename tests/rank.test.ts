@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { opponent, rankName, standing } from "../src/rank";
+import { opponent, rankName, shortRank, standing } from "../src/rank";
 
 test("ranks read as kyu down to 1, then dan up to 9", () => {
   assert.deepEqual([30, 12.4, 1, 0, -3.6, -8, -20, 99].map(rankName), [
@@ -15,6 +15,18 @@ test("ranks read as kyu down to 1, then dan up to 9", () => {
   ]);
   assert.equal(opponent(25), 24);
   assert.equal(opponent(-8), -8);
+});
+
+test("rank badges use the same rounding, bounds and kyu/dan transition", () => {
+  assert.deepEqual([99, 26.4, 1, 0, -3.6, -8, -20].map(shortRank), [
+    "30k",
+    "26k",
+    "1k",
+    "1d",
+    "5d",
+    "9d",
+    "9d",
+  ]);
 });
 
 test("placement moves fast, then settles", () => {

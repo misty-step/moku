@@ -1,5 +1,7 @@
-import { type ReactNode } from "react";
+import type { Dialogue } from "./dialogue";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import {
+  ArrowUp,
   ChevronLeft,
   ChevronRight,
   Pause,
@@ -80,6 +82,7 @@ function LinkedProse({
  * interactive step-by-step variation playback, streaming coach advice, and
  * synchronized coordinate highlighting with the board. */
 export function Insight({
+  dialogue,
   read,
   failed,
   size,
@@ -103,6 +106,7 @@ export function Insight({
   retry,
   close,
 }: {
+  dialogue: Dialogue;
   read?: Read;
   failed: boolean;
   size: number;
@@ -129,20 +133,63 @@ export function Insight({
   retry: () => void;
   close: () => void;
 }) {
+  const {
+    thread: { active, pending, error, history },
+    base,
+    ask,
+    show,
+  } = dialogue;
+  const [question, setQuestion] = useState("");
+  const panel = useRef<HTMLElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (pending || error) form.current?.scrollIntoView({ block: "nearest" });
+    else if (panel.current) {
+      panel.current.scrollTop = 0;
+      if (active && matchMedia("(max-width:1179px)").matches)
+        panel.current.closest(".table")?.scrollIntoView({ block: "start" });
+    }
+  }, [active, pending, error]);
+  const askQuestion = (q: string, force?: number[]) => {
+    if (!q.trim()) return;
+    void ask(q.trim(), force);
+    setQuestion("");
+  };
   const best = read?.lines[0];
   const chosen = read?.lines[pick] ?? best;
+  const prefix = active?.forced[pick] ?? (chosen ? [chosen.move] : []);
   const sign = mover === 1 ? 1 : -1;
   const behind = read?.game && best ? sign * (best.score - read.game.score) : 0;
   const winner = (lead: number) => (lead > 0 ? "Black" : "White");
   const totalSteps = steps.length;
   return (
     <aside
+      ref={panel}
       className="insight"
       aria-label="Moku’s read"
       aria-busy={!read && !failed}
     >
       <header>
-        <h3>Moku’s read</h3>
+        {active ? (
+          <button className="return-read" onClick={() => show()}>
+            <ChevronLeft /> Original read
+          </button>
+        ) : (
+          <h3>Moku’s read</h3>
+        )}
+        {!!read?.lines.length && !pending && (
+          <button
+            className="jump-follow"
+            onClick={() => {
+              form.current?.scrollIntoView({ block: "center" });
+              form.current
+                ?.querySelector("input")
+                ?.focus({ preventScroll: true });
+            }}
+          >
+            Ask more
+          </button>
+        )}
         <Icon label="Close Moku’s read" icon={X} act={close} />
       </header>
       {failed ? (
@@ -169,11 +216,30 @@ export function Insight({
         </div>
       ) : (
         <>
-          <p className="lead">
-            {Math.abs(read.score) < 0.25
-              ? "The score is even."
-              : `${read.score > 0 ? "Black" : "White"} leads by about ${amount(read.score)}.`}
-          </p>
+          {active ? (
+            <div className="answer" aria-live="polite">
+              <p className="question">{active.question}</p>
+              <p>
+                {active.text ? (
+                  <LinkedProse
+                    text={active.text}
+                    size={size}
+                    activePoint={activePoint}
+                    onHover={onHoverPoint}
+                    onSelect={onSelectPoint}
+                  />
+                ) : (
+                  "KataGo found this line, but the coach couldn’t explain it. Try asking again."
+                )}
+              </p>
+            </div>
+          ) : (
+            <p className="lead">
+              {Math.abs(read.score) < 0.25
+                ? "The score is even."
+                : `${read.score > 0 ? "Black" : "White"} leads by about ${amount(read.score)}.`}
+            </p>
+          )}
           <ol className="reads">
             {read.lines.map((l, i) => (
               <li key={i}>
@@ -187,7 +253,11 @@ export function Insight({
                   onBlur={() => onHoverPoint(null)}
                 >
                   <b>{letters[i]}</b>
-                  <strong>{point(l.move, size)}</strong>
+                  <strong>
+                    {active
+                      ? active.forced[i].map((m) => point(m, size)).join(" → ")
+                      : point(l.move, size)}
+                  </strong>
                   <span>{margin(l.score)}</span>
                 </button>
               </li>
@@ -316,67 +386,169 @@ export function Insight({
               </p>
             )
           )}
-          {gloss ? (
-            <p
-              className={"gloss" + (streaming ? " streaming" : "")}
-              aria-live="polite"
-            >
-              <LinkedProse
-                text={gloss}
-                size={size}
-                activePoint={activePoint}
-                onHover={onHoverPoint}
-                onSelect={onSelectPoint}
-              />
-              {streaming && <span className="stream-caret" aria-hidden />}
-            </p>
-          ) : (
-            considering && (
-              <div className="gloss waiting" role="status" aria-live="polite">
-                <Moku mood="thinking" />
-                <span>{statusLabel || "Moku is reading this position…"}</span>
-              </div>
-            )
-          )}
-          <footer>
-            <button
-              className="plain tinted"
-              aria-pressed={land}
-              onClick={() => setLand(!land)}
-            >
-              {land ? "Hide territory" : "Show territory"}
-            </button>
-            <details>
-              <summary title="Click for a plain-English explanation of this read">
-                Read by KataGo · {read.visits} playouts
-              </summary>
-              <p>
-                KataGo explored {read.visits} possible continuations (playouts).
-                Black + and White + show the estimated score lead in points;
-                the percentages below reflect strong play, not your personal
-                odds.
-              </p>
-              <div
-                className="odds"
-                role="img"
-                aria-label={`Black ${percent(read.winrate)}, White ${percent(1 - read.winrate)}`}
+          {!active &&
+            (gloss ? (
+              <p
+                className={"gloss" + (streaming ? " streaming" : "")}
+                aria-live="polite"
               >
-                <i style={{ width: read.winrate * 100 + "%" }} />
-                <span>Black {percent(read.winrate)}</span>
-                <span>White {percent(1 - read.winrate)}</span>
-              </div>
-              <p>
-                Black’s chances by line:{" "}
-                {read.lines
-                  .map((l, i) => letters[i] + " " + percent(l.winrate))
-                  .join(" · ")}
-                {read.game &&
-                  !read.game.final &&
-                  " · Game " + percent(read.game.winrate)}
+                <LinkedProse
+                  text={gloss}
+                  size={size}
+                  activePoint={activePoint}
+                  onHover={onHoverPoint}
+                  onSelect={onSelectPoint}
+                />
+                {streaming && <span className="stream-caret" aria-hidden />}
               </p>
-              <a href="/docs/coach-eval-report">How Moku’s coach is tested</a>
-            </details>
-          </footer>
+            ) : (
+              considering && (
+                <div className="gloss waiting" role="status" aria-live="polite">
+                  <Moku mood="thinking" />
+                  <span>{statusLabel || "Moku is reading this position…"}</span>
+                </div>
+              )
+            ))}
+          {base?.lines.length && best ? (
+            <form
+              ref={form}
+              className="follow"
+              onSubmit={(e) => {
+                e.preventDefault();
+                e.currentTarget.querySelector("input")?.blur();
+                askQuestion(question);
+              }}
+            >
+              {pending ? (
+                <p role="status">Reading “{pending}” with KataGo…</p>
+              ) : (
+                <>
+                  <div className="prompts">
+                    {base.game && base.game.move !== base.lines[0].move ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          askQuestion(
+                            "Why not " + point(base.game!.move, size) + "?",
+                            [base.game!.move],
+                          )
+                        }
+                      >
+                        Why not {point(base.game.move, size)}?
+                      </button>
+                    ) : (
+                      base.lines[1] && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            askQuestion(
+                              "What if I play " +
+                                point(base.lines[1].move, size) +
+                                "?",
+                              [base.lines[1].move],
+                            )
+                          }
+                        >
+                          Why not {point(base.lines[1].move, size)}?
+                        </button>
+                      )
+                    )}
+                    {chosen && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          askQuestion(
+                            "How can they answer " +
+                              prefix.map((m) => point(m, size)).join(" → ") +
+                              "?",
+                            prefix,
+                          )
+                        }
+                      >
+                        Best reply?
+                      </button>
+                    )}
+                  </div>
+                  <div className="composer">
+                    <input
+                      onFocus={() =>
+                        form.current?.scrollIntoView({ block: "nearest" })
+                      }
+                      aria-label="Ask a follow-up"
+                      placeholder="What if I play…"
+                      maxLength={180}
+                      value={question}
+                      onChange={(e) => setQuestion(e.target.value)}
+                    />
+                    <button
+                      aria-label="Send question"
+                      disabled={!question.trim()}
+                    >
+                      <ArrowUp />
+                    </button>
+                  </div>
+                  {error && <p role="alert">{error}</p>}
+                </>
+              )}
+              {history.some((item) => item !== active) && (
+                <details>
+                  <summary>Earlier questions</summary>
+                  {history
+                    .filter((item) => item !== active)
+                    .map((item, i) => (
+                      <button type="button" key={i} onClick={() => show(item)}>
+                        {item.question}
+                      </button>
+                    ))}
+                </details>
+              )}
+            </form>
+          ) : null}
+          {active ? (
+            <small className="source">
+              KataGo · {read.visits} playouts · Practice only
+            </small>
+          ) : (
+            <footer>
+              <button
+                className="plain tinted"
+                aria-pressed={land}
+                onClick={() => setLand(!land)}
+              >
+                {land ? "Hide territory" : "Show territory"}
+              </button>
+              <details>
+                <summary title="Click for a plain-English explanation of this read">
+                  Read by KataGo · {read.visits} playouts
+                </summary>
+                <p>
+                  KataGo explored {read.visits} possible continuations
+                  (playouts). Black + and White + show the estimated score lead
+                  in points; the percentages below reflect strong play, not your
+                  personal odds.
+                </p>
+                <div
+                  className="odds"
+                  role="img"
+                  aria-label={`Black ${percent(read.winrate)}, White ${percent(1 - read.winrate)}`}
+                >
+                  <i style={{ width: read.winrate * 100 + "%" }} />
+                  <span>Black {percent(read.winrate)}</span>
+                  <span>White {percent(1 - read.winrate)}</span>
+                </div>
+                <p>
+                  Black’s chances by line:{" "}
+                  {read.lines
+                    .map((l, i) => letters[i] + " " + percent(l.winrate))
+                    .join(" · ")}
+                  {read.game &&
+                    !read.game.final &&
+                    " · Game " + percent(read.game.winrate)}
+                </p>
+                <a href="/docs/coach-eval-report">How Moku’s coach is tested</a>
+              </details>
+            </footer>
+          )}
         </>
       )}
     </aside>

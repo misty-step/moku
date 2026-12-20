@@ -1,10 +1,10 @@
 {
   "name": "moku",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && vite build && mkdir -p dist/docs && cp docs/coach-eval-report.md dist/docs/",
+    "build": "tsc --noEmit && vite build && mkdir -p dist/docs && cp docs/coach-eval-report.md dist/docs/ && tsx evals/coach-eval/page.ts",
     "test": "tsx --test tests/*.test.ts",
     "test:evals": "tsx --test tests/eval-stats.test.ts tests/eval-grading.test.ts tests/coach.test.ts",
     "eval:validate": "tsx evals/coach-eval/run.ts validate",

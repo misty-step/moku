@@ -6,6 +6,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { rankName, shortRank } from "./rank";
 import type { Position } from "./types";
 
 /** Interval: two stones a breath apart. The gap equals the ring's own weight. */
@@ -22,6 +23,18 @@ export function Mark() {
         fill="none"
       />
     </svg>
+  );
+}
+
+export function RankBadge({ grade }: { grade: number }) {
+  return (
+    <abbr
+      className="rank-badge"
+      title={rankName(grade)}
+      aria-label={rankName(grade)}
+    >
+      {shortRank(grade)}
+    </abbr>
   );
 }
 
@@ -96,7 +109,7 @@ export function Row({
 }: {
   icon?: LucideIcon;
   lead?: ReactNode;
-  label: string;
+  label: ReactNode;
   sub?: string;
   note?: string;
   act: () => void;
