@@ -431,9 +431,9 @@ export function Insight({
               <div className="pro-invite" role="region" aria-label="Moku Pro">
                 <strong>Keep coaching with Moku Pro</strong>
                 <p>
-                  Playing KataGo, puzzles, Learn, themes, and engine reads stay
-                  free forever. Upgrade for ongoing AI coaching — $
-                  {coaching?.priceUsd ?? 5}/month, cancel in one click.
+                  KataGo play, puzzles, Learn, and board reads stay free
+                  forever. Ongoing AI coaching is ${coaching?.priceUsd ?? 5}
+                  /month, cancel in one click.
                 </p>
                 {signedIn && coaching?.billingOn ? (
                   <button

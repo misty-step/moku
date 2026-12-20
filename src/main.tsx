@@ -2031,10 +2031,9 @@ function App() {
                   ) : (
                     <>
                       <p>
-                        Playing KataGo, puzzles, Learn, themes, game history, and
-                        engine reads stay free forever. Upgrade to Moku Pro for
-                        ongoing AI coaching — ${coachingPlan.priceUsd}/month,
-                        cancel in one click.
+                        KataGo play, puzzles, Learn, themes, and board reads
+                        stay free forever. Ongoing AI coaching is $
+                        {coachingPlan.priceUsd}/month, cancel in one click.
                       </p>
                       {synced ? (
                         coachingPlan.billingOn ? (
@@ -2054,8 +2053,7 @@ function App() {
                         )
                       ) : (
                         <small className="pro-usage">
-                          Sign in below to upgrade to Moku Pro and sync across
-                          devices.
+                          Sign in below to upgrade and sync across devices.
                         </small>
                       )}
                     </>

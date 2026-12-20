@@ -50,16 +50,30 @@
 /* Compact docked rail tuning for narrower laptop windows (820px–1000px). */
 @media (min-width: 820px) and (max-width: 1000px) {
   .table.with-insight > .insight {
-    padding: 12px 13px;
-    gap: 8px;
+    padding: 11px 13px;
+    gap: 7px;
   }
   .table.with-insight .variation-player {
-    padding: 8px 9px;
+    padding: 7px 9px;
+    gap: 6px;
+  }
+  .table.with-insight .pv-step {
+    min-height: 27px;
+    padding: 2px 7px 2px 5px;
   }
   .table.with-insight .reads button {
     padding: 0 8px;
     gap: 8px;
-    min-height: 36px;
+    min-height: 35px;
+  }
+  .table.with-insight .insight .gloss {
+    padding-top: 8px;
+    font-size: 13.5px;
+    line-height: 1.42;
+  }
+  .table.with-insight .follow {
+    padding-top: 8px;
+    gap: 6px;
   }
 }
 
@@ -84,7 +98,7 @@
   .table.with-insight:has(.scrubber) {
     --board-width: min(
       calc(100vw - 32px),
-      max(226px, calc(100dvh - 572px))
+      max(216px, calc(100dvh - 594px))
     );
   }
   .table.with-insight .across {
@@ -99,25 +113,35 @@
     margin-inline: auto;
   }
   .table.with-insight .scrubber {
-    margin: 8px -6px -4px;
+    margin: 6px -6px -4px;
   }
   .table.with-insight .dock {
-    min-height: 48px;
-    padding-top: 4px;
+    min-height: 46px;
+    padding-top: 2px;
     margin-right: 0;
   }
   .table.with-insight .insight {
     max-height: max(
       196px,
-      calc(100dvh - var(--board-width) - 252px - env(safe-area-inset-bottom))
+      calc(100dvh - var(--board-width) - 246px - env(safe-area-inset-bottom))
     );
-    padding: 10px 12px;
+    padding: 10px 12px 12px;
+    gap: 7px;
   }
   .table.with-insight:has(.scrubber) .insight {
     max-height: max(
-      180px,
-      calc(100dvh - var(--board-width) - 294px - env(safe-area-inset-bottom))
+      196px,
+      calc(100dvh - var(--board-width) - 284px - env(safe-area-inset-bottom))
     );
+  }
+  .table.with-insight .variation-player {
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  .table.with-insight .pv-step {
+    min-height: 26px;
+    padding: 2px 6px 2px 5px;
+    font-size: 12px;
   }
 }
 
