@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { CoachingBudget } from "./CoachingBudget";
-import { Icon, ThinkingDots } from "./ui";
+import { Icon } from "./ui";
 import { point, pointIndex, type VariationStep } from "./teacher";
 import type { Read } from "./types";
 
@@ -220,7 +220,6 @@ export function Insight({
       ) : !read ? (
         <div className="reading-live" role="status" aria-live="polite">
           <div className="thinking-head">
-            <ThinkingDots />
             <div>
               <strong>Reading the board…</strong>
               <small>Exploring the strongest continuations</small>
@@ -424,7 +423,6 @@ export function Insight({
             ) : (
               considering && (
                 <div className="gloss waiting" role="status" aria-live="polite">
-                  <ThinkingDots />
                   <span>{statusLabel || "Moku is reading this position…"}</span>
                 </div>
               )
@@ -458,7 +456,6 @@ export function Insight({
               >
                 {pending ? (
                   <p className="follow-pending" role="status" aria-live="polite">
-                    <ThinkingDots />
                     <span>Reading “{pending}” with KataGo…</span>
                   </p>
                 ) : (

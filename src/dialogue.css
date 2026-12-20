@@ -231,14 +231,8 @@
   opacity: 1;
 }
 .follow-pending {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   color: var(--muted);
   font-size: 13.5px;
-}
-.follow-pending .thinking-dots {
-  color: var(--accent);
 }
 .budget-insight:not(.pro-invite) {
   display: grid;
