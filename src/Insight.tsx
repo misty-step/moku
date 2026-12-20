@@ -76,15 +76,6 @@ export function Insight({
         <p className="reading">Reading the position…</p>
       ) : (
         <>
-          <div
-            className="odds"
-            role="img"
-            aria-label={`Black ${percent(read.winrate)}, White ${percent(1 - read.winrate)}`}
-          >
-            <i style={{ width: read.winrate * 100 + "%" }} />
-            <span>Black {percent(read.winrate)}</span>
-            <span>White {percent(1 - read.winrate)}</span>
-          </div>
           <p className="lead">
             {Math.abs(read.score) < 0.25
               ? "The score is even."
@@ -96,7 +87,6 @@ export function Insight({
                 <button aria-pressed={i === pick} onClick={() => choose(i)}>
                   <b>{letters[i]}</b>
                   <strong>{point(l.move, size)}</strong>
-                  <span>Black {percent(l.winrate)}</span>
                   <span>{margin(l.score)}</span>
                 </button>
               </li>
@@ -131,8 +121,8 @@ export function Insight({
                   </>
                 ) : (
                   <>
-                    In the game: <b>{point(read.game.move, size)}</b>, Black{" "}
-                    {percent(read.game.winrate)}, {margin(read.game.score)}.{" "}
+                    In the game: <b>{point(read.game.move, size)}</b>,{" "}
+                    {margin(read.game.score)}.{" "}
                     {behind >= 0.75
                       ? `That is about ${amount(behind)} behind A.`
                       : "That is as good as A."}
@@ -162,6 +152,24 @@ export function Insight({
                 KataGo explored {read.visits} continuations. The percentages
                 estimate each side’s chances with strong play, not your personal
                 odds. B+ and W+ show the estimated lead in points.
+              </p>
+              <div
+                className="odds"
+                role="img"
+                aria-label={`Black ${percent(read.winrate)}, White ${percent(1 - read.winrate)}`}
+              >
+                <i style={{ width: read.winrate * 100 + "%" }} />
+                <span>Black {percent(read.winrate)}</span>
+                <span>White {percent(1 - read.winrate)}</span>
+              </div>
+              <p>
+                Black’s chances by line:{" "}
+                {read.lines
+                  .map((l, i) => letters[i] + " " + percent(l.winrate))
+                  .join(" · ")}
+                {read.game &&
+                  !read.game.final &&
+                  " · Game " + percent(read.game.winrate)}
               </p>
               <a href="/docs/coach-eval-report">How Moku’s coach is tested</a>
             </details>

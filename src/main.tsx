@@ -211,6 +211,7 @@ function App() {
   const sync = useSync(games, merge);
   const synced = !!sync.me?.user;
   const [panel, setPanel] = useState<Panel | null>(arrived ? "account" : null);
+  const sheet = panel === "games" || panel === "settings";
   const [pop, setPop] = useState<Pop | null>(null);
   const [theme, setTheme] = useState<keyof typeof themes>(
     localStorage.theme || "auto",
@@ -928,7 +929,7 @@ function App() {
           <Icon
             label="Play"
             icon={Grid3x3}
-            pressed={space === "play" && !lesson}
+            pressed={!sheet && space === "play" && !lesson}
             act={() => visit("play")}
           >
             Play
@@ -936,7 +937,9 @@ function App() {
           <Icon
             label="Puzzles"
             icon={Puzzle}
-            pressed={space === "puzzles" || (space === "play" && !!lesson)}
+            pressed={
+              !sheet && (space === "puzzles" || (space === "play" && !!lesson))
+            }
             act={() => visit("puzzles")}
           >
             Puzzles
@@ -944,19 +947,25 @@ function App() {
           <Icon
             label="Learn"
             icon={BookOpen}
-            pressed={space === "learn"}
+            pressed={!sheet && space === "learn"}
             act={() => visit("learn")}
           >
             Learn
           </Icon>
-          <Icon label="Games" icon={Layers} act={() => open("games")}>
+          <Icon
+            label="Games"
+            icon={Layers}
+            pressed={panel === "games"}
+            act={() => open(panel === "games" ? null : "games")}
+          >
             Games
             {count > 0 && <b className="badge">{count}</b>}
           </Icon>
           <Icon
             label="Settings"
             icon={SlidersHorizontal}
-            act={() => open("settings")}
+            pressed={panel === "settings"}
+            act={() => open(panel === "settings" ? null : "settings")}
           >
             Settings
           </Icon>
@@ -1020,11 +1029,11 @@ function App() {
         </div>
       </header>
       {space === "learn" ? (
-        <main className="study">
+        <main inert={sheet} className="study">
           <Learn play={() => visit("play")} practice={puzzle} />
         </main>
       ) : space === "puzzles" ? (
-        <main className="study">
+        <main inert={sheet} className="study">
           <section className="library">
             <h1>Puzzles</h1>
             <h3>Starter puzzles</h3>
@@ -1056,7 +1065,7 @@ function App() {
           </section>
         </main>
       ) : (
-        <main>
+        <main inert={sheet}>
           <section className="table">
             <div className="across">
               {solo || lesson || review ? (
@@ -1353,6 +1362,7 @@ function App() {
       )}
       {panel && (
         <Drawer
+          rail={sheet}
           key={panel}
           title={panelTitle[panel]}
           close={() => open(null)}

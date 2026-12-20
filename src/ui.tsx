@@ -117,11 +117,13 @@ export function Row({
 }
 
 export function Drawer({
+  rail = false,
   title,
   back,
   close,
   children,
 }: {
+  rail?: boolean;
   title: string;
   back?: () => void;
   close: () => void;
@@ -130,27 +132,35 @@ export function Drawer({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
-    el.showModal();
+    // Rail sheets leave navigation interactive. Confirmation and account
+    // dialogs still own the whole screen.
+    if (rail) el.show();
+    else el.showModal();
     return () => el.close();
-  }, []);
+  }, [rail]);
   return (
-    <dialog
-      aria-label={title}
-      ref={ref}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
-      }}
-    >
-      <article>
-        <header>
-          {back && <Icon label="Back" icon={ArrowLeft} act={back} />}
-          <h2>{title}</h2>
-          <Icon label="Close" icon={X} act={close} />
-        </header>
-        {children}
-      </article>
-    </dialog>
+    <>
+      {rail && <div className="shade" aria-hidden onClick={close} />}
+      <dialog
+        className={rail ? "sheet" : undefined}
+        closedby="closerequest"
+        aria-label={title}
+        ref={ref}
+        onCancel={close}
+        onClick={(e) => {
+          if (e.target === ref.current) close();
+        }}
+      >
+        <article>
+          <header>
+            {back && <Icon label="Back" icon={ArrowLeft} act={back} />}
+            <h2>{title}</h2>
+            <Icon label="Close" icon={X} act={close} />
+          </header>
+          {children}
+        </article>
+      </dialog>
+    </>
   );
 }
 

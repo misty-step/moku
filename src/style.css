@@ -1441,9 +1441,7 @@ h3.verdict {
     gap: 8px;
     margin-top: 12px;
   }
-  .insight .lead {
-    display: none;
-  }
+
   .reads {
     grid-template-columns: repeat(3, 1fr);
     gap: 4px;
@@ -1459,8 +1457,7 @@ h3.verdict {
   .reads button[aria-pressed="true"] {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
-  /* On a phone each candidate is a small card: its point, then the win chance
-     and the score on their own lines. */
+  /* On a phone each candidate is a small card: its point, then the score. */
   .reads button span {
     flex-basis: 100%;
     text-align: left;
@@ -1895,4 +1892,30 @@ h3 {
   .captures {
     display: none;
   }
+}
+
+.shade,
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+}
+.shade {
+  background: #1615100b;
+}
+.sheet {
+  z-index: 7;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .sheet {
+    top: 52px;
+    height: calc(100dvh - 114px - env(safe-area-inset-bottom));
+  }
+}
+.insight .lead {
+  color: var(--ink);
+  font-weight: 500;
+}
+.insight details .odds {
+  margin-block: 12px;
 }

@@ -39,8 +39,8 @@ about its play or its advice is hand-written.
   check stands behind it: a reply naming a point or quoting a figure the tools
   did not return is dropped, and Moku says nothing.
 - **Ask Moku.** A hint, "See why" and review all show the same thing: the
-  engine's top candidates, the line it expects after each, the win chance and
-  score for each, how the move played in the game compares, and an optional
+  engine's top candidates, the line it expects after each, the estimated
+  score for each (win chances under Read by KataGo), how the move played in the game compares, and an optional
   territory estimate, with the coach's words beneath when it had any. The
   playout count is printed under it.
 - **What the coach costs.** It needs `OPENROUTER_API_KEY`; without it Moku

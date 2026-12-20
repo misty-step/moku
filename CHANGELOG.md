@@ -2,9 +2,9 @@
 
 ## 2.3.0
 
-- Fixed the table geometry across rail drawers. Added hash-addressable Learn and Puzzles, chapter memory, board coordinates, capture counts and a turn-end Pass icon.
+- Fixed the table geometry across rail drawers and made direct rail switching possible. Added hash-addressable Learn and Puzzles, chapter memory, board coordinates, capture counts and a turn-end Pass icon.
 - Removed Bamboo, added clipped Manaburn halftone gutters and simplified the responsive companion and account controls.
-- Revised the grounded coach prompt for small opening differences and made the KataGo playout attribution expandable.
+- Revised the grounded coach prompt for small opening differences and made the KataGo playout attribution expandable, with win estimates behind the point-first review.
 
 ## 2.2.0
 

@@ -52,7 +52,12 @@ try {
     assert.deepEqual(await board.boundingBox(), fixed);
     await p.keyboard.press("Escape");
   }
-  await click(p, "Coordinates");
+  await click(p, "Games", "Settings");
+  await p.getByRole("dialog", { name: "Settings" }).waitFor();
+  assert.deepEqual(await board.boundingBox(), fixed);
+  await click(p, "Games");
+  await p.getByRole("dialog", { name: "Games" }).waitFor();
+  await click(p, "Close", "Coordinates");
   assert.equal(await board.locator(".coords").count(), 0);
   await p.reload();
   await click(p, "Coordinates");
@@ -131,7 +136,7 @@ try {
   const reads = p.locator(".insight .reads button");
   await reads.first().waitFor();
   assert(await p.getByText(/Read by KataGo · \d+ playouts/).isVisible());
-  assert(await p.getByLabel(/^Black [<>]?\d+%, White [<>]?\d+%$/).isVisible());
+  assert.doesNotMatch(await p.locator(".insight").innerText(), /%/);
   // The line is drawn on the board as numbered stones.
   await p.locator(".board .stone.read").nth(1).waitFor();
   // The coach's words sit under the engine's numbers, and are the same words.
@@ -139,7 +144,8 @@ try {
   assert.equal(await p.locator(".insight .gloss").innerText(), remark);
   await shot(p, "why");
   await p.locator(".insight summary").click();
-  assert(await p.locator(".insight details p").isVisible());
+  assert(await p.locator(".insight details p").first().isVisible());
+  assert(await p.getByLabel(/^Black [<>]?\d+%, White [<>]?\d+%$/).isVisible());
   await click(p, "Done");
 
   // A hint is the engine's read of the current position.
