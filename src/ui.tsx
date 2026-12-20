@@ -26,29 +26,29 @@ export function Mark() {
 }
 
 export type Mood = "idle" | "thinking" | "asleep" | "pleased" | "rueful";
-/** Moku is the mark come to life: the solid stone with eyes, and its ring
- * kept a breath away. The ring circles while Moku reads and rests when it dozes. */
+/** One stone; expression lives entirely in the eyes. */
 export function Moku({ mood = "idle" }: { mood?: Mood }) {
   return (
-    <svg className={"moku " + mood} viewBox="0 0 60 52" aria-hidden>
-      <defs>
-        <radialGradient id="moku-sheen" cx="34%" cy="24%" r="78%">
-          <stop offset="0" stopColor="#5d5e5a" />
-          <stop offset=".38" stopColor="#2a2b28" />
-          <stop offset="1" stopColor="#141512" />
-        </radialGradient>
-      </defs>
-      <circle className="ring" cx="47" cy="11" r="6.5" />
-      <circle className="body" cx="26" cy="29" r="21" fill="url(#moku-sheen)" />
-      <g className="eyes" fill="#fffdf3">
-        <ellipse cx="18.5" cy="30" rx="2.3" ry="3.6" />
-        <ellipse cx="33.5" cy="30" rx="2.3" ry="3.6" />
-      </g>
-      <path
-        className="smile"
-        d="M15.4 31.4q3.1-5 6.2 0M30.4 31.4q3.1-5 6.2 0"
-      />
-      <path className="shut" d="M15.6 30.8h5.8M30.6 30.8h5.8" />
+    <svg className={"moku " + mood} viewBox="0 0 40 40" aria-hidden>
+      <circle cx="20" cy="20" r="20" fill="currentColor" />
+      {mood === "pleased" || mood === "asleep" ? (
+        <path
+          d={
+            mood === "pleased"
+              ? "M10 22q3-6 6 0M24 22q3-6 6 0"
+              : "M10 22h6M24 22h6"
+          }
+          fill="none"
+          stroke="var(--layer)"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+      ) : (
+        <g className="eyes" fill="var(--layer)">
+          <rect x="11.5" y="16" width="4.6" height="9.5" rx="2.3" />
+          <rect x="23.9" y="16" width="4.6" height="9.5" rx="2.3" />
+        </g>
+      )}
     </svg>
   );
 }
@@ -161,6 +161,14 @@ export function Mini({ pos }: { pos: Position }) {
   return (
     <svg className="mini" viewBox="0 0 100 100" aria-hidden>
       <rect width="100" height="100" rx="9" />
+      <g stroke="#67472d" opacity=".56" strokeWidth={n > 13 ? 0.48 : 0.72}>
+        {Array.from({ length: n }, (_, i) => (
+          <path
+            key={i}
+            d={`M${c / 2} ${c * (i + 0.5)}h${100 - c} M${c * (i + 0.5)} ${c / 2}v${100 - c}`}
+          />
+        ))}
+      </g>
       {pos.board.map((stone, i) =>
         stone ? (
           <circle

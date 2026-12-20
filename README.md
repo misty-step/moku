@@ -2,9 +2,11 @@
 
 Open a board and play Black. Moku takes White. A tap plays a stone; keyboard
 players can focus the board, move with the arrows and press Enter. **More**
-holds a hint and review, **Menu** a new game or puzzle, **Games** your boards,
+holds a hint and review, **Games** your boards and new games, **Learn** a short book, **Puzzles** starter and personal positions,
 and the **Account** chip shows whether your rank and games live in this browser
 or in an account that follows you between devices.
+
+Use **A1** to toggle coordinates. **Settings** holds the board, room, voice and account. Pass ends your turn; two passes end the game.
 
 ## What Moku is
 

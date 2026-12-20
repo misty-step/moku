@@ -6,7 +6,6 @@ import type { Position, Cell } from "./types";
 export const finishes = [
   "Kaya",
   "Hinoki",
-  "Bamboo",
   "Walnut",
   "Archival Paper",
   "Celadon",
@@ -14,16 +13,12 @@ export const finishes = [
   "Indigo",
 ] as const;
 export type Finish = (typeof finishes)[number];
-// How each surface is made: long wood fibres, laminated bamboo strips, dyed
+// How each surface is made: long wood fibres, dyed
 // cloth, pooled glaze, or plain mineral fleck.
-const make: Record<
-  Finish,
-  ["wood" | "strips" | "weave" | "glaze" | "fleck", number]
-> = {
+const make: Record<Finish, ["wood" | "weave" | "glaze" | "fleck", number]> = {
   Kaya: ["wood", 1],
   Hinoki: ["wood", 0.72],
   Walnut: ["wood", 0.95],
-  Bamboo: ["strips", 0.6],
   Indigo: ["weave", 1],
   Celadon: ["glaze", 1],
   Basalt: ["fleck", 1],
@@ -44,7 +39,7 @@ function grain(finish: Finish) {
   const noise = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296 - 0.5;
   const ribbon = Array.from({ length: n + 128 }, () => noise());
   const [kind, depth] = make[finish];
-  const wood = kind === "wood" || kind === "strips";
+  const wood = kind === "wood";
   for (let y = 0; y < n; y++) {
     const shift = 2 * Math.sin(y * 0.006) + 0.8 * Math.sin(y * 0.018);
     for (let x = 0; x < n; x++) {
@@ -65,13 +60,7 @@ function grain(finish: Finish) {
             Math.sin(u * 0.067) * 0.12 +
             fleck * 0.55) *
           depth;
-      if (kind === "strips") {
-        // Glued seams every 128px, and a node across each strip at its own height.
-        const strip = Math.floor(x / 128);
-        const node = (strip * 389 + 211) % n;
-        if (x % 128 < 2) pigment = -1.1;
-        else if (Math.abs(((y - node + n) % n) - 3) < 3) pigment -= 0.55;
-      } else if (kind === "weave")
+      if (kind === "weave")
         pigment =
           Math.sin((x * Math.PI) / 3) * Math.sin((y * Math.PI) / 3) * 0.75 +
           fleck * 0.5;
@@ -108,6 +97,7 @@ export function Board({
   finish,
   move,
   locked,
+  coordinates,
   territory,
   hint,
   marks,
@@ -118,6 +108,7 @@ export function Board({
   finish: Finish;
   move: (i: number) => void;
   locked: boolean;
+  coordinates: boolean;
   territory?: Cell[];
   hint?: number;
   marks?: Map<number, string>; // engine candidates, lettered
@@ -127,7 +118,7 @@ export function Board({
   const [focus, setFocus] = useState(40);
   const n = p.size;
   const indices = Array.from({ length: n }, (_, i) => i);
-  const gap = n === 19 ? 3.7 : n === 13 ? 5 : 7;
+  const gap = n === 19 ? 6 : n === 13 ? 7 : 9;
   const d = 100 / (n - 1);
   const stars = n === 9 ? [2, 6] : n === 13 ? [3, 9] : [3, 9, 15];
   return (
@@ -167,6 +158,26 @@ export function Board({
           )}
           {n !== 19 && <circle cx="500" cy="500" r="7" fill="currentColor" />}
         </svg>
+        {coordinates && (
+          <div className="coords" aria-hidden>
+            {indices.map((i) => (
+              <span key={i}>
+                <b style={{ left: i * d + "%", top: "var(--offset)" }}>
+                  {point(i, n)[0]}
+                </b>
+                <b style={{ left: i * d + "%", bottom: "var(--offset)" }}>
+                  {point(i, n)[0]}
+                </b>
+                <b style={{ top: i * d + "%", left: "var(--offset)" }}>
+                  {n - i}
+                </b>
+                <b style={{ top: i * d + "%", right: "var(--offset)" }}>
+                  {n - i}
+                </b>
+              </span>
+            ))}
+          </div>
+        )}
         {p.board.map((cell, i) => {
           const x = i % n,
             y = Math.floor(i / n);

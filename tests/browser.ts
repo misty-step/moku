@@ -44,6 +44,42 @@ const said = (p: Page) => p.locator(".speech .says");
 try {
   const p = await page(1440, 960);
   await shot(p, "opening");
+  const board = p.locator(".board");
+  const fixed = await board.boundingBox();
+  for (const name of ["Games", "Settings"]) {
+    await click(p, name);
+    await shot(p, name.toLowerCase());
+    assert.deepEqual(await board.boundingBox(), fixed);
+    await p.keyboard.press("Escape");
+  }
+  await click(p, "Coordinates");
+  assert.equal(await board.locator(".coords").count(), 0);
+  await p.reload();
+  await click(p, "Coordinates");
+  assert.equal(await board.locator(".coords b").count(), 36);
+  assert.deepEqual(await board.boundingBox(), fixed);
+  await click(p, "Learn", "Next");
+  await p.reload();
+  await p.getByRole("heading", { name: "Room to breathe" }).waitFor();
+  await shot(p, "learn");
+  await click(p, "Puzzles");
+  await p.reload();
+  await btn(p, /^One last/).waitFor();
+  await shot(p, "puzzles");
+  await click(p, "Play");
+  await click(p, /^Board and room/, "Manaburn");
+  assert.equal(await btn(p, "Bamboo").count(), 0);
+  assert.equal(
+    await p
+      .getByRole("group", { name: "Board", exact: true })
+      .getByRole("button")
+      .count(),
+    7,
+  );
+  await p.keyboard.press("Escape");
+  await shot(p, "manaburn");
+  await click(p, /^Board and room/, "Paper");
+  await p.keyboard.press("Escape");
   const bg = () =>
     p.evaluate(
       () => getComputedStyle(document.documentElement).backgroundColor,
@@ -102,6 +138,8 @@ try {
   await p.locator(".insight .gloss:not(.waiting)").waitFor({ timeout: 90_000 });
   assert.equal(await p.locator(".insight .gloss").innerText(), remark);
   await shot(p, "why");
+  await p.locator(".insight summary").click();
+  assert(await p.locator(".insight details p").isVisible());
   await click(p, "Done");
 
   // A hint is the engine's read of the current position.
@@ -150,7 +188,7 @@ try {
 
   await click(
     p,
-    "Menu",
+    "Games",
     "New game",
     /^Pass & Play/,
     "B9",
@@ -168,7 +206,7 @@ try {
   await p.getByRole("row", { name: /For playing second.*6½/ }).waitFor();
   await shot(p, "score");
   await click(p, "Close");
-  await click(p, "Menu", "Puzzles", /^One last/, "E4");
+  await click(p, "Puzzles", /^One last/, "E4");
   await p.getByText("Solved", { exact: true }).waitFor();
   await click(p, "Puzzles", /^Two eyes/, "C9");
   await p.getByText("Solved", { exact: true }).waitFor();
@@ -176,7 +214,7 @@ try {
   await click(
     p,
     "Exit puzzle",
-    "Menu",
+    "Games",
     "New game",
     "19 × 19",
     /^Play with Moku/,
@@ -388,7 +426,7 @@ try {
   const code = await p.locator(".copy").innerText();
   // Both devices now belong to one player, so a friend joins from elsewhere.
   const friend = await page(390, 844);
-  await click(friend, "Menu", "Join a game");
+  await click(friend, "Games", "Join by code");
   await friend.getByLabel("Invite code").fill(code);
   await click(friend, "Join game");
   await friend.getByText("Their turn").waitFor();

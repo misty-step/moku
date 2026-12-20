@@ -156,7 +156,15 @@ export function Insight({
             >
               {land ? "Hide territory" : "Show territory"}
             </button>
-            <small>Read by KataGo · {read.visits} playouts</small>
+            <details>
+              <summary>Read by KataGo · {read.visits} playouts</summary>
+              <p>
+                KataGo explored {read.visits} continuations. The percentages
+                estimate each side’s chances with strong play, not your personal
+                odds. B+ and W+ show the estimated lead in points.
+              </p>
+              <a href="/docs/coach-eval-report">How Moku’s coach is tested</a>
+            </details>
           </footer>
         </>
       )}
