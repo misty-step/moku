@@ -447,6 +447,7 @@ export async function coach(
   const calls: string[] = [];
   const facts: unknown[] = ask.played ? [{ played: ask.played }] : [];
   let requests = 0;
+  let corrected = false;
   const done = (turn: Partial<Turn> & { text: string | null }): Turn => ({
     ...turn,
     calls,
@@ -566,6 +567,15 @@ export async function coach(
         if (/^\W*silent\W*$/i.test(raw))
           return done({ text: null, why: "silent", raw });
         const check = grounded(raw, facts);
+        if (ask.follow && !check.ok && !corrected && requests < 5) {
+          corrected = true;
+          messages.push(message, {
+            role: "user",
+            content:
+              "That draft mentioned a point or figure not in the two searches. Answer again using only moves from the branches, without numbers.",
+          });
+          continue;
+        }
         return check.ok
           ? done({ text: raw.slice(0, 600), raw, check })
           : done({ text: null, why: "ungrounded", raw, check });

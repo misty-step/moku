@@ -119,3 +119,37 @@ test("follow-ups use the coach's budget and grounding but never the shared gloss
   assert.deepEqual(d.answer()?.forced, [[23, 25], [25]]);
   assert.equal(await db.prepare("SELECT * FROM glosses").first(), null);
 });
+test("a saved stone is grounded by its starting position; an invented point is not", async () => {
+  const d = discussion(root, "Why not H7?", 47, 25, [], fake);
+  let calls = 0;
+  const send = async () =>
+    Response.json({
+      choices: [
+        {
+          message: {
+            content:
+              ++calls === 1
+                ? "Q16 wins easily."
+                : "H7 saves H6 but White gets C5.",
+          },
+        },
+      ],
+    });
+  const result = await teach(
+    { OPENROUTER_API_KEY: "test" },
+    d1(),
+    root,
+    undefined,
+    "coach",
+    null,
+    { compare_lines: d.check },
+    0,
+    async () => true,
+    send,
+    undefined,
+    undefined,
+    { context: d.context, direct: ["H7"] },
+  );
+  assert.equal(result.text, "H7 saves H6 but White gets C5.");
+  assert.equal(calls, 2);
+});

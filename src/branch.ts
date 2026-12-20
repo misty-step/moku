@@ -162,6 +162,8 @@ export function discussion(
     );
     result = { lines, forced };
     evidence = {
+      // The reply may name the stone being saved even if neither line captures it.
+      ...layout(root),
       branches: lines.map((l, i) => describe(root, l, forced[i])),
       difference_points: lines[1]
         ? +Math.abs(lines[0].score - lines[1].score).toFixed(1)
