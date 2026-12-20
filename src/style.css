@@ -18,8 +18,8 @@
   --reverse: var(--mb-cta-fg);
   --rail: 76px;
   --goban: min(72dvh, max(360px, 100dvh - 220px), calc(100vw - 136px), 820px);
-  --across: 106px;
-  --dock: 86px;
+  --across: 124px;
+  --dock: 74px;
   font: 16px/1.4 var(--mb-sans);
   letter-spacing: -0.02em;
   color-scheme: light;
@@ -248,7 +248,7 @@ main {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding-bottom: 20px;
+  padding-bottom: 10px;
 }
 .table {
   position: relative;
