@@ -1,7 +1,6 @@
 .insight {
   overflow-y: auto;
   overscroll-behavior: contain;
-
   scrollbar-width: thin;
   align-content: start;
 }
@@ -28,8 +27,22 @@
   }
 }
 @media (max-width: 680px) {
+  .table:has(.insight) {
+    --board-width: min(var(--goban), max(286px, 100dvh - 550px));
+    width: var(--board-width);
+    scroll-margin-top: 52px;
+  }
   .insight {
-    max-height: max(220px, 100dvh - 560px);
+    max-height: max(
+      210px,
+      100dvh - var(--board-width) - 266px - env(safe-area-inset-bottom)
+    );
+  }
+  .table:has(.scrubber) .insight {
+    max-height: max(
+      210px,
+      100dvh - var(--board-width) - 308px - env(safe-area-inset-bottom)
+    );
   }
 }
 .insight .reads {
