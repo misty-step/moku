@@ -7,7 +7,7 @@
 }
 @media (min-width: 1180px) {
   .table:has(.insight) {
-    width: min(var(--goban), calc(100vw - var(--rail) - 400px));
+    max-width: calc(100vw - var(--rail) - 400px);
     right: clamp(
       0px,
       calc((var(--goban) + 744px + var(--rail) - 100vw) / 2),
