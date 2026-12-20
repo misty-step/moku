@@ -4,47 +4,123 @@
   scrollbar-width: thin;
   align-content: start;
 }
-@media (min-width: 1180px) {
-  .table:has(.insight) {
-    max-width: calc(100vw - var(--rail) - 400px);
-    right: clamp(
-      0px,
-      calc((var(--goban) + 744px + var(--rail) - 100vw) / 2),
-      180px
+
+/* Smart desktop & intermediate laptop split layout (820px and up):
+   keep the board and Ask Moku coaching drawer cleanly side-by-side in a
+   two-column stage rather than collapsing prematurely into phone mode. */
+@media (min-width: 820px) {
+  .table.with-insight {
+    --insight-w: clamp(256px, 30vw, 344px);
+    --stage-gap: clamp(14px, 2vw, 24px);
+    --board-col: min(
+      var(--goban),
+      calc(100vw - var(--rail) - var(--insight-w) - var(--stage-gap) - 32px),
+      calc(100dvh - 220px)
+    );
+    width: calc(var(--board-col) + var(--stage-gap) + var(--insight-w));
+    max-width: calc(100vw - var(--rail) - 24px);
+    display: grid;
+    grid-template-columns: var(--board-col) var(--insight-w);
+    column-gap: var(--stage-gap);
+    align-items: start;
+  }
+  .table.with-insight:has(.scrubber) {
+    --board-col: min(
+      var(--goban),
+      calc(100vw - var(--rail) - var(--insight-w) - var(--stage-gap) - 32px),
+      calc(100dvh - 284px)
     );
   }
-  .insight {
-    top: 50%;
-    transform: translateY(-50%);
-    max-height: calc(100dvh - 40px);
-    width: 338px;
-    left: calc(100% + 16px);
+  .table.with-insight > :not(.insight) {
+    grid-column: 1;
+  }
+  .table.with-insight > .insight {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: center;
+    position: static;
+    transform: none;
+    margin: 0;
+    width: 100%;
+    max-height: calc(100dvh - 36px);
+    padding: 14px 16px;
   }
 }
-@media (max-width: 1179px) {
-  .insight {
-    max-height: min(460px, max(260px, 100dvh - 574px));
+
+/* Compact docked rail tuning for narrower laptop windows (820px–1000px). */
+@media (min-width: 820px) and (max-width: 1000px) {
+  .table.with-insight > .insight {
+    padding: 12px 13px;
+    gap: 8px;
+  }
+  .table.with-insight .variation-player {
+    padding: 8px 9px;
+  }
+  .table.with-insight .reads button {
+    padding: 0 8px;
+    gap: 8px;
+    min-height: 36px;
   }
 }
-@media (max-width: 680px) {
-  .table:has(.insight) {
-    --board-width: min(var(--goban), max(286px, 100dvh - 550px));
-    width: var(--board-width);
+
+/* Narrow tablet bridge (769px–819px). */
+@media (min-width: 769px) and (max-width: 819px) {
+  .insight {
+    max-height: min(420px, max(220px, calc(100dvh - 510px)));
+  }
+}
+
+/* True phone viewport (<= 768px): keep the scrubber & dock glued right under
+   the board at full width while Ask Moku sits cleanly underneath. */
+@media (max-width: 768px) {
+  .table.with-insight {
+    --board-width: min(
+      calc(100vw - 32px),
+      max(244px, calc(100dvh - 526px))
+    );
+    width: min(calc(100vw - 32px), 520px);
     scroll-margin-top: 52px;
   }
-  .insight {
-    max-height: max(
-      210px,
-      100dvh - var(--board-width) - 266px - env(safe-area-inset-bottom)
+  .table.with-insight:has(.scrubber) {
+    --board-width: min(
+      calc(100vw - 32px),
+      max(226px, calc(100dvh - 572px))
     );
   }
-  .table:has(.scrubber) .insight {
+  .table.with-insight .across {
+    min-height: 50px;
+    padding: 2px 0 6px;
+  }
+  .table.with-insight .speech {
+    min-height: 44px;
+  }
+  .table.with-insight .board {
+    width: var(--board-width);
+    margin-inline: auto;
+  }
+  .table.with-insight .scrubber {
+    margin: 8px -6px -4px;
+  }
+  .table.with-insight .dock {
+    min-height: 48px;
+    padding-top: 4px;
+    margin-right: 0;
+  }
+  .table.with-insight .insight {
     max-height: max(
-      210px,
-      100dvh - var(--board-width) - 308px - env(safe-area-inset-bottom)
+      196px,
+      calc(100dvh - var(--board-width) - 252px - env(safe-area-inset-bottom))
+    );
+    padding: 10px 12px;
+  }
+  .table.with-insight:has(.scrubber) .insight {
+    max-height: max(
+      180px,
+      calc(100dvh - var(--board-width) - 294px - env(safe-area-inset-bottom))
     );
   }
 }
+
 .insight .reads {
   margin: 0;
 }
@@ -81,6 +157,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.follow .prompts {
+  flex-wrap: wrap;
 }
 .prompts button {
   font-size: 13px;
@@ -125,6 +204,53 @@
   color: var(--muted);
   opacity: 1;
 }
+.coaching-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  padding-inline: 2px;
+}
+.coaching-meta .meta-link {
+  min-height: 28px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  border-radius: 8px;
+}
+.follow-alert {
+  font-size: 13px;
+  line-height: 1.42;
+}
+.pro-invite {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pro-invite strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.pro-invite p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.pro-invite .pro-note {
+  font-size: 12.5px;
+}
+.pro-invite button {
+  width: 100%;
+  min-height: 40px;
+  font-size: 13.5px;
+}
 .follow details button {
   font-size: 14px;
   text-align: left;
@@ -142,7 +268,7 @@
   padding: 12px 0;
   text-underline-offset: 3px;
 }
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .composer input {
     font-size: 16px;
   }
@@ -154,7 +280,7 @@
 .jump-follow {
   display: none;
 }
-@media (max-width: 1179px), (max-height: 740px) {
+@media (max-width: 819px), (max-height: 700px) {
   .jump-follow {
     display: inline-flex;
     color: var(--accent);

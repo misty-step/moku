@@ -1,3 +1,4 @@
+import type { CoachingStatus } from "./billing";
 import type { Dialogue } from "./dialogue";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import {
@@ -92,6 +93,11 @@ export function Insight({
   land,
   setLand,
   gloss,
+  glossNotice,
+  coaching,
+  signedIn,
+  onUpgrade,
+  onOpenAccount,
   streaming = false,
   statusLabel,
   considering = false,
@@ -116,6 +122,11 @@ export function Insight({
   land: boolean;
   setLand: (on: boolean) => void;
   gloss?: string | null;
+  glossNotice?: { code?: string; text: string } | null;
+  coaching?: CoachingStatus;
+  signedIn: boolean;
+  onUpgrade: () => void;
+  onOpenAccount: () => void;
   /** True while coach words are actively streaming in. */
   streaming?: boolean;
   /** Live thinking stage label while engine/coach works. */
@@ -134,7 +145,7 @@ export function Insight({
   close: () => void;
 }) {
   const {
-    thread: { active, pending, error, history },
+    thread: { active, pending, error, errorCode, history },
     base,
     ask,
     show,
@@ -142,11 +153,17 @@ export function Insight({
   const [question, setQuestion] = useState("");
   const panel = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
+  const paywalled =
+    (coaching?.plan === "free" && coaching.freeRemaining <= 0) ||
+    glossNotice?.code === "paywall" ||
+    errorCode === "paywall";
+  const fairUseReached =
+    glossNotice?.code === "fair_use" || errorCode === "fair_use";
   useEffect(() => {
     if (pending || error) form.current?.scrollIntoView({ block: "nearest" });
     else if (panel.current) {
       panel.current.scrollTop = 0;
-      if (active && matchMedia("(max-width:1179px)").matches)
+      if (active && matchMedia("(max-width:819px)").matches)
         panel.current.closest(".table")?.scrollIntoView({ block: "start" });
     }
   }, [active, pending, error]);
@@ -177,7 +194,7 @@ export function Insight({
         ) : (
           <h3>Moku’s read</h3>
         )}
-        {!!read?.lines.length && !pending && (
+        {!!read?.lines.length && !pending && !paywalled && !fairUseReached && (
           <button
             className="jump-follow"
             onClick={() => {
@@ -410,99 +427,192 @@ export function Insight({
               )
             ))}
           {base?.lines.length && best ? (
-            <form
-              ref={form}
-              className="follow"
-              onSubmit={(e) => {
-                e.preventDefault();
-                e.currentTarget.querySelector("input")?.blur();
-                askQuestion(question);
-              }}
-            >
-              {pending ? (
-                <p role="status">Reading “{pending}” with KataGo…</p>
-              ) : (
-                <>
-                  <div className="prompts">
-                    {base.game && base.game.move !== base.lines[0].move ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          askQuestion(
-                            "Why not " + point(base.game!.move, size) + "?",
-                            [base.game!.move],
-                          )
-                        }
-                      >
-                        Why not {point(base.game.move, size)}?
-                      </button>
-                    ) : (
-                      base.lines[1] && (
+            paywalled ? (
+              <div className="pro-invite" role="region" aria-label="Moku Pro">
+                <strong>Keep coaching with Moku Pro</strong>
+                <p>
+                  Playing KataGo, puzzles, Learn, themes, and engine reads stay
+                  free forever. Upgrade for ongoing AI coaching — $
+                  {coaching?.priceUsd ?? 5}/month, cancel in one click.
+                </p>
+                {signedIn && coaching?.billingOn ? (
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={onUpgrade}
+                  >
+                    Upgrade to Moku Pro · ${coaching.priceUsd}/mo
+                  </button>
+                ) : !signedIn ? (
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={onOpenAccount}
+                  >
+                    Sign in to upgrade · ${coaching?.priceUsd ?? 5}/mo
+                  </button>
+                ) : (
+                  <>
+                    <p className="pro-note">
+                      Moku Pro (${coaching?.priceUsd ?? 5}/month, 1-click
+                      cancel) opens here once billing is enabled on this server.
+                    </p>
+                    <button
+                      type="button"
+                      className="plain tinted"
+                      onClick={onOpenAccount}
+                    >
+                      View plan in Account
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : fairUseReached ? (
+              <div className="pro-invite" role="status" aria-live="polite">
+                <strong>Moku Pro coaching paused for now</strong>
+                <p>
+                  {glossNotice?.text ||
+                    error ||
+                    "You’ve reached your Pro coaching allowance for this window. KataGo’s board read is still unlimited."}
+                </p>
+              </div>
+            ) : (
+              <form
+                ref={form}
+                className="follow"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.querySelector("input")?.blur();
+                  askQuestion(question);
+                }}
+              >
+                {pending ? (
+                  <p role="status">Reading “{pending}” with KataGo…</p>
+                ) : (
+                  <>
+                    <div className="prompts">
+                      {base.game && base.game.move !== base.lines[0].move ? (
                         <button
                           type="button"
                           onClick={() =>
                             askQuestion(
-                              "What if I play " +
-                                point(base.lines[1].move, size) +
-                                "?",
-                              [base.lines[1].move],
+                              "Why not " + point(base.game!.move, size) + "?",
+                              [base.game!.move],
                             )
                           }
                         >
-                          Why not {point(base.lines[1].move, size)}?
+                          Why not {point(base.game.move, size)}?
                         </button>
-                      )
-                    )}
-                    {chosen && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          askQuestion(
-                            "How can they answer " +
-                              prefix.map((m) => point(m, size)).join(" → ") +
-                              "?",
-                            prefix,
-                          )
+                      ) : (
+                        base.lines[1] && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              askQuestion(
+                                "What if I play " +
+                                  point(base.lines[1].move, size) +
+                                  "?",
+                                [base.lines[1].move],
+                              )
+                            }
+                          >
+                            Why not {point(base.lines[1].move, size)}?
+                          </button>
+                        )
+                      )}
+                      {chosen && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            askQuestion(
+                              "How can they answer " +
+                                prefix.map((m) => point(m, size)).join(" → ") +
+                                "?",
+                              prefix,
+                            )
+                          }
+                        >
+                          Best reply?
+                        </button>
+                      )}
+                    </div>
+                    <div className="composer">
+                      <input
+                        onFocus={() =>
+                          form.current?.scrollIntoView({ block: "nearest" })
                         }
+                        aria-label="Ask a follow-up"
+                        placeholder="What if I play…"
+                        maxLength={180}
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                      />
+                      <button
+                        aria-label="Send question"
+                        disabled={!question.trim()}
                       >
-                        Best reply?
+                        <ArrowUp />
                       </button>
+                    </div>
+                    {coaching && (
+                      <div className="coaching-meta">
+                        {coaching.plan === "pro" ? (
+                          <span>
+                            Moku Pro
+                            {coaching.proDailyUsed >= 20
+                              ? ` · ${coaching.proDailyUsed} of ${coaching.proDailyLimit} today`
+                              : ""}
+                          </span>
+                        ) : (
+                          <>
+                            <span>
+                              {coaching.freeRemaining} free coaching{" "}
+                              {coaching.freeRemaining === 1
+                                ? "reply"
+                                : "replies"}{" "}
+                              left
+                            </span>
+                            <button
+                              type="button"
+                              className="meta-link"
+                              onClick={onOpenAccount}
+                            >
+                              Moku Pro
+                            </button>
+                          </>
+                        )}
+                      </div>
                     )}
-                  </div>
-                  <div className="composer">
-                    <input
-                      onFocus={() =>
-                        form.current?.scrollIntoView({ block: "nearest" })
-                      }
-                      aria-label="Ask a follow-up"
-                      placeholder="What if I play…"
-                      maxLength={180}
-                      value={question}
-                      onChange={(e) => setQuestion(e.target.value)}
-                    />
-                    <button
-                      aria-label="Send question"
-                      disabled={!question.trim()}
-                    >
-                      <ArrowUp />
-                    </button>
-                  </div>
-                  {error && <p role="alert">{error}</p>}
-                </>
-              )}
-              {history.some((item) => item !== active) && (
-                <details>
-                  <summary>Earlier questions</summary>
-                  {history
-                    .filter((item) => item !== active)
-                    .map((item, i) => (
-                      <button type="button" key={i} onClick={() => show(item)}>
-                        {item.question}
-                      </button>
-                    ))}
-                </details>
-              )}
-            </form>
+                    {error && (
+                      <p className="follow-alert" role="alert">
+                        {error}
+                      </p>
+                    )}
+                    {!error && glossNotice?.text && (
+                      <p className="follow-alert" role="status">
+                        {glossNotice.text}
+                      </p>
+                    )}
+                  </>
+                )}
+                {history.some((item) => item !== active) && (
+                  <details>
+                    <summary>Earlier questions</summary>
+                    {history
+                      .filter((item) => item !== active)
+                      .map((item, i) => (
+                        <button
+                          type="button"
+                          key={i}
+                          onClick={() => show(item)}
+                        >
+                          {item.question}
+                        </button>
+                      ))}
+                  </details>
+                )}
+              </form>
+            )
           ) : null}
           {active ? (
             <small className="source">

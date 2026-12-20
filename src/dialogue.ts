@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import type { CoachingStatus } from "./billing";
 import type { Comparison } from "./branch";
 import type { Position, Read } from "./types";
-import { api } from "./online";
+import { ApiError, api } from "./online";
 import { point } from "./teacher";
 
 export type Exchange = Comparison & { question: string };
@@ -10,11 +11,12 @@ export type Thread = {
   active?: Exchange;
   pending?: string;
   error?: string;
+  errorCode?: string;
 };
 export type Action =
   | { type: "ask"; question: string }
   | { type: "answer"; answer: Comparison }
-  | { type: "fail"; error: string }
+  | { type: "fail"; error: string; code?: string }
   | { type: "show"; item?: Exchange };
 export function update(thread: Thread, action: Action): Thread {
   const { history, active, pending } = thread;
@@ -22,7 +24,12 @@ export function update(thread: Thread, action: Action): Thread {
     case "ask":
       return { history, active, pending: action.question };
     case "fail":
-      return { history, active, error: action.error };
+      return {
+        history,
+        active,
+        error: action.error,
+        ...(action.code ? { errorCode: action.code } : {}),
+      };
     case "show":
       return { history, active: action.item };
     case "answer": {
@@ -39,6 +46,7 @@ export function useDiscussion(
   base: Read | undefined,
   pick: number,
   choose: (n: number) => void,
+  onCoaching?: (coaching: CoachingStatus) => void,
 ) {
   const [thread, setThread] = useState<Thread>({ history: [] });
   const generation = useRef(0);
@@ -70,26 +78,35 @@ export function useDiscussion(
     const waiting = update(thread, { type: "ask", question });
     setThread(waiting);
     try {
-      const answer = await api<Comparison>("/moku/follow", {
-        data: {
-          size: p.size,
-          moves: p.moves,
-          played: base.game?.move,
-          recommended: base.lines[0].move,
-          selected: (read.lines[pick] ?? read.lines[0]).pv.slice(0, 8),
-          question,
-          direct: force?.map((i) => point(i, p.size)),
-          previous: active?.question,
+      const answer = await api<Comparison & { coaching?: CoachingStatus }>(
+        "/moku/follow",
+        {
+          data: {
+            size: p.size,
+            moves: p.moves,
+            played: base.game?.move,
+            recommended: base.lines[0].move,
+            selected: (read.lines[pick] ?? read.lines[0]).pv.slice(0, 8),
+            question,
+            direct: force?.map((i) => point(i, p.size)),
+            previous: active?.question,
+          },
+          timeout: 90000,
         },
-        timeout: 90000,
-      });
+      );
+      if (answer.coaching) onCoaching?.(answer.coaching);
       if (generationAtStart !== generation.current) return;
       choose(0);
       setThread(update(waiting, { type: "answer", answer }));
     } catch (e) {
+      if (e instanceof ApiError && e.coaching) onCoaching?.(e.coaching);
       if (generationAtStart === generation.current)
         setThread(
-          update(waiting, { type: "fail", error: (e as Error).message }),
+          update(waiting, {
+            type: "fail",
+            error: (e as Error).message,
+            code: e instanceof ApiError ? e.code : undefined,
+          }),
         );
     }
   }

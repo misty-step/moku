@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createAuthClient } from "better-auth/client";
 import { magicLinkClient } from "better-auth/client/plugins";
 import { passkeyClient } from "@better-auth/passkey/client";
+import type { CoachingStatus } from "./billing";
 import { api } from "./online";
 import { pack } from "./library";
 import { track } from "./signals";
@@ -15,6 +16,7 @@ export interface Me {
   user: { email: string | null; since: number; passkeys: number } | null;
   games?: Game[];
   coach: boolean;
+  coaching?: CoachingStatus;
   /** Whether this copy of Moku can sign people in, and whether by email. */
   signIn: { on: boolean; email: boolean };
 }
@@ -110,9 +112,14 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
     return () => clearTimeout(timer);
   }, [games, signedIn]);
 
+  const setCoaching = (coaching: CoachingStatus) =>
+    setMe((cur) => (cur ? { ...cur, coaching } : cur));
+
   return {
     me,
     syncedAt,
+    setCoaching,
+    refresh,
     /** Email a one-time sign-in link. Opening it signs that browser in. */
     async sendLink(email: string) {
       settle(
@@ -158,5 +165,35 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
     createKey: (name: string, scopes: string[]) =>
       api<ApiKey>("/me/keys", { data: { name, scopes } }),
     revokeKey: (id: string) => api("/me/keys/" + id, { method: "DELETE" }),
+    async startCheckout() {
+      const res = await api<{ url: string }>("/billing/checkout", { data: {} });
+      location.href = res.url;
+    },
+    async openPortal() {
+      const res = await api<{ url: string }>("/billing/portal", { data: {} });
+      location.href = res.url;
+    },
+    async cancelPro() {
+      const res = await api<{ ok: boolean; coaching: CoachingStatus }>(
+        "/billing/cancel",
+        { data: {} },
+      );
+      if (res.coaching) setCoaching(res.coaching);
+    },
+    async resumePro() {
+      const res = await api<{ ok: boolean; coaching: CoachingStatus }>(
+        "/billing/resume",
+        { data: {} },
+      );
+      if (res.coaching) setCoaching(res.coaching);
+    },
+    async confirmCheckout(sessionId: string) {
+      const res = await api<{ ok: boolean; coaching?: CoachingStatus }>(
+        "/billing/confirm",
+        { data: { sessionId } },
+      );
+      if (res.coaching) setCoaching(res.coaching);
+      return res.ok;
+    },
   };
 }

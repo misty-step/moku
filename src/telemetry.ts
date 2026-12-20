@@ -21,6 +21,7 @@ const events: Record<string, string[]> = {
   voice_changed: ["voice"],
   theme_changed: ["board", "room", "stones"],
   devices_synced: ["how"],
+  pro_upgrade_clicked: ["where"],
 };
 const errors = ["TypeError", "RangeError", "ReferenceError", "SyntaxError"];
 const plain = (value: unknown) =>

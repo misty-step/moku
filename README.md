@@ -49,20 +49,24 @@ about its play or its advice is hand-written.
   Switch lines to compare them or return to **Original read**. Follow-ups
   share the voice budget, never use account history, and stay in the open
   drawer rather than the shared explanation cache.
-- **What the coach costs.** It needs `OPENROUTER_API_KEY`; without it Moku
-  plays and reads but does not speak. The model is `COACH_MODEL`, by default
-  `google/gemini-helium`, chosen by the benchmark in
-  [`docs/coach-eval-report.md`](docs/coach-eval-report.md) (served by the app
-  in Settings → Go coach evaluation, or at `/docs/coach-eval-report`); Claude Haiku and
-  Sonnet are refused whatever the variable says. A turn is a few requests to
-  the model (one to look, one to answer) and costs about half a US cent.
-  Spend is fenced four ways: a turn may make at most five requests, what was
-  said about a move is stored and reused for free, each visitor gets six new
-  turns a minute, and `COACH_DAILY_CALLS` (default 300, about a dollar and a
-  half a day at most) caps paid turns per UTC day. Past any limit Moku simply
-  says nothing. `GET /api/coach/usage` shows turns, reuse, refusals, tokens and
-  cost by day, and every turn is a `coach_explained` event in PostHog with the
-  tools it used and what it cost.
+- **What the coach costs & Moku Pro.** Playing KataGo, Puzzles, Learn, themes,
+  game history, accounts, and engine-only review stay free forever. AI coaching
+  needs `OPENROUTER_API_KEY`; without it Moku plays and reads but does not
+  speak. The coaching model is `COACH_MODEL`, by default `google/gemini-helium`,
+  chosen by the benchmark in [`docs/coach-eval-report.md`](docs/coach-eval-report.md)
+  (served by the app in Settings → Go coach evaluation, or at `/docs/coach-eval-report`);
+  Claude Haiku and Sonnet are refused whatever the variable says. Every uncached
+  coaching request is fronted by a fast System 1 guardrail (`liquid/d1.3-ultra`
+  on OpenRouter Decisions, `output_tokens = 0`) that blocks off-topic requests,
+  prompt injections, and abusive loops for fractions of a cent before KataGo
+  follow-ups or the coaching model run. Signed-in free players and guests get 3
+  free Ask Moku coaching replies (strictly fenced per browser, account, and IP),
+  then can upgrade to **Moku Pro** ($5/month via Stripe, 1-click cancel) with
+  generous fair-use caps (40/day, 400/month) alongside the shared `glosses`
+  cache, 6 turns/minute burst limit, and `COACH_DAILY_CALLS` (default 300)
+  circuit breaker. `GET /api/coach/usage` shows turns, reuse, refusals,
+  guardrail checks/blocks, tokens and cost by day, and `/api/health` exposes
+  live semver `version` alongside commit `sha`.
 
 ## How it runs
 
@@ -120,6 +124,8 @@ logs every delivery, and `/api/health` says which optional services are bound.
 | `EMAIL`, `EMAIL_FROM`               | binding / var          | Cloudflare Email Sending and the address sign-in links come from |
 | `ORIGIN`                            | var, optional          | The public address, when a proxy in front renames it (previews)  |
 | `OPENROUTER_API_KEY`, `COACH_MODEL` | secret / var, optional | Turns on the coach, and names its model                          |
+| `OPENROUTER_DECISIONS_API_KEY`, `GUARD_MODEL` | secret / var, optional | Scoped key & System 1 guardrail model (default `liquid/d1.3-ultra`) |
+| `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` | secrets, optional | Activates Moku Pro ($5/month Stripe Checkout, Portal, 1-click cancel & webhook) |
 | `COACH_DAILY_CALLS`                 | var, optional          | Paid coaching turns allowed per day (default 300, 0 pauses it)   |
 
 ## Develop

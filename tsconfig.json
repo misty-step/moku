@@ -8,6 +8,7 @@
     "noEmit": true,
     "types": ["vite/client", "node", "@cloudflare/workers-types"],
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true
   },
   "include": ["src", "tests"]
