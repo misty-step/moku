@@ -871,12 +871,6 @@ p,
 .plain[aria-pressed="true"] {
   background: var(--tint);
 }
-.pass {
-  border: 1px solid var(--line);
-  padding: 0 19px;
-  min-height: 38px;
-  border-radius: 22px;
-}
 .plain svg.lucide {
   width: 18px;
 }
@@ -1830,10 +1824,6 @@ h3.verdict {
     padding: 0 8px;
     gap: 5px;
   }
-  .pass {
-    min-height: 36px;
-    padding: 0 13px;
-  }
   .material {
     gap: 3px;
     padding: 0 5px;
@@ -2057,8 +2047,9 @@ article a {
   font-size: clamp(9px, 2.5cqw, 13px);
 }
 .coordinate-toggle {
-  width: 42px;
-  font: 500 15px var(--mb-mono);
+  flex: 0 0 44px;
+  font-size: 16px;
+  font-weight: 600;
 }
 .state {
   gap: 8px;
@@ -2117,7 +2108,6 @@ article a {
   }
   .material,
   .undo,
-  .coordinate-toggle,
   .icon {
     width: 40px;
     padding: 0;
@@ -2130,7 +2120,6 @@ article a {
   }
   .material,
   .undo,
-  .coordinate-toggle,
   .icon {
     width: 35px;
   }

@@ -27,13 +27,13 @@ test("Idle coach stays Quiet during engine play, not Thinking", () => {
   assert.equal(playVoice("coach"), "quiet");
 });
 
-test("Board controls have a grid corner and stone passing along an arrow", () => {
-  for (const icon of [CoordinatesIcon, PassIcon]) {
-    const svg = renderToStaticMarkup(createElement(icon));
-    assert.match(svg, /^<svg.*<path/);
-    assert.match(svg, /<circle/);
-    assert.doesNotMatch(svg, />A1</);
-  }
+test("Board controls show A1 for coordinates and a stone passing along an arrow", () => {
+  const coordinates = renderToStaticMarkup(createElement(CoordinatesIcon));
+  assert.match(coordinates, /aria-hidden="true">A1<\/span>/);
+  const pass = renderToStaticMarkup(createElement(PassIcon));
+  assert.match(pass, /^<svg.*<path/);
+  assert.match(pass, /<circle/);
+  assert.doesNotMatch(pass, />A1</);
 });
 
 test("Master heavy usage steps down server-side, keeps questions and key moments, resets next month", async () => {

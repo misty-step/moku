@@ -41,6 +41,16 @@ const shot = async (p: Page, name: string) => {
   await p.screenshot({ path: dir + "/" + name + ".png" });
   assert(overflow.every((x) => x <= 0));
 };
+async function checkActions(p: Page) {
+  const toggle = btn(p, "Board coordinates");
+  assert.equal(await toggle.innerText(), "A1");
+  const box = await toggle.boundingBox();
+  assert(box && box.width === 44 && box.height === 44);
+  const border = (name: string) =>
+    btn(p, name).evaluate((b) => getComputedStyle(b).borderWidth);
+  assert.equal(await border("Pass"), await border("Undo"));
+}
+
 const filler = /ring marks my last stone|Your move\.|Good move|Nice move/i;
 const said = (p: Page) => p.locator(".speech .says");
 try {
@@ -78,7 +88,7 @@ try {
   await p.getByRole("dialog", { name: "Games" }).waitFor();
   await click(p, "Close");
   const coordinates = btn(p, "Board coordinates");
-  assert.equal(await coordinates.locator("svg").count(), 1);
+  await checkActions(p);
   assert.equal(await coordinates.getAttribute("aria-pressed"), "true");
   assert.equal(await btn(p, "Pass").locator("svg").count(), 1);
   await coordinates.click();
@@ -348,6 +358,7 @@ try {
   await p.getByRole("heading", { name: "You’re playing as a guest" }).waitFor();
   await click(p, "Close");
   const phone = await page(390, 844);
+  await checkActions(phone);
   await shot(phone, "mobile");
   await click(phone, "Learn");
   const phoneLearnAnchors = async () =>

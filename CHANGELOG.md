@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.1
+
+Tap **A1** to show or hide board coordinates. Pass now looks like Undo,
+so it no longer stands out as a special action.
+
+- Reserve a 44×44px coordinate toggle at all board widths, replace the grid SVG with text and inherit plain button styles for Pass.
+- Refresh Manaburn and check the glyph, target size and shared borders in Chrome.
+
 ## 2.8.0
 
 Play stays free. Choose when to hear coaching, check your remaining replies,
