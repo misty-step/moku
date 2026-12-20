@@ -1373,11 +1373,18 @@ dialog::backdrop {
   background: #1615100b;
 }
 article {
+  --pad-x: 28px;
+  --pad-top: 20px;
   min-height: 100%;
-  padding: 20px 28px 40px;
+  padding: var(--pad-top) var(--pad-x) 40px;
 }
 article header {
-  margin: 0 -10px 22px 0;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  margin: calc(var(--pad-top) * -1) calc(var(--pad-x) * -1) 14px;
+  padding: 14px calc(var(--pad-x) - 10px) 8px var(--pad-x);
   gap: 8px;
 }
 article header .icon:first-child {
@@ -1834,7 +1841,9 @@ h3.verdict {
     display: none;
   }
   article {
-    padding: 16px 20px 32px;
+    --pad-x: 20px;
+    --pad-top: 16px;
+    padding: var(--pad-top) var(--pad-x) 32px;
   }
 }
 @media (max-width: 355px) {
@@ -2163,8 +2172,8 @@ h3 {
 }
 .puzzle-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 6px 24px;
   margin-bottom: 8px;
 }
 .puzzle-card {
@@ -2172,16 +2181,16 @@ h3 {
   align-items: center;
   justify-content: flex-start;
   gap: 16px;
-  width: 100%;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--layer);
-  box-shadow: inset 0 0 0 1px var(--line);
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: transparent;
   text-align: left;
 }
 .puzzle-card .mini {
-  width: 88px;
-  height: 88px;
+  width: 92px;
+  height: 92px;
 }
 .puzzle-card > span {
   display: grid;
@@ -2427,7 +2436,8 @@ h3 {
     );
   }
   article {
-    padding-inline: 22px;
+    --pad-x: 22px;
+    padding-inline: var(--pad-x);
   }
 }
 @media (max-width: 680px) {
@@ -2453,18 +2463,41 @@ h3 {
   }
 }
 .preferences h4 {
-  font-size: 15px;
-  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 2px;
 }
 .preferences {
-  padding-bottom: 18px;
+  padding-bottom: 6px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 8px;
+  margin-bottom: 2px;
+}
+.preferences .swatches {
+  margin-bottom: 5px;
+  gap: 0 2px;
+}
+.preferences .swatches button {
+  padding: 2px;
+  gap: 3px;
+  min-height: 44px;
 }
 .preferences .swatches canvas,
 .preferences .room-chip {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
+}
+.preferences .stone-chip {
+  width: 48px;
+  height: 28px;
+  padding: 0 4px;
+}
+.preferences .stone-chip .stone {
+  width: 16px;
+}
+.preferences .stone-label small {
+  font-size: 9.5px;
+  line-height: 1.05;
 }
 .captures small {
   font-size: 12px;
@@ -2529,19 +2562,29 @@ h3 {
 }
 
 article:has(.legal-links) {
-  padding-block: 12px;
+  --pad-top: 8px;
+  padding-block: var(--pad-top) 6px;
 }
 article:has(.legal-links) header {
-  margin-bottom: 12px;
+  margin-bottom: 4px;
+  padding-block: 8px 4px;
+}
+article:has(.legal-links) header h2 {
+  font-size: 28px;
 }
 article:has(.legal-links) .row {
-  min-height: 48px;
-  padding-block: 6px;
+  min-height: 44px;
+  padding-block: 3px;
+}
+article:has(.legal-links) .row small {
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 1.25;
 }
 article .legal-links {
   border-top: 1px solid var(--line);
-  padding-top: 4px;
-  margin-top: 8px;
+  padding-top: 0;
+  margin-top: 4px;
 }
 @media (max-width: 760px) {
   .preferences .swatches button {
