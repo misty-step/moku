@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0
+
+- Trimmed redundant signed-in chrome (removed `"Signed in"` caption beneath the signed-in profile icon and the Games-drawer sign-in banner) and displayed unsettled skill ranks cleanly (e.g., `27 kyu`) without hedging copy.
+- Expanded active Puzzle canvases on desktop and 390px phone with open editorial Puzzles library rows, and locked Learn chapter layout geometry across all six chapters for 0px layout shift on both desktop and 390px viewports.
+- Added an animated Manaburn ambient room background (`@misty-step/manaburn/field.mjs` with reduced-motion and 2D phosphor fallback plus quiet-zone mirroring), a crisp Manaburn board finish, and a dedicated Stone style picker (`Classic`, `Matte`, `Manaburn`) persisted in Settings and the board Look popover.
+- Upgraded Ask Moku to stream live KataGo-grounded coaching over SSE (`POST /api/moku/explain`) with an expressive live-thinking state, interactive move-by-move animated variation playback (`Path A`, alternating solid Black/White stones, Play/Pause/Prev/Next/Reset controls), plain-English point leads (`Black +` / `White +` / `Even`), and bidirectional hover/tap coordinate highlighting between coach prose and the board.
+
 ## 2.4.0
 
 - Added the MIT license, static Privacy Policy and Terms of Service pages, shared theme preference, and navigation from Settings and Learn. Added headed browser coverage and refreshed Manaburn to 0.7.0.
