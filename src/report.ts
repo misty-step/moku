@@ -334,7 +334,7 @@ function dashboard(data: ReportData) {
       }
         ${p.verdict.powered ? "" : "The sample was too small to name a clearer teacher."}</p>
       ${compare([base, challenger], s.attemptsPerPosition)}
-      <p class="note">A pass requires a response that matches KataGo’s data and speaks or stays quiet as expected. Grounding checks coordinates and figures in usable replies, not the whole lesson.</p>
+      <p class="note">A pass requires a response that matches KataGo’s data and speaks or stays quiet as expected. Grounded means the moves and numbers in a usable reply match the board or the engine’s reading. It doesn’t guarantee a good explanation.</p>
       <details class="method"><summary>What counted in ${s.nPositions} positions?</summary>
         ${[base, challenger].map((m) => `<p><b>${modelLabel(m.model)}</b> · ${m.usableAttempts - m.fabricationVetoedAttempts} of ${m.usableAttempts} usable replies grounded. ${m.transportFailedAttempts} of ${m.attempts} attempts failed to arrive.</p>`).join("")}
         <p>An AI judge compared ${p.evaluatedPositions} pairs in both orders. ${modelLabel(base.model)} won ${p.baselineWins}, ${modelLabel(challenger.model)} won ${p.challengerWins}, ${p.genuineTies} tied and ${p.inconclusiveSplits} changed with order. Human teachers haven’t validated the judge.</p>
@@ -388,12 +388,12 @@ export function renderReportPage(
     :root {
       color-scheme: light dark;
       --accent: light-dark(#24604d, #96d7b6);
-      --warm: light-dark(#b43d21, #ff9375);
-      --bg: light-dark(#f5f2ea,#13171c);
+      --warm: var(--mb-accent-text);
+      --bg: var(--mb-surface);
       --surface: light-dark(#fffdf7,#22262a);
-      --ink: light-dark(#1b1a16,#faf8f3);
+      --ink: var(--mb-ink);
       --line: light-dark(#d7d1c5,#43464b);
-      --muted: light-dark(#675f54,#b9bbc3);
+      --muted: var(--mb-muted);
       --surface-alt: light-dark(#efe9dc,#303235);
       --accent-soft: light-dark(#e6efe9,#22322d);
       --serif: "Instrument Serif", Georgia, "Times New Roman", serif;

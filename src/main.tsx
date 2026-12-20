@@ -827,7 +827,7 @@ function App() {
                   ? "I pass. Pass too and we’ll count the board."
                   : "";
   // Plain status for everything that isn't Moku talking.
-  const status = dialogue.thread.active ? "Exploring a line · Your game stays unchanged." : lesson
+  const status = dialogue.thread.active ? "Practice · Game unchanged" : lesson
     ? answer === null
       ? lesson.task
       : "Solved. " + lesson.lesson
@@ -1020,15 +1020,13 @@ function App() {
         {stoneStyles.map((s) => (
           <button
             key={s.id}
+            title={s.sub}
             aria-label={`${s.name} stones: ${s.sub}`}
             aria-pressed={stones === s.id}
             onClick={() => look({ stones: s.id })}
           >
             <StoneSwatch styleId={s.id} />
-            <span className="stone-label">
-              <b>{s.name}</b>
-              <small>{s.sub}</small>
-            </span>
+            <span>{s.name}</span>
           </button>
         ))}
       </div>

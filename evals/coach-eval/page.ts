@@ -21,5 +21,14 @@ export function reportPage() {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`)
-  writeFileSync("dist/docs/coach-eval-view.html", reportPage());
+if (import.meta.url === `file://${process.argv[1]}`) {
+  // Reuse the studio's fingerprinted Manaburn sheet and local fonts.
+  const sheet = readFileSync("dist/index.html", "utf8").match(
+    /<link [^>]*href="\/assets\/manaburn-[^"]+\.css"[^>]*>/,
+  )?.[0];
+  if (!sheet) throw new Error("Missing studio stylesheet");
+  writeFileSync(
+    "dist/docs/coach-eval-view.html",
+    reportPage().replace("<style>", sheet + "<style>"),
+  );
+}

@@ -1043,21 +1043,6 @@ p,
   width: 21px;
   flex: none;
 }
-.stone-label {
-  display: grid;
-  gap: 1px;
-  text-align: center;
-}
-.stone-label b {
-  font-weight: 600;
-  font-size: 12px;
-  color: inherit;
-}
-.stone-label small {
-  font-size: 10.5px;
-  line-height: 1.15;
-  color: var(--muted);
-}
 .room-chip {
   display: block;
   border-radius: 50%;
@@ -2554,9 +2539,6 @@ h3 {
 }
 .preferences .stone-chip .stone {
   width: 16px;
-}
-.preferences .stone-label small {
-  text-wrap: balance;
 }
 .captures small {
   font-size: 12px;
