@@ -6,7 +6,7 @@ holds a hint and review, **Games** your boards and new games, **Learn** a short 
 and the **Account** chip shows whether your rank and games live in this browser
 or in an account that follows you between devices.
 
-Use **A1** to toggle coordinates. **Settings** holds the board, room, voice and account. Pass ends your turn; two passes end the game.
+Use the **Board coordinates** grid to toggle coordinates. **Settings** holds the board, room, voice and account. Pass ends your turn; two passes end the game.
 
 ## What Moku is
 
@@ -34,8 +34,8 @@ about its play or its advice is hand-written.
   `get_recent_games` and `get_recurring_blunders` (your own stored games and
   the moves in them the engine marked, with the boards they were played on).
   It chooses which to call and what to say. **Moku's voice** tells it how much
-  you want to hear: _Silent_ (it is never asked), _Key moments_ or _Coach_.
-  There are no stock lines and no rules about what makes a good lesson. One
+  you want to hear: _Silent_ (no unsolicited comments), _Quiet_ (default), _Key moments_ or _Every move_.
+  There are no stock lines. Key moments requires a 15-point win probability drop or at least five points lost with pre-move win probability between 5% and 95%. One
   check stands behind it: a reply naming a point or quoting a figure the tools
   did not return is dropped, and Moku says nothing.
 - **Ask Moku.** A hint, "See why" and review all show the same thing: the
@@ -61,10 +61,17 @@ about its play or its advice is hand-written.
   prompt injections, and abusive loops for fractions of a cent before KataGo
   follow-ups or the coaching model run. Signed-in free players and guests get 3
   free Ask Moku coaching replies (strictly fenced per browser, account, and IP),
-  then can upgrade to **Moku Pro** ($5/month via Stripe, 1-click cancel) with
-  generous fair-use caps (40/day, 400/month) alongside the shared `glosses`
-  cache, 6 turns/minute burst limit, and `COACH_DAILY_CALLS` (default 300)
-  circuit breaker. `GET /api/coach/usage` shows turns, reuse, refusals,
+  then can choose **Moku Pro** ($5/month; 40 replies/day and 400/month)
+  or **Moku Master** ($15/month; 150/day and 1,800/month). Both include Key
+  moments and a single-call review of the largest three to five swings,
+  re-read from the game with KataGo. Master adds opt-in Every move; it
+  switches to Key moments at 120 replies/day, 1,440/month or two million
+  Every move tokens/month. D1 records actual usage including silent turns.
+  Only Free starts Checkout. A per-account lease protects concurrent requests;
+  paid changes and cancellation use the configured Stripe Customer Portal.
+  Subscription events refresh the current price from Stripe, not the event order.
+  Cached explanations are reused without a charge. A six-turn/minute burst
+  brake and emergency daily circuit breaker protect the service. `GET /api/coach/usage` shows turns, reuse, refusals,
   guardrail checks/blocks, tokens and cost by day, and `/api/health` exposes
   live semver `version` alongside commit `sha`.
 
@@ -125,8 +132,8 @@ logs every delivery, and `/api/health` says which optional services are bound.
 | `ORIGIN`                            | var, optional          | The public address, when a proxy in front renames it (previews)  |
 | `OPENROUTER_API_KEY`, `COACH_MODEL` | secret / var, optional | Turns on the coach, and names its model                          |
 | `OPENROUTER_DECISIONS_API_KEY`, `GUARD_MODEL` | secret / var, optional | Scoped key & System 1 guardrail model (default `liquid/d1.3-ultra`) |
-| `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_WEBHOOK_SECRET` | secrets, optional | Activates Moku Pro ($5/month Stripe Checkout, Portal, 1-click cancel & webhook) |
-| `COACH_DAILY_CALLS`                 | var, optional          | Paid coaching turns allowed per day (default 300, 0 pauses it)   |
+| `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID`, `STRIPE_MASTER_PRICE_ID`, `STRIPE_PORTAL_CONFIG_ID`, `STRIPE_WEBHOOK_SECRET` | secrets, optional | Pro and Master Checkout, Portal, webhook signing |
+| `COACH_DAILY_CALLS`                 | var, optional          | Emergency total turns per day (0 pauses; when unset, paid plans use their own caps beyond 300 calls)   |
 
 ## Develop
 
@@ -143,7 +150,7 @@ With the local Worker running:
   revoked, and both kinds of friend game. Screenshots go in `test-results/`.
   It needs `OPENROUTER_API_KEY` and `BETTER_AUTH_SECRET` in `.dev.vars`, reads
   its sign-in links from a throwaway mail.tm mailbox, and must be pointed
-  (`MOKU_TEST_URL`) at the HTTPS address in `ORIGIN`, since passkeys are tied
+  (`MOKU_TEST_URL`) at the HTTPS address in `ORIGIN`, with `MOKU_MASTER_ACCESS_URL` set to a temporary Master fixture sign-in URL on that preview (and `MOKU_TEST_ENTRY` if a private preview needs an entry link), since passkeys are tied
   to it.
 - `npm run test:engine` has Moku play itself at two ranks and checks the games
   are legal, end by two passes and go to the stronger rank.

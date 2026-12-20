@@ -1,14 +1,15 @@
-// Moku Pro Stripe subscriptions ($5/month, 1-click cancel) and per-subject
-// coaching quota enforcement (3 free Ask Moku coaching replies strictly fenced
-// per IP, browser seat, and account; generous Pro daily & monthly fair-use caps).
-
 export interface BillingEnv {
   STRIPE_SECRET_KEY?: string;
   STRIPE_PRICE_ID?: string;
+  STRIPE_MASTER_PRICE_ID?: string;
+  STRIPE_PORTAL_CONFIG_ID?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   /** Optional API origin override for deterministic tests. */
   STRIPE_API_BASE?: string;
   FREE_COACH_LIMIT?: string;
+  MASTER_DAILY_COACH_LIMIT?: string;
+  MASTER_MONTHLY_COACH_LIMIT?: string;
+  MASTER_MONTHLY_TOKEN_LIMIT?: string;
   PRO_DAILY_COACH_LIMIT?: string;
   PRO_MONTHLY_COACH_LIMIT?: string;
 }
@@ -32,9 +33,17 @@ export const proMonthlyLimit = (env: BillingEnv) =>
 
 /** Whether live Stripe checkout is configured on this deployment. */
 export const billingOn = (env: BillingEnv) =>
-  Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_ID);
+  Boolean(
+    env.STRIPE_SECRET_KEY &&
+    env.STRIPE_PRICE_ID &&
+    env.STRIPE_MASTER_PRICE_ID &&
+    env.STRIPE_PRICE_ID !== env.STRIPE_MASTER_PRICE_ID &&
+    env.STRIPE_PORTAL_CONFIG_ID &&
+    env.STRIPE_WEBHOOK_SECRET,
+  );
 
 export interface SubscriptionRow {
+  plan?: "free" | "pro" | "master";
   account: string;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
@@ -50,13 +59,22 @@ export interface CoachingIdentity {
   ipHash: string | null;
 }
 
+type Allowance = { priceUsd: number; daily: number; monthly: number };
 export interface CoachingStatus {
-  plan: "free" | "pro";
+  plan: "free" | "pro" | "master";
+  plans: Record<"pro" | "master", Allowance>;
+  portal: boolean;
+  heavyDailyLimit: number;
+  heavyMonthlyLimit: number;
+  heavyLimit: number;
+  heavyUsed: number;
+  steppedDown: boolean;
   status: string | null;
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: number | null;
   priceUsd: number;
   billingOn: boolean;
+  minuteLimit: number;
   freeLimit: number;
   freeUsed: number;
   freeRemaining: number;
@@ -107,12 +125,18 @@ export async function hashIp(ip: string | null): Promise<string | null> {
   ).join("");
 }
 
-/** True while a subscription entitles the account to Moku Pro coaching. */
+// Entitlement may lapse while Stripe is collecting a renewal. A lapsed
+// entitlement is NOT permission to create another subscription.
+export function needsPortal(sub: SubscriptionRow | null): boolean {
+  return !!sub && !["canceled", "incomplete_expired"].includes(sub.status);
+}
+
+/** True while a subscription entitles the account to paid coaching. */
 export function isActiveSubscription(
   sub: SubscriptionRow | null,
   now = Date.now(),
 ): boolean {
-  if (!sub) return false;
+  if (!sub || sub.plan === "free") return false;
   if (sub.status !== "active" && sub.status !== "trialing") return false;
   if (sub.current_period_end && sub.current_period_end <= now) return false;
   return true;
@@ -125,7 +149,7 @@ export async function getSubscription(
   if (!account) return null;
   return db
     .prepare(
-      `SELECT account, stripe_customer_id, stripe_subscription_id, status,
+      `SELECT account, stripe_customer_id, stripe_subscription_id, status, plan,
               current_period_end, cancel_at_period_end, updated
        FROM subscriptions WHERE account = ?`,
     )
@@ -136,20 +160,22 @@ export async function getSubscription(
 export async function upsertSubscription(
   db: D1Database,
   row: Omit<SubscriptionRow, "updated">,
+  previous?: number | null,
 ) {
-  await db
+  const result = await db
     .prepare(
       `INSERT INTO subscriptions (
          account, stripe_customer_id, stripe_subscription_id,
-         status, current_period_end, cancel_at_period_end, updated
-       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         status, current_period_end, cancel_at_period_end, updated, plan
+       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
        ON CONFLICT (account) DO UPDATE SET
          stripe_customer_id = COALESCE(?2, subscriptions.stripe_customer_id),
          stripe_subscription_id = COALESCE(?3, subscriptions.stripe_subscription_id),
          status = ?4,
-         current_period_end = COALESCE(?5, subscriptions.current_period_end),
+         current_period_end = ?5,
          cancel_at_period_end = ?6,
-         updated = ?7`,
+         updated = MAX(?7, subscriptions.updated + 1), plan = ?8
+       WHERE ?9 = -1 OR subscriptions.updated = ?9`,
     )
     .bind(
       row.account,
@@ -159,8 +185,26 @@ export async function upsertSubscription(
       row.current_period_end,
       row.cancel_at_period_end ? 1 : 0,
       Date.now(),
+      row.plan ?? "pro",
+      previous === undefined ? -1 : previous,
     )
     .run();
+  return result.meta.changes > 0;
+}
+
+// Preserve the final fifth for turning points and questions.
+export function mustStepDown(
+  tokens: number,
+  cap: number,
+  today: number,
+  month: number,
+  limits: Allowance,
+) {
+  return (
+    tokens >= cap ||
+    today * 5 >= limits.daily * 4 ||
+    month * 5 >= limits.monthly * 4
+  );
 }
 
 async function readCount(
@@ -175,7 +219,7 @@ async function readCount(
   return row?.used ?? 0;
 }
 
-/** Snapshot of this visitor's coaching tier, remaining free taste, and Pro fair-use usage. */
+/** The active tier, free replies, both paid plans and the current allowance. */
 export async function coachingStatus(
   env: BillingEnv,
   db: D1Database,
@@ -187,15 +231,31 @@ export async function coachingStatus(
   requestsToday: number;
 }> {
   const sub = await getSubscription(db, identity.account);
-  const pro = isActiveSubscription(sub, now);
+  const plan = isActiveSubscription(sub, now) ? (sub?.plan ?? "pro") : "free";
+  const pro = plan !== "free";
   const day = utcDay(now);
   const month = utcMonth(now);
   const minBucket = "min:" + utcMinute(now);
   const dayBucket = "day:" + day;
   const monthBucket = "month:" + month;
   const freeMax = freeLimit(env);
-  const proDayMax = proDailyLimit(env);
-  const proMonthMax = proMonthlyLimit(env);
+  const plans = {
+    pro: {
+      priceUsd: PRO_PRICE_USD,
+      daily: proDailyLimit(env),
+      monthly: proMonthlyLimit(env),
+    },
+    master: {
+      priceUsd: 15,
+      daily: parsePositiveInt(env.MASTER_DAILY_COACH_LIMIT, 150),
+      monthly: parsePositiveInt(env.MASTER_MONTHLY_COACH_LIMIT, 1800),
+    },
+  };
+  const limits = plan === "master" ? plans.master : plans.pro;
+  const heavyLimit = parsePositiveInt(
+    env.MASTER_MONTHLY_TOKEN_LIMIT,
+    2_000_000,
+  );
 
   const actorSubject = identity.account
     ? "acct:" + identity.account
@@ -211,6 +271,7 @@ export async function coachingStatus(
     proMonthlyUsed,
     requestsLastMinute,
     actorToday,
+    ledger,
   ] = await Promise.all([
     readCount(db, "seat:" + identity.seat, "free"),
     identity.account ? readCount(db, "acct:" + identity.account, "free") : 0,
@@ -222,26 +283,51 @@ export async function coachingStatus(
       ? readCount(db, "acct:" + identity.account, monthBucket)
       : 0,
     readCount(db, actorSubject, minBucket),
-    readCount(db, actorSubject, dayBucket),
+    readCount(db, actorSubject, "trial-day:" + day),
+    plan === "master"
+      ? db
+          .prepare(
+            "SELECT every_tokens FROM coach_ledger WHERE account=? AND month=?",
+          )
+          .bind(identity.account, month)
+          .first<{ every_tokens: number }>()
+      : null,
   ]);
 
+  const heavyUsed = ledger?.every_tokens ?? 0;
   const freeUsed = Math.max(seatFree, acctFree, ipFree);
   const freeRemaining = Math.max(0, freeMax - freeUsed);
 
   return {
     status: {
-      plan: pro ? "pro" : "free",
+      plan,
+      plans,
+      portal: needsPortal(sub),
+      heavyLimit,
+      heavyUsed,
+      heavyDailyLimit: Math.ceil(plans.master.daily * 0.8),
+      heavyMonthlyLimit: Math.ceil(plans.master.monthly * 0.8),
+      steppedDown:
+        plan === "master" &&
+        mustStepDown(
+          heavyUsed,
+          heavyLimit,
+          proDailyUsed,
+          proMonthlyUsed,
+          limits,
+        ),
       status: sub?.status ?? null,
       cancelAtPeriodEnd: Boolean(sub?.cancel_at_period_end),
       currentPeriodEnd: sub?.current_period_end ?? null,
-      priceUsd: PRO_PRICE_USD,
+      priceUsd: limits.priceUsd,
       billingOn: billingOn(env),
+      minuteLimit: 6, // COACH_LIMIT in wrangler.jsonc
       freeLimit: freeMax,
       freeUsed,
       freeRemaining,
-      proDailyLimit: proDayMax,
+      proDailyLimit: limits.daily,
       proDailyUsed,
-      proMonthlyLimit: proMonthMax,
+      proMonthlyLimit: limits.monthly,
       proMonthlyUsed,
     },
     requestsLastMinute,
@@ -262,12 +348,12 @@ export async function checkCoachingAccess(
     identity,
     now,
   );
-  if (status.plan === "pro") {
+  if (status.plan !== "free") {
     if (status.proDailyUsed >= status.proDailyLimit) {
       return {
         allowed: false,
         code: "fair_use",
-        message: `You’ve reached today’s ${status.proDailyLimit} Pro coaching replies. KataGo’s board read is still unlimited, and your daily allowance resets at midnight UTC.`,
+        message: `You’ve reached today’s ${status.proDailyLimit} coaching replies. KataGo’s board read is still unlimited, and your daily allowance resets at midnight UTC.`,
         resetAt: nextUtcDayIso(now),
         status,
         requestsLastMinute,
@@ -278,7 +364,7 @@ export async function checkCoachingAccess(
       return {
         allowed: false,
         code: "fair_use",
-        message: `You’ve reached this month’s ${status.proMonthlyLimit} Pro coaching replies. KataGo’s board read is still unlimited, and your monthly allowance resets on the 1st.`,
+        message: `You’ve reached this month’s ${status.proMonthlyLimit} coaching replies. KataGo’s board read is still unlimited, and your monthly allowance resets on the 1st.`,
         resetAt: nextUtcMonthIso(now),
         status,
         requestsLastMinute,
@@ -291,7 +377,7 @@ export async function checkCoachingAccess(
     return {
       allowed: false,
       code: "paywall",
-      message: `You’ve used your ${status.freeLimit} free coaching replies. Playing KataGo, puzzles, Learn, themes, and engine reads stay free forever — upgrade to Moku Pro ($${PRO_PRICE_USD}/month, cancel in one click) for ongoing AI coaching.`,
+      message: `You’ve used your ${status.freeLimit} free coaching replies. Playing KataGo, puzzles, Learn, themes, and engine reads stay free forever.`,
       status,
       requestsLastMinute,
       requestsToday,
@@ -323,12 +409,14 @@ export async function recordMinuteAttempt(
   return row?.used ?? 1;
 }
 
-/** Consume one coaching turn from the visitor's free taste or Pro fair-use budget. */
+/** Consume one coaching turn from the visitor's free or paid budget. */
 export async function recordCoachingUse(
   db: D1Database,
   identity: CoachingIdentity,
-  plan: "free" | "pro",
+  plan: CoachingStatus["plan"],
   now = Date.now(),
+  turn?: Pick<import("./coach").Turn, "text" | "spent">,
+  everyMove = false,
 ) {
   const day = utcDay(now);
   const month = utcMonth(now);
@@ -341,7 +429,34 @@ export async function recordCoachingUse(
       .bind(subject, bucket, now);
 
   const ops: D1PreparedStatement[] = [];
-  if (plan === "pro" && identity.account) {
+  if (turn && identity.account) {
+    const { prompt_tokens, completion_tokens, cost } = turn.spent;
+    ops.push(
+      db
+        .prepare(
+          `INSERT INTO coach_ledger VALUES(?,?,?,?,?,?)
+      ON CONFLICT(account,month) DO UPDATE SET
+      prompt_tokens=prompt_tokens+excluded.prompt_tokens,
+      completion_tokens=completion_tokens+excluded.completion_tokens,
+      cost_micros=cost_micros+excluded.cost_micros,
+      every_tokens=every_tokens+excluded.every_tokens`,
+        )
+        .bind(
+          identity.account,
+          month,
+          prompt_tokens,
+          completion_tokens,
+          Math.round(cost * 1e6),
+          everyMove ? prompt_tokens + completion_tokens : 0,
+        ),
+    );
+  }
+  // Silence still costs inference, but never consumes a player's reply.
+  if (turn && !turn.text) {
+    if (ops.length) await db.batch(ops);
+    return;
+  }
+  if (plan !== "free" && identity.account) {
     ops.push(
       bump("acct:" + identity.account, "day:" + day),
       bump("acct:" + identity.account, "month:" + month),
@@ -356,7 +471,7 @@ export async function recordCoachingUse(
       : identity.ipHash
         ? "ip:" + identity.ipHash
         : "seat:" + identity.seat;
-    ops.push(bump(actor, "day:" + day));
+    ops.push(bump(actor, "trial-day:" + day));
   }
   await db.batch(ops);
 }
@@ -374,6 +489,7 @@ async function stripeRequest<T>(
   path: string,
   params?: Record<string, string>,
   send: typeof fetch = fetch,
+  idempotencyKey?: string,
 ): Promise<T> {
   if (!env.STRIPE_SECRET_KEY) throw new Error("Stripe is not configured.");
   const headers: Record<string, string> = {
@@ -381,6 +497,7 @@ async function stripeRequest<T>(
   };
   let body: string | undefined;
   if (method === "POST") {
+    if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
     headers["content-type"] = "application/x-www-form-urlencoded";
     body = new URLSearchParams(params ?? {}).toString();
   }
@@ -391,8 +508,7 @@ async function stripeRequest<T>(
     signal: AbortSignal.timeout(15_000),
   });
   const payload = (await response.json().catch(() => null)) as
-    | (T & { error?: { message?: string } })
-    | null;
+    (T & { error?: { message?: string } }) | null;
   if (!response.ok || !payload) {
     throw new Error(
       payload?.error?.message || `Stripe answered ${response.status}.`,
@@ -401,21 +517,25 @@ async function stripeRequest<T>(
   return payload;
 }
 
-export async function createCheckoutSession(
+async function createCheckoutSession(
   env: BillingEnv,
   options: {
     account: string;
     email: string | null;
     customerId: string | null;
+    plan: "pro" | "master";
+    lease: string;
     origin: string;
   },
   send: typeof fetch = fetch,
 ): Promise<{ id: string; url: string }> {
-  if (!billingOn(env))
-    throw new Error("Moku Pro billing isn’t active on this copy yet.");
+  if (!billingOn(env)) throw new Error("Billing isn’t available here.");
   const params: Record<string, string> = {
     mode: "subscription",
-    "line_items[0][price]": env.STRIPE_PRICE_ID!,
+    "line_items[0][price]":
+      options.plan === "master"
+        ? env.STRIPE_MASTER_PRICE_ID!
+        : env.STRIPE_PRICE_ID!,
     "line_items[0][quantity]": "1",
     client_reference_id: options.account,
     "metadata[account_id]": options.account,
@@ -434,8 +554,10 @@ export async function createCheckoutSession(
     "/v1/checkout/sessions",
     params,
     send,
+    options.lease,
   );
-  if (!session.url) throw new Error("Stripe did not return a checkout link.");
+  if (!session.id || !session.url)
+    throw new Error("Stripe did not return a checkout link.");
   return { id: session.id, url: session.url };
 }
 
@@ -444,12 +566,15 @@ export async function createPortalSession(
   options: { customerId: string; origin: string },
   send: typeof fetch = fetch,
 ): Promise<{ url: string }> {
+  if (!env.STRIPE_PORTAL_CONFIG_ID)
+    throw new Error("Stripe billing management isn't configured.");
   const portal = await stripeRequest<{ url?: string }>(
     env,
     "POST",
     "/v1/billing_portal/sessions",
     {
       customer: options.customerId,
+      configuration: env.STRIPE_PORTAL_CONFIG_ID,
       return_url: options.origin + "/?pro=managed",
     },
     send,
@@ -463,6 +588,7 @@ interface StripeSubscription {
   customer?: string | { id: string };
   status: string;
   current_period_end?: number;
+  items?: { data: { price?: { id: string }; current_period_end?: number }[] };
   cancel_at_period_end?: boolean;
   metadata?: Record<string, string>;
 }
@@ -470,32 +596,96 @@ interface StripeSubscription {
 const idOf = (v: string | { id: string } | undefined | null): string | null =>
   typeof v === "string" ? v : v && typeof v.id === "string" ? v.id : null;
 
-export async function setSubscriptionCancellation(
+// Stripe retries and delivers events out of order. Read the current subscription
+// rather than trusting a snapshot, invoice line, or client-selected plan. The
+// update guard makes concurrent readers retry instead of racing a newer write.
+export async function reconcileSubscription(
   env: BillingEnv,
   db: D1Database,
   account: string,
   subscriptionId: string,
-  cancelAtPeriodEnd: boolean,
   send: typeof fetch = fetch,
-) {
+  retry = true,
+): Promise<boolean> {
+  const before = await getSubscription(db, account);
   const sub = await stripeRequest<StripeSubscription>(
     env,
-    "POST",
+    "GET",
     `/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
-    { cancel_at_period_end: cancelAtPeriodEnd ? "true" : "false" },
+    undefined,
     send,
   );
-  await upsertSubscription(db, {
-    account,
-    stripe_customer_id: idOf(sub.customer),
-    stripe_subscription_id: sub.id,
-    status: sub.status,
-    current_period_end: sub.current_period_end
-      ? sub.current_period_end * 1000
-      : null,
-    cancel_at_period_end: sub.cancel_at_period_end ? 1 : 0,
-  });
-  return sub;
+  if (sub.id !== subscriptionId || !sub.status)
+    throw new Error("Couldn’t read this subscription.");
+  if (sub.metadata?.account_id && sub.metadata.account_id !== account)
+    return false;
+
+  // A retired Checkout URL or deletion of a previous subscription must
+  // never replace the player's current one.
+  const terminal = ["canceled", "incomplete_expired"].includes(sub.status);
+  if (
+    before?.stripe_subscription_id &&
+    before.stripe_subscription_id !== sub.id
+  ) {
+    if (terminal) return false;
+    if (needsPortal(before))
+      throw new Error("Subscription change still pending.");
+  }
+  const item = sub.items?.data[0];
+  const price = item?.price?.id;
+  const plan =
+    terminal || !price
+      ? "free"
+      : price === env.STRIPE_PRICE_ID
+        ? "pro"
+        : price === env.STRIPE_MASTER_PRICE_ID
+          ? "master"
+          : "free";
+  const end = item?.current_period_end ?? sub.current_period_end;
+  const saved = await upsertSubscription(
+    db,
+    {
+      account,
+      plan,
+      stripe_customer_id: idOf(sub.customer),
+      stripe_subscription_id: sub.id,
+      status: sub.status,
+      current_period_end: end ? end * 1000 : null,
+      cancel_at_period_end: sub.cancel_at_period_end ? 1 : 0,
+    },
+    before?.updated ?? null,
+  );
+  if (!saved) {
+    if (retry)
+      return reconcileSubscription(
+        env,
+        db,
+        account,
+        subscriptionId,
+        send,
+        false,
+      );
+    throw new Error("Subscription changed. Retry sync.");
+  }
+  return plan !== "free" && ["active", "trialing"].includes(sub.status);
+}
+
+interface Checkout {
+  status: "open" | "expired" | "complete";
+  url?: string;
+  metadata?: Record<string, string>;
+  client_reference_id?: string | null;
+  subscription?: string | StripeSubscription;
+}
+
+function readCheckout(env: BillingEnv, sessionId: string, send: typeof fetch) {
+  return stripeRequest<Checkout>(
+    env,
+    "GET",
+    "/v1/checkout/sessions/" + encodeURIComponent(sessionId),
+    undefined,
+    send,
+  );
 }
 
 /** Reconcile a completed Checkout session immediately when the player returns. */
@@ -507,44 +697,99 @@ export async function confirmCheckoutSession(
   send: typeof fetch = fetch,
 ): Promise<boolean> {
   if (!env.STRIPE_SECRET_KEY || !/^cs_[\w-]+$/.test(sessionId)) return false;
-  const session = await stripeRequest<{
-    id: string;
-    status?: string;
-    payment_status?: string;
-    client_reference_id?: string | null;
-    metadata?: Record<string, string>;
-    customer?: string | { id: string };
-    subscription?: string | StripeSubscription;
-  }>(
-    env,
-    "GET",
-    `/v1/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=subscription`,
-    undefined,
-    send,
-  );
+  const session = await readCheckout(env, sessionId, send);
   const owner = session.metadata?.account_id || session.client_reference_id;
-  if (owner !== account) return false;
-  const paid =
-    session.status === "complete" ||
-    session.payment_status === "paid" ||
-    session.payment_status === "no_payment_required";
-  if (!paid) return false;
+  const id = idOf(session.subscription);
+  if (owner !== account || session.status !== "complete" || !id) return false;
+  return reconcileSubscription(env, db, account, id, send);
+}
 
-  const subObj =
-    session.subscription && typeof session.subscription === "object"
-      ? session.subscription
-      : null;
-  await upsertSubscription(db, {
-    account,
-    stripe_customer_id: idOf(session.customer),
-    stripe_subscription_id: subObj?.id ?? idOf(session.subscription),
-    status: subObj?.status ?? "active",
-    current_period_end: subObj?.current_period_end
-      ? subObj.current_period_end * 1000
-      : null,
-    cancel_at_period_end: subObj?.cancel_at_period_end ? 1 : 0,
-  });
-  return true;
+// Only expose a URL after its session ID has been saved under our lease.
+// Concurrent tabs get a conflict, not a second payment link. If the previous
+// plan was abandoned, Stripe must confirm expiration before we replace it.
+export async function openCheckout(
+  env: BillingEnv,
+  db: D1Database,
+  options: {
+    account: string;
+    email: string | null;
+    origin: string;
+    plan: "pro" | "master";
+  },
+  send: typeof fetch = fetch,
+) {
+  const { account, origin, plan } = options;
+  const lease = crypto.randomUUID();
+  const now = Date.now();
+  const prior = await db
+    .prepare(
+      `INSERT INTO checkout_attempts (account, lease, locked_until)
+     VALUES (?1, ?2, ?3) ON CONFLICT(account) DO UPDATE SET
+     lease = ?2, locked_until = ?3 WHERE locked_until <= ?4
+     RETURNING session_id, plan`,
+    )
+    .bind(account, lease, now + 60_000, now)
+    .first<{ session_id: string | null; plan: string | null }>();
+  if (!prior) return null;
+  try {
+    let sub = await getSubscription(db, account);
+    if (!needsPortal(sub) && prior.session_id) {
+      const session = await readCheckout(env, prior.session_id, send);
+      if (session.status === "complete") {
+        const id = idOf(session.subscription);
+        if (!id) return null;
+        await reconcileSubscription(env, db, account, id, send);
+        sub = await getSubscription(db, account);
+      } else if (session.status === "open") {
+        if (plan === prior.plan && session.url) return { url: session.url };
+        const closed = await stripeRequest<Checkout>(
+          env,
+          "POST",
+          "/v1/checkout/sessions/" +
+            encodeURIComponent(prior.session_id) +
+            "/expire",
+          {},
+          send,
+        );
+        if (closed.status !== "expired") return null;
+      } else if (session.status !== "expired") return null;
+    }
+    if (needsPortal(sub)) {
+      if (!sub?.stripe_customer_id) return null;
+      const portal = await createPortalSession(
+        env,
+        {
+          customerId: sub.stripe_customer_id,
+          origin,
+        },
+        send,
+      );
+      return { ...portal, portal: true };
+    }
+    const session = await createCheckoutSession(
+      env,
+      {
+        ...options,
+        lease,
+        customerId: sub?.stripe_customer_id ?? null,
+      },
+      send,
+    );
+    const saved = await db
+      .prepare(
+        "UPDATE checkout_attempts SET session_id = ?, plan = ? WHERE account = ? AND lease = ?",
+      )
+      .bind(session.id, plan, account, lease)
+      .run();
+    return saved.meta.changes ? { url: session.url } : null;
+  } finally {
+    await db
+      .prepare(
+        "UPDATE checkout_attempts SET locked_until = 0 WHERE account = ? AND lease = ?",
+      )
+      .bind(account, lease)
+      .run();
+  }
 }
 
 function timingSafeEqualHex(a: string, b: string): boolean {
@@ -592,28 +837,17 @@ export async function verifyStripeSignature(
 
 async function resolveAccount(
   db: D1Database,
-  metadataAccount?: string | null,
-  subscriptionId?: string | null,
-  customerId?: string | null,
+  metadataAccount: string | null | undefined,
+  subscriptionId: string,
 ): Promise<string | null> {
   if (metadataAccount) return metadataAccount;
-  if (subscriptionId) {
-    const bySub = await db
-      .prepare(
-        "SELECT account FROM subscriptions WHERE stripe_subscription_id = ?",
-      )
-      .bind(subscriptionId)
-      .first<{ account: string }>();
-    if (bySub) return bySub.account;
-  }
-  if (customerId) {
-    const byCust = await db
-      .prepare("SELECT account FROM subscriptions WHERE stripe_customer_id = ?")
-      .bind(customerId)
-      .first<{ account: string }>();
-    if (byCust) return byCust.account;
-  }
-  return null;
+  const row = await db
+    .prepare(
+      "SELECT account FROM subscriptions WHERE stripe_subscription_id = ?",
+    )
+    .bind(subscriptionId)
+    .first<{ account: string }>();
+  return row?.account ?? null;
 }
 
 /** Process a verified Stripe webhook event and sync subscription state into D1. */
@@ -642,82 +876,32 @@ export async function handleStripeWebhook(
   const type = event.type ?? "";
   const obj = event.data?.object ?? {};
 
-  if (type === "checkout.session.completed") {
-    const meta = (obj.metadata ?? {}) as Record<string, string>;
-    const account = await resolveAccount(
-      db,
-      meta.account_id || (obj.client_reference_id as string | undefined),
-      idOf(obj.subscription as string | { id: string } | undefined),
-      idOf(obj.customer as string | { id: string } | undefined),
-    );
-    if (account) {
-      const subId = idOf(
-        obj.subscription as string | { id: string } | undefined,
-      );
-      let subDetails: StripeSubscription | null = null;
-      if (subId && env.STRIPE_SECRET_KEY) {
-        subDetails = await stripeRequest<StripeSubscription>(
-          env,
-          "GET",
-          `/v1/subscriptions/${encodeURIComponent(subId)}`,
-          undefined,
-          send,
-        ).catch(() => null);
-      }
-      await upsertSubscription(db, {
-        account,
-        stripe_customer_id:
-          idOf(subDetails?.customer) ??
-          idOf(obj.customer as string | { id: string } | undefined),
-        stripe_subscription_id: subDetails?.id ?? subId,
-        status: subDetails?.status ?? "active",
-        current_period_end: subDetails?.current_period_end
-          ? subDetails.current_period_end * 1000
-          : null,
-        cancel_at_period_end: subDetails?.cancel_at_period_end ? 1 : 0,
-      });
-    }
-  } else if (
-    type === "customer.subscription.created" ||
-    type === "customer.subscription.updated" ||
-    type === "customer.subscription.deleted"
+  if (
+    [
+      "checkout.session.completed",
+      "customer.subscription.created",
+      "customer.subscription.updated",
+      "customer.subscription.deleted",
+      "invoice.payment_failed",
+      "invoice.paid",
+    ].includes(type)
   ) {
-    const sub = obj as unknown as StripeSubscription;
-    const customerId = idOf(sub.customer);
-    const account = await resolveAccount(
-      db,
-      sub.metadata?.account_id,
-      sub.id,
-      customerId,
-    );
-    if (account) {
-      await upsertSubscription(db, {
-        account,
-        stripe_customer_id: customerId,
-        stripe_subscription_id: sub.id,
-        status:
-          type === "customer.subscription.deleted"
-            ? "canceled"
-            : sub.status || "active",
-        current_period_end: sub.current_period_end
-          ? sub.current_period_end * 1000
-          : null,
-        cancel_at_period_end: sub.cancel_at_period_end ? 1 : 0,
-      });
-    }
-  } else if (type === "invoice.payment_failed") {
-    const customerId = idOf(
-      obj.customer as string | { id: string } | undefined,
-    );
-    const subId = idOf(obj.subscription as string | { id: string } | undefined);
-    const account = await resolveAccount(db, null, subId, customerId);
-    if (account) {
-      await db
-        .prepare(
-          "UPDATE subscriptions SET status = 'past_due', updated = ? WHERE account = ?",
-        )
-        .bind(Date.now(), account)
-        .run();
+    const meta = obj.metadata as Record<string, string> | undefined;
+    const parent = obj.parent as
+      { subscription_details?: { subscription?: string } } | undefined;
+    const subId = type.startsWith("customer.subscription.")
+      ? String(obj.id ?? "")
+      : (idOf(obj.subscription as string | undefined) ??
+        parent?.subscription_details?.subscription);
+    if (subId) {
+      const account = await resolveAccount(
+        db,
+        type.startsWith("invoice.")
+          ? null
+          : meta?.account_id || (obj.client_reference_id as string | undefined),
+        subId,
+      );
+      if (account) await reconcileSubscription(env, db, account, subId, send);
     }
   }
   return { ok: true, status: 200, event: type };

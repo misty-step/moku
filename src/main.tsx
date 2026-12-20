@@ -22,7 +22,7 @@ import {
   LogOut,
   Maximize,
   SlidersHorizontal,
-  CornerDownRight,
+  LoaderCircle,
   MessageCircle,
   MessageCircleDashed,
   MessageCircleMore,
@@ -46,7 +46,12 @@ import {
 import "@misty-step/manaburn/manaburn.css";
 import "./style.css";
 import "./dialogue.css";
-import {useDiscussion} from "./dialogue";
+import "./budget.css";
+import { CoachingBudget } from "./CoachingBudget";
+import { CoordinatesIcon, PassIcon } from "./BoardIcons";
+import { PassiveRequest, coachState, playVoice } from "./coachState";
+import { isKeyMoment } from "./kata";
+import { useDiscussion } from "./dialogue";
 import {
   Board,
   StoneSwatch,
@@ -94,7 +99,16 @@ import {
   type Voice,
 } from "./teacher";
 import type { Cell, Game, Position, Read, Size, Verdict } from "./types";
-import { Drawer, Icon, Mark, Mini, Moku, RankBadge, Row, type Mood } from "./ui";
+import {
+  Drawer,
+  Icon,
+  Mark,
+  Mini,
+  Moku,
+  RankBadge,
+  Row,
+  type Mood,
+} from "./ui";
 
 type Panel =
   | "games"
@@ -253,13 +267,22 @@ function App() {
       "paper",
     ),
   );
-  const [voice, setVoice] = useState<Voice>(() =>
+  const [preference, setVoice] = useState<Voice>(() =>
     stored(
-      "voice",
+      "playVoice",
       voices.map((v) => v.id),
-      "key",
+      "quiet",
     ),
   );
+  const coachingPlan = sync.me?.coaching;
+  const voice = playVoice(preference, coachingPlan);
+  const passive = useRef(new PassiveRequest());
+  const [passiveWaiting, setPassiveWaiting] = useState(false);
+  const [check, setCheck] = useState<{
+    game: Game;
+    verdict: Verdict;
+    grade: number;
+  } | null>(null);
   const [mute, setMute] = useState(localStorage.muted === "yes");
   const [full, setFull] = useState(false);
   const [size, setSize] = useState<Size>(g.pos.size);
@@ -277,7 +300,7 @@ function App() {
     arrived.pro === "canceled"
       ? "Checkout canceled. Your free Go studio is unchanged."
       : arrived.pro === "managed"
-        ? "Billing settings updated."
+        ? "Back from Stripe."
         : "",
   );
   const [err, setErr] = useState(
@@ -345,13 +368,14 @@ function App() {
   const end = !lesson && !review && done;
   const pending = g.online && !g.online.joined && !done;
   const solo = g.mode === "solo";
-  const thinking = !review && !lesson && !done && solo && g.pos.turn === 2;
+  const engineThinking =
+    !review && !lesson && !done && solo && g.pos.turn === 2;
   const locked = !!(
     busy ||
     p.passes === 2 ||
     (lesson
       ? answer !== null
-      : !review && (done || thinking || (g.online && !yours(g))))
+      : !review && (done || engineThinking || (g.online && !yours(g))))
   );
   const count = games.filter(yours).length;
   const personal = useMemo(
@@ -577,18 +601,21 @@ function App() {
     return () => clearInterval(id);
   }, [games]);
   useEffect(() => {
-    if (arrived.pro !== "welcome" || !synced) return;
+    if (!synced) return;
+    if (arrived.pro === "managed") {
+      void sync.refreshPlan().catch(report);
+      return;
+    }
+    if (arrived.pro !== "welcome") return;
     if (arrived.sessionId) {
       void sync.confirmCheckout(arrived.sessionId).then(
         (ok) => {
-          if (ok)
-            setNotice("Welcome to Moku Pro. Ongoing AI coaching is active.");
+          if (ok) setNotice("Your coaching plan is active.");
         },
         () => {},
       );
     } else {
       void sync.refresh().catch(() => {});
-      setNotice("Welcome to Moku Pro. Ongoing AI coaching is active.");
     }
   }, [synced]);
   useEffect(() => {
@@ -598,7 +625,7 @@ function App() {
   }, [notice]);
   // Moku's turn: the engine chooses the move and judges the one before it.
   useEffect(() => {
-    if (!thinking || panel || stall === "failed") return;
+    if (!engineThinking || panel || stall === "failed") return;
     let live = true;
     const began = Date.now();
     const slow = setTimeout(() => live && setStall("waking"), 3500);
@@ -623,38 +650,15 @@ function App() {
             : earlier;
         setStall(null);
         setSaid(null);
-        commit({ ...g, pos, moments, updated: Date.now() });
-        // The engine measured a cost: ask the coach whether it has something
-        // to say. On free plans, keep the 3 free Ask Moku replies intact until
-        // the player asks Moku directly or explicitly switches to Coach voice.
-        const coachingState = sync.me?.coaching;
-        const canSpeakPassively =
-          !coachingState ||
-          coachingState.plan === "pro" ||
-          (coachingState.freeRemaining > 0 && voice === "coach");
+        const game = { ...g, pos, moments, updated: Date.now() };
+        commit(game);
         if (
           you &&
-          you.loss > 0 &&
-          voice !== "silent" &&
+          !finished(game) &&
           sync.me?.coach &&
-          canSpeakPassively
+          (voice === "coach" || (voice === "key" && isKeyMoment(you)))
         ) {
-          const at = pos.moves.length;
-          void gloss(
-            replay(g.pos.size, g.pos.moves.slice(0, you.ply)),
-            you.played,
-            voice,
-            g.id,
-            sync.setCoaching,
-          ).then(
-            (text) =>
-              text &&
-              setSaid((now) =>
-                now && now.at > at
-                  ? now
-                  : { text, verdict: you, game: g.id, at },
-              ),
-          );
+          setCheck({ game, verdict: you, grade: level.grade });
         }
       },
       () => live && setStall("failed"),
@@ -663,7 +667,66 @@ function App() {
       live = false;
       clearTimeout(slow);
     };
-  }, [g, thinking, panel, level.grade, attempt, stall === "failed"]);
+  }, [
+    g,
+    engineThinking,
+    panel,
+    level.grade,
+    attempt,
+    stall === "failed",
+    voice,
+    sync.me?.coach,
+  ]);
+  useEffect(() => {
+    if (!check) return;
+    if (
+      check.game !== g ||
+      review ||
+      lesson ||
+      asking ||
+      space !== "play" ||
+      (voice !== "key" && voice !== "coach")
+    ) {
+      setCheck(null);
+      return;
+    }
+    const { verdict, grade } = check;
+    const request = passive.current.start();
+    const timer = setTimeout(
+      () => request.current() && setPassiveWaiting(true),
+      250,
+    );
+    void gloss(
+      replay(g.pos.size, g.pos.moves.slice(0, verdict.ply)),
+      verdict.played,
+      voice,
+      g.id,
+      grade,
+      request.signal,
+    )
+      .then(({ text, coaching }) => {
+        if (!request.current()) return;
+        if (coaching) sync.setCoaching(coaching);
+        if (text)
+          setSaid({ text, verdict, game: g.id, at: g.pos.moves.length });
+      })
+      .catch(() => {
+        /* Keep play available if the coach goes offline. */
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        if (request.current()) {
+          setPassiveWaiting(false);
+          setCheck(null);
+        }
+      });
+    return () => {
+      clearTimeout(timer);
+      passive.current.cancel();
+      setPassiveWaiting(false);
+      setCheck(null);
+    };
+  }, [check, g, voice, review, lesson, asking, space]);
   // Ask Moku follows the position on the board while it is open.
   useEffect(() => {
     setPick(0);
@@ -685,7 +748,13 @@ function App() {
   // Stream coach commentary inside Ask Moku — both for a reviewed game move
   // ("See why" / Review) and for an explicit live hint ("Ask Moku for a hint").
   const isReviewGloss = !!(read?.game && !read.game.final);
-  const told = key + ":" + (isReviewGloss ? voice : "hint");
+  const told =
+    (synced ? "account:" : "guest:") +
+    g.id +
+    ":" +
+    key +
+    ":" +
+    (isReviewGloss ? voice : "hint");
   useEffect(() => {
     const best = read?.lines[0];
     if (!asking || !read || !best || !sync.me?.coach) return;
@@ -712,7 +781,7 @@ function App() {
         p,
         {
           played,
-          voice: isReviewGloss ? voice : "coach",
+          voice: isReviewGloss && voice === "key" ? "key" : "coach",
           game: g.id,
         },
         {
@@ -737,6 +806,7 @@ function App() {
               };
             }),
           onDone: (finalText, meta) => {
+            if (ctrl.signal.aborted) return;
             if (meta?.coaching) sync.setCoaching(meta.coaching);
             setGlosses((all) => ({
               ...all,
@@ -762,7 +832,7 @@ function App() {
   // Interactive variation playback: animate move-by-move (1 -> 2 -> 3) when a
   // reading arrives or the player picks another candidate.
   const dialogue = useDiscussion(
-    g.id + ":" + key + ":" + asking,
+    g.id + ":" + key + ":" + asking + ":" + synced,
     p,
     read,
     pick,
@@ -771,8 +841,10 @@ function App() {
       setLand(false);
     },
     sync.setCoaching,
+    g.pos,
   );
   const variation = dialogue.read;
+  const overview = dialogue.reviewing || !!dialogue.summary;
   const playback = useMemo(
     () => (variation ? stepOverlay(variation, pick, p, varStep) : null),
     [variation, pick, p, varStep],
@@ -782,19 +854,23 @@ function App() {
     setInsightHoverPoint(null);
     setBoardHoverPoint(null);
     setPinnedPoint(null);
-    if (!asking || !variation) {
+    if (!asking || !variation || overview) {
       setVarStep(0);
       setVarPlaying(false);
       return;
     }
     const chosen = variation.lines[pick] ?? variation.lines[0];
-    const len = chosen ? Math.min((chosen.pv.length ? chosen.pv : [chosen.move]).length, 8) : 0;
+    const len = chosen
+      ? Math.min((chosen.pv.length ? chosen.pv : [chosen.move]).length, 8)
+      : 0;
     if (!len) {
       setVarStep(0);
       setVarPlaying(false);
       return;
     }
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     if (reduced) {
       setVarStep(len);
       setVarPlaying(false);
@@ -802,20 +878,23 @@ function App() {
       setVarStep(1);
       setVarPlaying(len > 1);
     }
-  }, [asking, key, pick, !!variation, dialogue.thread.active]);
+  }, [asking, key, pick, !!variation, dialogue.thread.active, overview]);
   useEffect(() => {
     if (!varPlaying || !asking || totalSteps <= 1) return;
     if (varStep >= totalSteps) {
       setVarPlaying(false);
       return;
     }
-    const id = setTimeout(() => {
-      setVarStep((s) => {
-        const nextStep = Math.min(totalSteps, s + 1);
-        if (nextStep >= totalSteps) setVarPlaying(false);
-        return nextStep;
-      });
-    }, dialogue.thread.active ? 1050 : 650);
+    const id = setTimeout(
+      () => {
+        setVarStep((s) => {
+          const nextStep = Math.min(totalSteps, s + 1);
+          if (nextStep >= totalSteps) setVarPlaying(false);
+          return nextStep;
+        });
+      },
+      dialogue.thread.active ? 1050 : 650,
+    );
     return () => clearTimeout(id);
   }, [varPlaying, varStep, totalSteps, asking, dialogue.thread.active]);
   const prev = useRef(g);
@@ -848,7 +927,7 @@ function App() {
           : pending
             ? "Waiting"
             : "Their turn"
-        : thinking
+        : engineThinking
           ? "Moku"
           : "Your turn";
   const tally = score(p);
@@ -860,7 +939,8 @@ function App() {
         ? "Final"
         : who;
   const speaking =
-    voice !== "silent" &&
+    !asking &&
+    (voice === "key" || voice === "coach") &&
     said &&
     said.game === g.id &&
     said.at === g.pos.moves.length
@@ -873,7 +953,7 @@ function App() {
       ? ""
       : stall === "failed"
         ? "I can’t reach my engine right now."
-        : thinking
+        : engineThinking
           ? stall === "waking"
             ? "Settling in at the board. One moment."
             : ""
@@ -887,43 +967,45 @@ function App() {
                   ? "I pass. Pass too and we’ll count the board."
                   : "";
   // Plain status for everything that isn't Moku talking.
-  const status = dialogue.thread.active ? "Practice · Game unchanged" : lesson
-    ? answer === null
-      ? lesson.task
-      : "Solved. " + lesson.lesson
-    : review
-      ? review.branch.length
-        ? "Variation · " +
-          review.branch.length +
-          (review.branch.length === 1 ? " move" : " moves")
-        : moment && next !== undefined
-          ? `${point(next, p.size)} was ${about(moment.loss)} behind · KataGo’s choice: ${point(moment.best, p.size)}`
-          : p.passes === 2
-            ? "Step back to explore another move."
-            : "Place a stone to try a variation."
-      : warning ||
-        (end
-          ? g.resigned
-            ? "Resignation"
-            : g.online?.timeout
-              ? "Time expired"
-              : "Black " +
-                points(tally.black) +
-                " · White " +
-                points(tally.white)
-          : g.online
-            ? pending
-              ? "Send this code to your friend."
-              : (p.passes ? "Passed · " : "") +
-                "You’re " +
-                color(g.online.me) +
-                " · " +
-                timeLeft(g)
-            : solo
-              ? ""
-              : p.passes
-                ? color(3 - p.turn) + " passed. Pass again to count."
-                : color(p.turn) + " to play.");
+  const status = dialogue.thread.active
+    ? "Practice · Game unchanged"
+    : lesson
+      ? answer === null
+        ? lesson.task
+        : "Solved. " + lesson.lesson
+      : review
+        ? review.branch.length
+          ? "Variation · " +
+            review.branch.length +
+            (review.branch.length === 1 ? " move" : " moves")
+          : moment && next !== undefined
+            ? `${point(next, p.size)} was ${about(moment.loss)} behind · KataGo’s choice: ${point(moment.best, p.size)}`
+            : p.passes === 2
+              ? "Step back to explore another move."
+              : "Place a stone to try a variation."
+        : warning ||
+          (end
+            ? g.resigned
+              ? "Resignation"
+              : g.online?.timeout
+                ? "Time expired"
+                : "Black " +
+                  points(tally.black) +
+                  " · White " +
+                  points(tally.white)
+            : g.online
+              ? pending
+                ? "Send this code to your friend."
+                : (p.passes ? "Passed · " : "") +
+                  "You’re " +
+                  color(g.online.me) +
+                  " · " +
+                  timeLeft(g)
+              : solo
+                ? ""
+                : p.passes
+                  ? color(3 - p.turn) + " passed. Pass again to count."
+                  : color(p.turn) + " to play.");
   const line = dialogue.thread.active ? "" : notice || hint?.reason || speech;
   const title = lesson
     ? lesson.name
@@ -933,9 +1015,9 @@ function App() {
         ? result(g).split(" · ")[0]
         : gameName(g);
   const mood: Mood =
-    stall === "waking" && thinking
+    stall === "waking" && engineThinking
       ? "asleep"
-      : thinking
+      : engineThinking
         ? "thinking"
         : end && solo
           ? won(g)
@@ -946,17 +1028,39 @@ function App() {
   // Only a visible coach remark counts; the welcome and engine status do not.
   const coaching = dialogue.thread.active
     ? !!dialogue.thread.active.text
-    : (!!speaking && line === speaking.text) || (asking && !!glosses[told]?.text);
-  const VoiceIcon = coaching
-    ? MessageCircleMore
-    : voice === "silent"
-      ? MessageCircleOff
-      : MessageCircleDashed;
-  const voiceState = coaching
-    ? "Coaching"
-    : voice === "silent"
-      ? "Silent"
-      : "Quiet";
+    : (!!speaking && line === speaking.text) ||
+      (asking && !!glosses[told]?.text);
+  const coachThinking =
+    passiveWaiting ||
+    !!dialogue.thread.pending ||
+    !!(
+      asking &&
+      sync.me?.coach &&
+      !lesson &&
+      p.passes < 2 &&
+      current !== "failed" &&
+      !(coachingPlan?.plan === "free" && !coachingPlan.freeRemaining) &&
+      (!read ||
+        (glosses[told] === undefined
+          ? read.lines.length &&
+            !read.game?.final &&
+            (!isReviewGloss ||
+              (voice !== "silent" && read.game!.move !== read.lines[0].move))
+          : glosses[told] && !glosses[told]?.text && !glosses[told]?.done))
+    );
+  const voiceState = coachState(
+    voice,
+    coachThinking,
+    coaching || !!dialogue.summary,
+  );
+  const VoiceIcon =
+    voiceState === "Thinking…"
+      ? LoaderCircle
+      : voiceState === "Coaching"
+        ? MessageCircleMore
+        : voice === "silent"
+          ? MessageCircleOff
+          : MessageCircleDashed;
   const rank = level.games ? rankName(level.grade) : "Unranked";
   const panelTitle = {
     settings: "Settings",
@@ -1010,9 +1114,10 @@ function App() {
   // Hovering/tapping inside Insight rings the board intersection; hovering on
   // the board highlights matching coordinates and steps inside Insight.
   const boardFocusPoint = insightHoverPoint ?? pinnedPoint;
-  const insightActivePoint = boardHoverPoint ?? insightHoverPoint ?? pinnedPoint;
+  const insightActivePoint =
+    boardHoverPoint ?? insightHoverPoint ?? pinnedPoint;
   const boardPos = playback ? playback.boardPos : p;
-  const marks = playback?.marks;
+  const marks = overview && !varStep ? undefined : playback?.marks;
   const varLine = playback?.line;
   const varSteps = playback?.steps ?? [];
   const activeGloss = glosses[told];
@@ -1043,28 +1148,23 @@ function App() {
     () => progress(games.filter((x) => x.id !== g.id)),
     [games, g.id],
   );
-  const coachingPlan = sync.me?.coaching;
-  const startUpgrade = (where: string) => {
-    track("pro_upgrade_clicked", { where });
-    if (!synced) {
-      open("account");
-      return;
+  const manage = (plan: "pro" | "master" | "portal") => {
+    if (!synced || !coachingPlan) return;
+    if (
+      plan === "portal" ||
+      coachingPlan.portal ||
+      coachingPlan.plan !== "free"
+    ) {
+      void attemptTo(sync.openPortal);
+    } else {
+      track("pro_upgrade_clicked", { where: "account" });
+      void attemptTo(() => sync.startCheckout(plan));
     }
-    void attemptTo(async () => {
-      await sync.startCheckout();
-    });
   };
   const accountLine = synced
-    ? coachingPlan?.plan === "pro"
-      ? "Signed in · Moku Pro"
-      : "Signed in · your games follow you"
+    ? "Signed in · your games follow you"
     : "Guest · saved in this browser only";
-  const voiceSub =
-    coachingPlan?.plan === "pro"
-      ? `${voiceName} · Moku Pro`
-      : coachingPlan && sync.me?.coach
-        ? `${voiceName} · ${coachingPlan.freeRemaining} free left`
-        : voiceName;
+  const voiceSub = voiceName;
   const copy = (text: string, done: string) =>
     navigator.clipboard.writeText(text).then(
       () => setNotice(done),
@@ -1167,7 +1267,7 @@ function App() {
         Try again
       </button>
     );
-  else if (speaking && speaking.verdict.loss > 0 && !thinking)
+  else if (speaking && speaking.verdict.loss > 0 && !engineThinking)
     across = (
       <button
         className="quiet"
@@ -1376,14 +1476,20 @@ function App() {
               ) : (
                 <Users />
               )}
-              <div className="speech" aria-live="polite" aria-busy={thinking}>
+              <div className="speech" aria-live="polite" aria-atomic="true">
                 <div className="byline">
                   <strong>{title}</strong>
-                  {solo && !end && !lesson && !review && (
+                  {!end && !lesson && (asking || (solo && !review)) && (
                     <>
-                      <RankBadge grade={opponent(level.grade)} />
+                      {solo && !review && (
+                        <RankBadge grade={opponent(level.grade)} />
+                      )}
                       <small
-                        className={"voice-state" + (coaching ? " active" : "")}
+                        key={voiceState}
+                        className={
+                          "voice-state" +
+                          (voiceState === "Coaching" ? " active" : "")
+                        }
                         title={"Moku’s voice: " + voiceName}
                       >
                         <VoiceIcon /> {voiceState}
@@ -1472,7 +1578,11 @@ function App() {
                   </strong>
                   {!lesson && (
                     <span className="move">
-                      {solo && !review && !end && p.passes === 1 && !thinking
+                      {solo &&
+                      !review &&
+                      !end &&
+                      p.passes === 1 &&
+                      !engineThinking
                         ? "Moku passed"
                         : "Move " + p.moves.length}
                     </span>
@@ -1506,14 +1616,14 @@ function App() {
               <button
                 className="coordinate-toggle"
                 aria-pressed={coordinates}
-                title="Coordinates"
-                aria-label="Coordinates"
+                title="Board coordinates"
+                aria-label="Board coordinates"
                 onClick={() => {
                   localStorage.coords = coordinates ? "off" : "on";
                   showCoordinates(!coordinates);
                 }}
               >
-                A1
+                <CoordinatesIcon />
               </button>
               {lesson ? (
                 <>
@@ -1581,7 +1691,10 @@ function App() {
                           Score
                         </button>
                       )}
-                      <button className="plain tinted" onClick={() => analyze()}>
+                      <button
+                        className="plain tinted"
+                        onClick={() => analyze()}
+                      >
                         Review
                       </button>
                     </>
@@ -1601,10 +1714,11 @@ function App() {
                       )}
                       <button
                         className="plain pass"
+                        title="Pass turn"
                         disabled={locked}
                         onClick={() => move(-1)}
                       >
-                        <CornerDownRight />
+                        <PassIcon />
                         Pass
                       </button>
                       <div className="popup-wrap">
@@ -1634,7 +1748,7 @@ function App() {
                               New game
                             </button>
                             <button
-                              disabled={thinking || busy}
+                              disabled={engineThinking || busy}
                               onClick={() => open("resign")}
                             >
                               <Flag />
@@ -1663,8 +1777,6 @@ function App() {
                 gloss={activeGloss?.text || null}
                 glossNotice={activeGloss?.notice ?? null}
                 coaching={coachingPlan}
-                signedIn={synced}
-                onUpgrade={() => startUpgrade("insight")}
                 onOpenAccount={() => open("account")}
                 streaming={
                   !!(activeGloss && !activeGloss.done && activeGloss.text)
@@ -1745,7 +1857,9 @@ function App() {
                   void fullscreen();
                 }}
               />
-              <a className="eval-link" href="/docs/coach-eval-report">Go coach evaluation</a>
+              <a className="eval-link" href="/docs/coach-eval-report">
+                Go coach evaluation
+              </a>
               <LegalLinks />
             </>
           )}
@@ -1869,8 +1983,8 @@ function App() {
               <div className="portrait">
                 <Moku mood="pleased" />
                 <p>
-                  Choose how much Moku says while you play. Whatever you pick,
-                  Moku stays quiet when there is nothing to teach.
+                  Choose when Moku speaks during play. You can still ask at any
+                  time.
                 </p>
               </div>
               <div role="radiogroup" aria-label="Moku’s voice">
@@ -1879,44 +1993,39 @@ function App() {
                     key={v.id}
                     role="radio"
                     aria-checked={voice === v.id}
+                    disabled={
+                      (v.id === "coach" || v.id === "key") &&
+                      v.id !== playVoice(v.id, coachingPlan)
+                    }
                     className="option"
                     onClick={() => {
-                      setVoice((localStorage.voice = v.id));
+                      setVoice((localStorage.playVoice = v.id));
                       track("voice_changed", { voice: v.id });
                     }}
                   >
                     <span>
                       {v.name}
-                      <small>{v.about}</small>
+                      <small>
+                        {v.about}
+                        {v.id === "coach"
+                          ? " · Master"
+                          : v.id === "key"
+                            ? " · Pro & Master"
+                            : ""}
+                      </small>
                     </span>
                     {voice === v.id && <Check />}
                   </button>
                 ))}
               </div>
-              <p>
-                KataGo reads the board and stays free forever. AI coaching
-                includes {coachingPlan?.freeLimit ?? 3} free replies, then Moku
-                Pro (${coachingPlan?.priceUsd ?? 5}/month, cancel in one click).{" "}
-                <a href="/docs/coach-eval-report">
-                  How Moku’s coach is tested
-                </a>
-                .
-              </p>
-              {coachingPlan && (
-                <Row
-                  label={
-                    coachingPlan.plan === "pro"
-                      ? "Moku Pro active"
-                      : `AI coaching · ${coachingPlan.freeRemaining} of ${coachingPlan.freeLimit} free left`
-                  }
-                  sub={
-                    coachingPlan.plan === "pro"
-                      ? `${coachingPlan.proDailyUsed} / ${coachingPlan.proDailyLimit} today · manage in Account`
-                      : `Upgrade to Moku Pro ($${coachingPlan.priceUsd}/mo) in Account`
-                  }
-                  act={() => open("account")}
-                />
-              )}
+              <CoachingBudget
+                surface="voice"
+                coaching={coachingPlan}
+                onAccount={() => open("account")}
+              />
+              <a className="eval-link" href="/docs/coach-eval-report">
+                How Moku’s coach is tested
+              </a>
             </>
           )}
           {panel === "account" && (
@@ -1948,118 +2057,13 @@ function App() {
                   account.
                 </p>
               )}
-              {coachingPlan && (
-                <div className="pro-card" role="region" aria-label="Moku Pro">
-                  <div className="pro-card-head">
-                    <strong>
-                      {coachingPlan.plan === "pro"
-                        ? "Moku Pro"
-                        : "AI coaching"}
-                    </strong>
-                    <span
-                      className={
-                        "pro-pill" +
-                        (coachingPlan.plan === "pro" ? " active" : "")
-                      }
-                    >
-                      {coachingPlan.plan === "pro"
-                        ? coachingPlan.cancelAtPeriodEnd
-                          ? "Canceling"
-                          : "Active"
-                        : `${coachingPlan.freeRemaining} of ${coachingPlan.freeLimit} free left`}
-                    </span>
-                  </div>
-                  {coachingPlan.plan === "pro" ? (
-                    <>
-                      <p>
-                        ${coachingPlan.priceUsd}/month ·{" "}
-                        {coachingPlan.cancelAtPeriodEnd &&
-                        coachingPlan.currentPeriodEnd
-                          ? `Ends ${dated(coachingPlan.currentPeriodEnd)} — you keep Pro until then.`
-                          : coachingPlan.currentPeriodEnd
-                            ? `Renews ${dated(coachingPlan.currentPeriodEnd)}. Cancel anytime in one click.`
-                            : "Ongoing AI coaching active. Cancel anytime in one click."}
-                      </p>
-                      <small className="pro-usage">
-                        {coachingPlan.proDailyUsed} /{" "}
-                        {coachingPlan.proDailyLimit} today ·{" "}
-                        {coachingPlan.proMonthlyUsed} /{" "}
-                        {coachingPlan.proMonthlyLimit} this month
-                      </small>
-                      {coachingPlan.billingOn && (
-                        <div className="actions">
-                          {coachingPlan.cancelAtPeriodEnd ? (
-                            <button
-                              type="button"
-                              className="primary"
-                              disabled={busy}
-                              onClick={() =>
-                                attemptTo(async () => {
-                                  await sync.resumePro();
-                                  setNotice("Moku Pro renewal restored.");
-                                })
-                              }
-                            >
-                              Keep Moku Pro
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                attemptTo(async () => {
-                                  await sync.cancelPro();
-                                  setNotice(
-                                    "Subscription set to cancel at the end of this period.",
-                                  );
-                                })
-                              }
-                            >
-                              Cancel subscription
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => attemptTo(sync.openPortal)}
-                          >
-                            Manage billing
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <p>
-                        KataGo play, puzzles, Learn, themes, and board reads
-                        stay free forever. Ongoing AI coaching is $
-                        {coachingPlan.priceUsd}/month, cancel in one click.
-                      </p>
-                      {synced ? (
-                        coachingPlan.billingOn ? (
-                          <button
-                            type="button"
-                            className="primary"
-                            disabled={busy}
-                            onClick={() => startUpgrade("account")}
-                          >
-                            Upgrade to Moku Pro · ${coachingPlan.priceUsd}/mo
-                          </button>
-                        ) : (
-                          <small className="pro-usage">
-                            Moku Pro billing activates here once Stripe keys are
-                            connected.
-                          </small>
-                        )
-                      ) : (
-                        <small className="pro-usage">
-                          Sign in below to upgrade and sync across devices.
-                        </small>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
+              <CoachingBudget
+                surface="account"
+                signedIn={synced}
+                coaching={coachingPlan}
+                busy={busy}
+                onBilling={manage}
+              />
               {synced ? (
                 <fieldset disabled={busy}>
                   <Row

@@ -165,27 +165,21 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
     createKey: (name: string, scopes: string[]) =>
       api<ApiKey>("/me/keys", { data: { name, scopes } }),
     revokeKey: (id: string) => api("/me/keys/" + id, { method: "DELETE" }),
-    async startCheckout() {
-      const res = await api<{ url: string }>("/billing/checkout", { data: {} });
+    async startCheckout(plan: "pro" | "master") {
+      const res = await api<{ url: string }>("/billing/checkout", {
+        data: { plan },
+      });
       location.href = res.url;
     },
     async openPortal() {
       const res = await api<{ url: string }>("/billing/portal", { data: {} });
       location.href = res.url;
     },
-    async cancelPro() {
-      const res = await api<{ ok: boolean; coaching: CoachingStatus }>(
-        "/billing/cancel",
-        { data: {} },
-      );
-      if (res.coaching) setCoaching(res.coaching);
-    },
-    async resumePro() {
-      const res = await api<{ ok: boolean; coaching: CoachingStatus }>(
-        "/billing/resume",
-        { data: {} },
-      );
-      if (res.coaching) setCoaching(res.coaching);
+    async refreshPlan() {
+      const res = await api<{ coaching: CoachingStatus }>("/billing/refresh", {
+        data: {},
+      });
+      setCoaching(res.coaching);
     },
     async confirmCheckout(sessionId: string) {
       const res = await api<{ ok: boolean; coaching?: CoachingStatus }>(

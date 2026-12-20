@@ -1,0 +1,143 @@
+.budget-options {
+  display: grid;
+  gap: var(--mb-gap-siblings);
+}
+.budget summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding-block: 12px;
+  font-weight: 600;
+}
+.budget {
+  display: grid;
+  gap: var(--mb-gap-siblings);
+  margin-block: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: var(--mb-figures);
+  letter-spacing: 0;
+}
+.budget p {
+  margin: 0;
+  font: inherit;
+  text-wrap: pretty;
+}
+.budget-current,
+.budget-tier {
+  display: grid;
+  gap: var(--mb-gap-label);
+}
+.budget-current {
+  padding: var(--mb-card-padding);
+  border-radius: 16px;
+  background: var(--tint);
+}
+.budget-counts,
+.budget-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.budget b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.budget-heading {
+  color: var(--ink);
+  font-weight: 500;
+}
+.budget-heading strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.budget-heading button {
+  width: auto;
+  color: var(--accent);
+  font-weight: 600;
+  min-height: 32px;
+}
+.budget-heading button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.budget-tier {
+  padding: var(--mb-card-padding);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.budget-tier > button,
+.budget-current > button {
+  margin-top: 4px;
+  border-radius: 8px;
+}
+.budget-tier .tinted {
+  background: var(--tint);
+  color: var(--ink);
+}
+.budget-insight {
+  margin: 0;
+  font-size: 13px;
+}
+.budget-insight .budget-current {
+  background: none;
+  padding: 0;
+  gap: 0;
+}
+.budget-insight .budget-heading strong {
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .budget-tier {
+    animation: budget-arrive var(--mb-lift-time) var(--mb-ease-out) both;
+    transition: box-shadow var(--mb-tint-time) var(--mb-ease-out);
+  }
+  .budget-tier + .budget-tier {
+    animation-delay: 50ms;
+  }
+  .budget-tier:focus-within,
+  .budget-tier:has(button:enabled:hover) {
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
+  @keyframes budget-arrive {
+    from {
+      opacity: 0;
+      translate: 0 4px;
+    }
+  }
+}
+@media (min-width: 820px) {
+  dialog:has(.budget) {
+    width: 376px;
+  }
+}
+[role="radiogroup"] .option:disabled {
+  opacity: 1;
+  color: var(--muted);
+  border-style: dashed;
+}
+.budget-heading button {
+  padding: 0;
+}
+.budget-current,
+.budget-tier {
+  color: color-mix(in srgb, var(--ink) 77%, var(--muted));
+}
+.budget-account .budget-heading strong {
+  font-size: 17px;
+}
+.budget-tier .budget-heading {
+  margin-bottom: 2px;
+}
+.budget-tier .budget-rule {
+  color: var(--muted);
+}
+.budget-tier > b {
+  font-weight: 600;
+}
+@media (min-width: 820px) {
+  .table.with-insight > .insight {
+    align-self: start;
+  }
+}

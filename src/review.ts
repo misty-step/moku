@@ -1,0 +1,98 @@
+import { replay, score } from "./go";
+import { grounded } from "./grounding";
+import { query, verdict, vertex, type KataTurn } from "./kata";
+import { layout } from "./record";
+import type { Position } from "./types";
+
+/** Do not trust stored moments or client-supplied evaluations. Read every
+ * turn, with up to 768 visits per batch to stay inside the engine timeout. */
+export async function gameReview(
+  pos: Position,
+  analyze: (q: object) => Promise<KataTurn[]>,
+) {
+  const { size, moves } = pos;
+  if (moves.length < 3)
+    throw new RangeError("Play at least three moves first.");
+  // The second pass is scored by Moku's rules, not a hypothetical continuation.
+  const ended = pos.passes === 2;
+  const played = ended ? moves.slice(0, -1) : moves;
+  const turns = Array.from({ length: played.length + 1 }, (_, i) => i);
+  const visits = Math.min(32, Math.max(2, Math.floor(768 / turns.length)));
+  const readings: KataTurn[] = [];
+  // A single batch for ordinary games. At least two visits per turn are
+  // needed for a candidate, even in a very long game.
+  for (let i = 0; i < turns.length; i += 384) {
+    const batch = await analyze(
+      query(size, played, { turns: turns.slice(i, i + 384), visits }),
+    );
+    readings.push(...batch);
+  }
+  if (ended) {
+    const final = score(pos);
+    const scoreLead = final.black - final.white;
+    readings.push({
+      turnNumber: moves.length,
+      rootInfo: { winrate: scoreLead > 0 ? 1 : 0, scoreLead, visits: 0 },
+      moveInfos: [],
+    });
+  }
+  if (
+    readings.length !== moves.length + 1 ||
+    readings.some((turn, i) => turn.turnNumber !== i)
+  )
+    throw new Error("Missing KataGo reading");
+  const ranked = moves.map((move, ply) => {
+    const before = readings[ply];
+    const after = readings[ply + 1];
+    // An explored pass normally uses its child estimate. At game end
+    // use the actual counted result instead.
+    if (ended && ply === played.length) {
+      before.moveInfos = before.moveInfos.map((m) =>
+        m.move === "pass" ? { ...m, ...after.rootInfo } : m,
+      );
+    }
+    const v = verdict(before, after, move, size, ply % 2 ? 2 : 1);
+    if (!v) throw new Error("Missing KataGo candidates");
+    // Rank on the same scales as Key moments: five points or 15% win chance.
+    const impact = Math.max(v.drop / 0.15, v.loss / 5);
+    return { v, impact };
+  });
+  const inflections = ranked
+    .sort((a, b) => b.impact - a.impact)
+    .slice(0, 5)
+    .sort((a, b) => a.v.ply - b.v.ply)
+    .map(({ v }) => ({
+      move_number: v.ply + 1,
+      mover: v.ply % 2 ? "White" : "Black",
+      ...layout(replay(size, moves.slice(0, v.ply))),
+      played: vertex(v.played, size),
+      best: vertex(v.best.move, size),
+      best_line: v.best.pv.slice(0, 5).map((m) => vertex(m, size)),
+      points_lost: +v.loss.toFixed(1),
+      winrate_lost_percent: Math.round(v.drop * 100),
+    }));
+  return { board_size: size, moves_played: moves.length, inflections };
+}
+
+export type GameReview = Awaited<ReturnType<typeof gameReview>>;
+
+export const reviewInstructions = `You are Moku, a calm Go teacher. Coach the learner on this game so far. KataGo has selected the largest changes in the game and supplied them in time order. Give one connected lesson, not a list. Contrast at least two of these moments; if the changes are small, say so. Explain a concrete habit to try. Name Black and White rather than guessing which side the player is.
+Use only these facts. Stones are shown before each move. Only played actually happened; best and best_line are KataGo alternatives, not moves played. Never invent tactics, captures or a result. Name relevant moves using only coordinates from played, best or best_line. Do not quote scores, odds or move numbers. Use plain English, at most 65 words, no heading or markdown.`;
+
+/** Check even lowercase or off-board coordinates. Do not let arbitrary stones
+ * from the board layouts serve as evidence of a move, or expose unverified
+ * figures or move numbers. No repair call, and no streaming before this check. */
+export function checkReview(text: string, review: GameReview) {
+  const moves = new Set(
+    review.inflections.flatMap((m) => [m.played, m.best, ...m.best_line]),
+  );
+  const named = text.match(/\b[a-z]\d+\b/gi) ?? [];
+  const unknown = named.filter((point) => !moves.has(point.toUpperCase()));
+  const { numbers } = grounded(text, [...moves]);
+  numbers.push(...(text.match(/\b\d+/g) ?? []));
+  return {
+    moves: unknown,
+    numbers,
+    ok: !unknown.length && !numbers.length && named.length > 0,
+  };
+}

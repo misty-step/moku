@@ -1,16 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/worker";
+import { harness } from "./coaching-harness";
 import {
   evaluateExplainAnswers,
   evaluateFollowAnswers,
   guardCoachingRequest,
 } from "../src/guard";
 import { verifyStripeSignature } from "../src/billing";
-import { point, type KataTurn } from "../src/kata";
-import { d1 } from "./d1";
-
-const origin = "https://moku.test";
+import { point } from "../src/kata";
 
 async function signStripe(
   rawBody: string,
@@ -33,130 +30,6 @@ async function signStripe(
     b.toString(16).padStart(2, "0"),
   ).join("");
   return `t=${timestamp},v1=${hex}`;
-}
-
-const turn = (turnNumber: number): KataTurn => ({
-  turnNumber,
-  rootInfo: { winrate: 0.54, scoreLead: 1.4, visits: 80 },
-  moveInfos: [
-    {
-      move: "E7",
-      order: 0,
-      visits: 50,
-      winrate: 0.56,
-      scoreLead: 1.8,
-      pv: ["E7", "F7"],
-    },
-    {
-      move: "D4",
-      order: 1,
-      visits: 20,
-      winrate: 0.51,
-      scoreLead: 0.4,
-      pv: ["D4", "C4"],
-    },
-  ],
-  ownership: Array(81).fill(0.1),
-  humanPolicy: Array.from({ length: 82 }, (_, i) =>
-    i === point("D4", 9) ? 1 : 0,
-  ),
-});
-
-function harness(extraEnv: Record<string, unknown> = {}) {
-  const inbox: { to: string; text: string }[] = [];
-  const engineCalls: unknown[] = [];
-  const env = {
-    REVISION: "rev-pro",
-    DB: d1(),
-    BETTER_AUTH_SECRET: "k7Qm2xV9pL4tR8wZ1nB6cY3hJ5dF0gSaUeXoIrTyWv",
-    EMAIL: { send: async (m: { to: string; text: string }) => inbox.push(m) },
-    EMAIL_FROM: "moku@forms.example",
-    ORIGIN: origin,
-    OPENROUTER_API_KEY: "sk-or-test",
-    STRIPE_SECRET_KEY: "sk_test_123",
-    STRIPE_PRICE_ID: "price_moku_pro_5",
-    STRIPE_WEBHOOK_SECRET: "whsec_test_secret",
-    LIMIT: { limit: async () => ({ success: true }) },
-    COACH_LIMIT: { limit: async () => ({ success: true }) },
-    ENGINE: {
-      getByName: () => ({
-        async fetch(url: string, options: RequestInit) {
-          if (url.endsWith("/wake")) return Response.json({ ready: true });
-          const q = JSON.parse(options.body as string);
-          engineCalls.push(q);
-          return Response.json(
-            (q.analyzeTurns as number[]).map((n) => turn(n)),
-          );
-        },
-      }),
-    },
-    ...extraEnv,
-  } as unknown as Parameters<typeof worker.fetch>[1];
-  const ctx = { waitUntil() {} } as unknown as ExecutionContext;
-
-  function client(seatChar: string, ip = "198.51.100.10") {
-    let cookie = "";
-    const send = async (
-      path: string,
-      method = "GET",
-      data?: object,
-      headers: Record<string, string> = {},
-    ) => {
-      const response = await worker.fetch(
-        new Request(origin + path, {
-          method,
-          redirect: "manual",
-          headers: {
-            origin,
-            cookie,
-            "cf-connecting-ip": ip,
-            "content-type": "application/json",
-            authorization: "Bearer " + seatChar.repeat(64),
-            ...headers,
-          },
-          body: data ? JSON.stringify(data) : undefined,
-        }),
-        env,
-        ctx,
-      );
-      for (const set of response.headers.getSetCookie()) {
-        const [pair] = set.split(";");
-        const name = pair.split("=")[0];
-        cookie = [
-          ...cookie.split("; ").filter((c) => c && !c.startsWith(name + "=")),
-          ...(/Max-Age=0/i.test(set) ? [] : [pair]),
-        ].join("; ");
-      }
-      return response;
-    };
-    const signIn = async (email: string) => {
-      await send("/api/auth/sign-in/magic-link", "POST", {
-        email,
-        callbackURL: "/?signed-in",
-      });
-      const link = inbox.at(-1)!.text.match(/https:\/\/\S+/)![0];
-      await send(link.slice(origin.length));
-      // Bind browser seat to account just like the real client does.
-      await send("/api/me");
-    };
-    return { send, signIn };
-  }
-
-  const webhook = async (rawBody: string, sig: string | null) =>
-    worker.fetch(
-      new Request(origin + "/api/billing/webhook", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...(sig ? { "stripe-signature": sig } : {}),
-        },
-        body: rawBody,
-      }),
-      env,
-      ctx,
-    );
-
-  return { env, client, webhook, engineCalls };
 }
 
 test("System 1 guardrail truth tables enforce calibrated thresholds and fail closed", () => {
@@ -381,13 +254,17 @@ test("3 free Ask Moku coaching messages are enforced per IP and account, while K
 
   // Clearing localStorage (a fresh browser key) on the SAME IP cannot bypass the 3-message cap.
   const freshBrowserSameIp = h.client("b", "203.0.113.50");
-  const blockedSameIp = await freshBrowserSameIp.send("/api/moku/follow", "POST", {
-    size: 9,
-    moves: [40, 24],
-    recommended: point("E7", 9),
-    selected: [point("E7", 9)],
-    question: "Why not D4?",
-  });
+  const blockedSameIp = await freshBrowserSameIp.send(
+    "/api/moku/follow",
+    "POST",
+    {
+      size: 9,
+      moves: [40, 24],
+      recommended: point("E7", 9),
+      selected: [point("E7", 9)],
+      question: "Why not D4?",
+    },
+  );
   assert.equal(blockedSameIp.status, 402);
   assert.equal(heliumCalls, callsAfterThree);
 
@@ -405,11 +282,21 @@ test("3 free Ask Moku coaching messages are enforced per IP and account, while K
   assert.equal(engineMove.status, 200);
 });
 
-test("Stripe Checkout, verified webhook, 1-click cancel, and Pro daily/monthly fair-use caps work end to end", async (t) => {
+test("Stripe Checkout, verified webhooks, Portal-only plan switches and cancellation, and Pro daily/monthly fair-use caps work end to end", async (t) => {
   const h = harness({
     PRO_DAILY_COACH_LIMIT: "2",
     PRO_MONTHLY_COACH_LIMIT: "5",
   });
+  const period = Math.floor(Date.now() / 1000) + 86400 * 30;
+  const subscription = {
+    id: "sub_pro_1",
+    customer: "cus_pro_1",
+    status: "active",
+    items: {
+      data: [{ price: { id: "price_moku_pro_5" }, current_period_end: period }],
+    },
+    cancel_at_period_end: false,
+  };
   const stripeCalls: { url: string; method: string; body: string }[] = [];
   t.mock.method(
     globalThis,
@@ -445,16 +332,8 @@ test("Stripe Checkout, verified webhook, 1-click cancel, and Pro daily/monthly f
           });
         }
         if (u.includes("/v1/subscriptions/sub_pro_1")) {
-          const cancel = String(init?.body ?? "").includes(
-            "cancel_at_period_end=true",
-          );
-          return Response.json({
-            id: "sub_pro_1",
-            customer: "cus_pro_1",
-            status: "active",
-            current_period_end: Math.floor(Date.now() / 1000) + 86400 * 30,
-            cancel_at_period_end: cancel,
-          });
+          assert.equal(init?.method, "GET");
+          return Response.json(subscription);
         }
       }
       const body = JSON.parse(String(init?.body));
@@ -482,13 +361,26 @@ test("Stripe Checkout, verified webhook, 1-click cancel, and Pro daily/monthly f
 
   // Guest cannot start checkout without signing in.
   const player = h.client("c", "198.51.100.77");
-  assert.equal((await player.send("/api/billing/checkout", "POST", {})).status, 401);
+  assert.equal(
+    (await player.send("/api/billing/checkout", "POST", {})).status,
+    401,
+  );
 
   await player.signIn("pro@example.com");
-  const checkoutRes = await player.send("/api/billing/checkout", "POST", {});
+  assert.equal(
+    (await player.send("/api/billing/checkout", "POST", { plan: "bogus" }))
+      .status,
+    400,
+  );
+  const checkoutRes = await player.send("/api/billing/checkout", "POST", {
+    plan: "pro",
+  });
   assert.equal(checkoutRes.status, 200);
   const checkoutJson = (await checkoutRes.json()) as { url: string };
-  assert.equal(checkoutJson.url, "https://checkout.stripe.com/c/pay/cs_test_123");
+  assert.equal(
+    checkoutJson.url,
+    "https://checkout.stripe.com/c/pay/cs_test_123",
+  );
   assert.match(stripeCalls[0].body, /price_moku_pro_5/);
 
   // Extract account ID from the Stripe Checkout payload.
@@ -510,7 +402,11 @@ test("Stripe Checkout, verified webhook, 1-click cancel, and Pro daily/monthly f
   });
   assert.equal((await h.webhook(eventPayload, "t=1,v1=bad")).status, 400);
   assert.equal(
-    await verifyStripeSignature(eventPayload, "t=1,v1=bad", "whsec_test_secret"),
+    await verifyStripeSignature(
+      eventPayload,
+      "t=1,v1=bad",
+      "whsec_test_secret",
+    ),
     false,
   );
 
@@ -544,22 +440,71 @@ test("Stripe Checkout, verified webhook, 1-click cancel, and Pro daily/monthly f
   assert.equal(cappedJson.code, "fair_use");
   assert.match(cappedJson.error, /midnight UTC/);
 
-  // 1-click cancel sets cancel_at_period_end=true while keeping Pro active until period end.
-  const cancelRes = await player.send("/api/billing/cancel", "POST", {});
-  assert.equal(cancelRes.status, 200);
-  const cancelJson = (await cancelRes.json()) as any;
-  assert.equal(cancelJson.coaching.plan, "pro");
-  assert.equal(cancelJson.coaching.cancelAtPeriodEnd, true);
-
-  // Portal session opens for billing management.
-  const portalRes = await player.send("/api/billing/portal", "POST", {});
-  assert.equal(portalRes.status, 200);
+  const change = async (price: string, expected: string) => {
+    subscription.items.data[0].price.id = price;
+    const event = JSON.stringify({
+      type: "customer.subscription.updated",
+      data: { object: subscription },
+    });
+    const signature = await signStripe(event, "whsec_test_secret");
+    assert.equal((await h.webhook(event, signature)).status, 200);
+    const me = (await (await player.send("/api/me")).json()) as any;
+    assert.equal(me.coaching.plan, expected);
+    assert.equal(me.coaching.currentPeriodEnd, period * 1000);
+    assert.equal(
+      me.coaching.cancelAtPeriodEnd,
+      subscription.cancel_at_period_end,
+    );
+    return { event, signature };
+  };
+  const portal = async (action: string, plan?: string) => {
+    const response = await player.send("/api/billing/" + action, "POST", {
+      plan,
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      portal: true,
+      url: "https://billing.stripe.com/p/session/bps_123",
+    });
+    const call = stripeCalls.at(-1)!;
+    assert.match(call.url, /billing_portal\/sessions$/);
+    const params = new URLSearchParams(call.body);
+    assert.equal(params.get("configuration"), "bpc_moku");
+    assert.equal(params.get("customer"), "cus_pro_1");
+  };
+  await portal("checkout", "master");
+  // Return from Portal before the upgrade webhook arrives; never trust a
+  // requested subscription ID from the browser.
+  subscription.items.data[0].price.id = "price_moku_master_15";
+  const refresh = await player.send("/api/billing/refresh", "POST", {
+    subscriptionId: "sub_other",
+  });
+  assert.equal(((await refresh.json()) as any).coaching.plan, "master");
+  const upgrade = await change("price_moku_master_15", "master");
+  await portal("checkout", "pro");
+  await change("price_moku_pro_5", "pro");
+  // Delivery of the earlier upgrade after the downgrade must not undo it.
+  assert.equal((await h.webhook(upgrade.event, upgrade.signature)).status, 200);
   assert.equal(
-    ((await portalRes.json()) as any).url,
-    "https://billing.stripe.com/p/session/bps_123",
+    ((await (await player.send("/api/me")).json()) as any).coaching.plan,
+    "pro",
+  );
+  await change("price_moku_master_15", "master");
+  await change("price_unknown", "free");
+  await portal("checkout", "master");
+  await change("price_moku_pro_5", "pro");
+  await portal("portal");
+  await portal("cancel");
+  subscription.cancel_at_period_end = true;
+  await change("price_moku_pro_5", "pro");
+  await portal("resume");
+  assert.equal(
+    stripeCalls.filter((c) => c.url.endsWith("/checkout/sessions")).length,
+    1,
   );
 
-  // Deletion webhook cleanly returns the account to free tier.
+  // The actual deletion, not a scheduled cancellation, ends access.
+  subscription.status = "canceled";
   const delPayload = JSON.stringify({
     type: "customer.subscription.deleted",
     data: {
@@ -604,13 +549,17 @@ test("Pro monthly fair-use cap blocks cleanly with a calm notice while KataGo re
           payment_status: "paid",
           client_reference_id: accountId,
           customer: "cus_m1",
-          subscription: {
-            id: "sub_m1",
-            customer: "cus_m1",
-            status: "active",
-            current_period_end: Math.floor(Date.now() / 1000) + 86400 * 30,
-            cancel_at_period_end: false,
-          },
+          subscription: "sub_m1",
+        });
+      }
+      if (u.endsWith("/v1/subscriptions/sub_m1")) {
+        return Response.json({
+          id: "sub_m1",
+          customer: "cus_m1",
+          status: "active",
+          items: { data: [{ price: { id: "price_moku_pro_5" } }] },
+          current_period_end: Math.floor(Date.now() / 1000) + 86400 * 30,
+          cancel_at_period_end: false,
         });
       }
       const body = JSON.parse(String(init?.body));
@@ -666,7 +615,10 @@ test("Pro monthly fair-use cap blocks cleanly with a calm notice while KataGo re
     moves: [40, 20],
     voice: "coach",
   });
-  assert.equal(((await first.json()) as any).text, "E7 keeps the lead over D4.");
+  assert.equal(
+    ((await first.json()) as any).text,
+    "E7 keeps the lead over D4.",
+  );
   const monthlyCapped = await player.send("/api/moku/follow", "POST", {
     size: 9,
     moves: [40, 21],

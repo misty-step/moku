@@ -199,6 +199,7 @@ export function verdict(
   const score = child?.scoreLead ?? after.rootInfo.scoreLead;
   const same = point(best.move, size) === played;
   return {
+    preWinrate: before.rootInfo.winrate,
     ply: before.turnNumber,
     played,
     best: line(best, size),
@@ -210,4 +211,15 @@ export function verdict(
     winrate,
     score,
   };
+}
+
+/** A big change in winning chances always matters. A points-only swing
+ * matters only while both players still have a real chance to win. KataGo
+ * reports Black's odds; this symmetric interval works for either mover. */
+export function isKeyMoment(v: Verdict) {
+  const pre = v.preWinrate ?? v.best.winrate;
+  return (
+    v.drop + Number.EPSILON >= 0.15 ||
+    (v.loss >= 5 && pre >= 0.05 && pre <= 0.95)
+  );
 }

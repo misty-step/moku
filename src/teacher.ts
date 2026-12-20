@@ -6,9 +6,18 @@ import { api, browserKey } from "./online";
 import type { LineStone } from "./Board";
 import type { Cell, Position, Read, Verdict } from "./types";
 
-export type Voice = "silent" | "key" | "coach";
+export type Voice = "silent" | "quiet" | "key" | "coach";
 export const voices: { id: Voice; name: string; about: string }[] = [
-  { id: "silent", name: "Silent", about: "Moku plays without comment." },
+  {
+    id: "silent",
+    name: "Silent",
+    about: "No automatic comments or reminders.",
+  },
+  {
+    id: "quiet",
+    name: "Quiet",
+    about: "Only coach when I ask.",
+  },
   {
     id: "key",
     name: "Key moments",
@@ -16,8 +25,8 @@ export const voices: { id: Voice; name: string; about: string }[] = [
   },
   {
     id: "coach",
-    name: "Coach",
-    about: "Moku points out a better move whenever one was worth learning.",
+    name: "Every move",
+    about: "Check each move for a lesson.",
   },
 ];
 
@@ -67,20 +76,16 @@ export function gloss(
   played: number,
   voice: Voice,
   game: string,
-  onCoaching?: (coaching: CoachingStatus) => void,
+  grade: number,
+  signal: AbortSignal,
 ) {
   return api<{ text: string | null; coaching?: CoachingStatus }>(
     "/moku/explain",
     {
-      data: { ...position(p), played, voice, game },
+      data: { ...position(p), played, voice, game, passive: true, grade },
       timeout: 60_000,
+      signal,
     },
-  ).then(
-    (r) => {
-      if (r.coaching) onCoaching?.(r.coaching);
-      return r.text;
-    },
-    () => null,
   );
 }
 
@@ -179,8 +184,7 @@ export async function streamGloss(
           };
           if (ev.type === "status" && ev.label)
             handlers.onStatus?.(ev.phase ?? "reading", ev.label);
-          else if (ev.type === "delta" && ev.text)
-            handlers.onDelta?.(ev.text);
+          else if (ev.type === "delta" && ev.text) handlers.onDelta?.(ev.text);
           else if (ev.type === "done") {
             sawDone = true;
             finalText = ev.text ?? null;

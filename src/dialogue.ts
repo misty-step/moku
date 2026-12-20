@@ -46,12 +46,17 @@ export function useDiscussion(
   base: Read | undefined,
   pick: number,
   choose: (n: number) => void,
-  onCoaching?: (coaching: CoachingStatus) => void,
+  onCoaching: (coaching: CoachingStatus) => void,
+  game: Position,
 ) {
   const [thread, setThread] = useState<Thread>({ history: [] });
+  const [reviewing, setReviewing] = useState(false);
+  const [summary, setSummary] = useState("");
   const generation = useRef(0);
   useEffect(() => {
     setThread({ history: [] });
+    setSummary("");
+    setReviewing(false);
     return () => {
       generation.current++;
     };
@@ -69,47 +74,69 @@ export function useDiscussion(
       : base;
   const show = (item?: Exchange) => {
     generation.current++;
+    setSummary("");
+    setReviewing(false);
     choose(0);
     setThread(update(thread, { type: "show", item }));
   };
-  async function ask(question: string, force?: number[]) {
+  async function ask(question: string, force?: number[], review = false) {
     if (!base || !read || !question.trim() || thread.pending) return;
     const generationAtStart = ++generation.current;
+    setSummary("");
+    setReviewing(review);
     const waiting = update(thread, { type: "ask", question });
     setThread(waiting);
     try {
       const answer = await api<Comparison & { coaching?: CoachingStatus }>(
         "/moku/follow",
         {
-          data: {
-            size: p.size,
-            moves: p.moves,
-            played: base.game?.move,
-            recommended: base.lines[0].move,
-            selected: (read.lines[pick] ?? read.lines[0]).pv.slice(0, 8),
-            question,
-            direct: force?.map((i) => point(i, p.size)),
-            previous: active?.question,
-          },
-          timeout: 90000,
+          data: review
+            ? { gameSoFar: true, size: game.size, moves: game.moves }
+            : {
+                size: p.size,
+                moves: p.moves,
+                played: base.game?.move,
+                recommended: base.lines[0].move,
+                selected: (read.lines[pick] ?? read.lines[0]).pv.slice(0, 8),
+                question,
+                direct: force?.map((i) => point(i, p.size)),
+                previous: active?.question,
+              },
+          timeout: review ? 115000 : 90000,
         },
       );
-      if (answer.coaching) onCoaching?.(answer.coaching);
       if (generationAtStart !== generation.current) return;
+      if (answer.coaching) onCoaching(answer.coaching);
       choose(0);
-      setThread(update(waiting, { type: "answer", answer }));
+      if (review) {
+        setThread(update(waiting, { type: "show" }));
+        setSummary(answer.text ?? "");
+      } else setThread(update(waiting, { type: "answer", answer }));
     } catch (e) {
-      if (e instanceof ApiError && e.coaching) onCoaching?.(e.coaching);
-      if (generationAtStart === generation.current)
-        setThread(
-          update(waiting, {
-            type: "fail",
-            error: (e as Error).message,
-            code: e instanceof ApiError ? e.code : undefined,
-          }),
-        );
+      if (generationAtStart !== generation.current) return;
+      if (e instanceof ApiError && e.coaching) onCoaching(e.coaching);
+      setThread(
+        update(waiting, {
+          type: "fail",
+          error: (e as Error).message,
+          code: e instanceof ApiError ? e.code : undefined,
+        }),
+      );
+    } finally {
+      if (generationAtStart === generation.current) setReviewing(false);
     }
   }
-  return { thread, show, ask, read, base };
+  const review = () => ask("Coach me on the game so far", undefined, true);
+  return {
+    thread,
+    show,
+    ask,
+    read,
+    base,
+    summary,
+    review,
+    reviewing,
+    moves: game.moves.length,
+  };
 }
 export type Dialogue = ReturnType<typeof useDiscussion>;

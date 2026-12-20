@@ -61,6 +61,7 @@ export interface Read {
 }
 /** The engine's judgment of the move just played, against its own choice. */
 export interface Verdict {
+  preWinrate?: number; // Black’s chance before the move
   ply: number;
   played: number;
   best: Line;

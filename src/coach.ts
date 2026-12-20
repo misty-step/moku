@@ -4,6 +4,7 @@
 // Nothing here scripts the lesson. Dormant until OPENROUTER_API_KEY is bound.
 import { reading, vertex, type KataTurn } from "./kata";
 import { grounded, type Grounding } from "./grounding";
+import { checkReview, reviewInstructions, type GameReview } from "./review";
 import {
   guardCoachingRequest,
   guardModel,
@@ -258,10 +259,9 @@ const followInstructions = `You are Moku, a Go teacher answering one follow-up. 
 Use compare_lines before answering unless branches are supplied. Read the player's exact hypothetical, not just your preferred move. "My move" means played, otherwise the first selected move. "They" play second, after our selected move. For a continuation include the earlier moves too. For a capture, play on the group's last liberty, not on the occupied stone. Compare with the recommendation, or the actual game move if testing the recommendation. If asked about a cut, force that cut. If no such move is clear, ask for a coordinate rather than inventing a tactic.
 Answer in two short sentences (under 40 words), no markdown. Name the key reply and explain what is gained or given up in plain English. Distinguish the requested moves from the predicted replies. Only say a stone is taken when listed under captured. Only use moves, scores and captures in the returned branches. Do not mention a numerical lead unless it helps answer the question. Positive black lead favors Black. If the estimate changes, acknowledge it. Do not quote percentages.`;
 
-export interface Follow {
-  context: object;
-  direct?: string[];
-}
+export type Follow =
+  | { context: object; direct?: string[]; review?: never }
+  | { review: GameReview; context?: never; direct?: never };
 export interface Ask {
   follow?: Follow;
   size: number;
@@ -470,44 +470,50 @@ export async function coach(
     ms: Date.now() - started,
   });
   const isHint = ask.mode === "hint" || !ask.played;
+  const review = ask.follow?.review;
   const offered = ask.follow
     ? ["compare_lines" as const]
     : (Object.keys(describe) as (keyof typeof describe)[]).filter(
         (name) => tools[name] && (name === "get_katago_reading" || ask.history),
       );
-  const messages: unknown[] = [
-    {
-      role: "system",
-      content: ask.follow
-        ? followInstructions
-        : isHint
-          ? hintInstructions
-          : instructions,
-    },
-    {
-      role: "user",
-      content: ask.follow
-        ? JSON.stringify({
-            size: ask.size,
-            to_play: ask.mover,
-            ...ask.follow.context,
-          })
-        : isHint
-          ? [
-              `Board: ${ask.size}x${ask.size}. It is ${ask.mover}'s turn (move ${ask.move_number}).`,
-              "The player asked Moku for a hint on this position.",
-            ].join("\n")
-          : [
-              `Board: ${ask.size}x${ask.size}. ${ask.mover}, the player, just played ${ask.played} as move ${ask.move_number}.`,
-              `The player's setting is ${voices[ask.voice]}`,
-              ask.history
-                ? `They have ${ask.history} stored ${ask.history === 1 ? "game" : "games"}.`
-                : "They are a guest with no stored games.",
-            ].join("\n"),
-    },
-  ];
+  const messages: unknown[] = review
+    ? [
+        { role: "system", content: reviewInstructions },
+        { role: "user", content: JSON.stringify(review) },
+      ]
+    : [
+        {
+          role: "system",
+          content: ask.follow
+            ? followInstructions
+            : isHint
+              ? hintInstructions
+              : instructions,
+        },
+        {
+          role: "user",
+          content: ask.follow
+            ? JSON.stringify({
+                size: ask.size,
+                to_play: ask.mover,
+                ...ask.follow.context,
+              })
+            : isHint
+              ? [
+                  `Board: ${ask.size}x${ask.size}. It is ${ask.mover}'s turn (move ${ask.move_number}).`,
+                  "The player asked Moku for a hint on this position.",
+                ].join("\n")
+              : [
+                  `Board: ${ask.size}x${ask.size}. ${ask.mover}, the player, just played ${ask.played} as move ${ask.move_number}.`,
+                  `The player's setting is ${voices[ask.voice]}`,
+                  ask.history
+                    ? `They have ${ask.history} stored ${ask.history === 1 ? "game" : "games"}.`
+                    : "They are a guest with no stored games.",
+                ].join("\n"),
+        },
+      ];
   const count = (n: unknown) => (Number.isFinite(n) ? Number(n) : 0);
-  const streaming = !!onEvent;
+  const streaming = !!onEvent && !review;
   if (streaming)
     onEvent({
       type: "status",
@@ -523,7 +529,7 @@ export async function coach(
       facts.push(data);
       messages.push({ role: "user", content: JSON.stringify(data) });
     }
-    for (; requests < 5;) {
+    for (; requests < (review ? 1 : 5);) {
       requests++;
       const response = await send(
         "https://openrouter.ai/api/v1/chat/completions",
@@ -541,10 +547,12 @@ export async function coach(
             reasoning: { effort: "low" },
             max_tokens: 1200,
             messages,
-            tools: offered.map((name) => ({
-              type: "function",
-              function: { name, ...describe[name] },
-            })),
+            tools: review
+              ? undefined
+              : offered.map((name) => ({
+                  type: "function",
+                  function: { name, ...describe[name] },
+                })),
           }),
           signal: AbortSignal.timeout(25_000),
         },
@@ -580,8 +588,8 @@ export async function coach(
         if (!raw) return done({ text: null, why: "no answer" });
         if (/^\W*silent\W*$/i.test(raw))
           return done({ text: null, why: "silent", raw });
-        const check = grounded(raw, facts);
-        if (ask.follow && !check.ok && !corrected && requests < 5) {
+        const check = review ? checkReview(raw, review) : grounded(raw, facts);
+        if (!review && ask.follow && !check.ok && !corrected && requests < 5) {
           corrected = true;
           messages.push(message, {
             role: "user",
@@ -594,6 +602,7 @@ export async function coach(
           ? done({ text: raw.slice(0, 600), raw, check })
           : done({ text: null, why: "ungrounded", raw, check });
       }
+      if (review) return done({ text: null, why: "unexpected tool call" });
       messages.push(message);
       for (const call of message.tool_calls) {
         const name = call.function.name as keyof Tools;
@@ -677,6 +686,7 @@ export type Lesson = {
 };
 
 export interface TeachGuardOptions {
+  paid?: () => boolean;
   /** Optional quota check before System 1 / LLM spend. */
   access?: () => Promise<{
     allowed: boolean;
@@ -686,8 +696,8 @@ export interface TeachGuardOptions {
     requestsLastMinute: number;
     requestsToday: number;
   }>;
-  /** Called once a non-silent coaching answer is produced. */
-  onConsume?: () => Promise<void>;
+  /** Account for provider usage even if the answer is withheld. */
+  onConsume?: (turn: Turn) => Promise<void>;
   /** Called after every System 1 guardrail check for telemetry. */
   onGuard?: (guard: GuardResult) => void;
   /** If true, skip the internal guardrail (caller already ran and recorded it). */
@@ -810,8 +820,7 @@ export async function teach(
   let guard: GuardResult | undefined;
   if (!options?.preGuarded) {
     const followCtx = follow?.context as
-      | { question?: string; previous_question?: string }
-      | undefined;
+      { question?: string; previous_question?: string } | undefined;
     guard = await guardCoachingRequest(
       env,
       follow && typeof followCtx?.question === "string"
@@ -863,7 +872,12 @@ export async function teach(
        ON CONFLICT (day) DO UPDATE SET calls = calls + 1 WHERE calls < ?2
        RETURNING calls`,
       )
-      .bind(today(), cap(env))
+      .bind(
+        today(),
+        options?.paid?.() && env.COACH_DAILY_CALLS === undefined
+          ? Number.MAX_SAFE_INTEGER
+          : cap(env),
+      )
       .first());
   if (!room) {
     await bump(db, "refused");
@@ -900,7 +914,7 @@ export async function teach(
       today(),
     )
     .run();
-  if (turn.text && options?.onConsume) await options.onConsume();
+  await options?.onConsume?.(turn);
   if (!follow && (turn.text || turn.why === "silent"))
     await db
       .prepare(
@@ -930,13 +944,11 @@ export async function usage(env: Coach, db: D1Database) {
     // How the default model was chosen, served with the app.
     benchmark: "/docs/coach-eval-report.md",
     daily_turn_limit: cap(env),
-    days: results.map(
-      ({ cost_micros, guard_cost_micros, calls, ...day }) => ({
-        ...day,
-        turns: calls,
-        cost_usd: Number(cost_micros) / 1e6,
-        guard_cost_usd: Number(guard_cost_micros ?? 0) / 1e6,
-      }),
-    ),
+    days: results.map(({ cost_micros, guard_cost_micros, calls, ...day }) => ({
+      ...day,
+      turns: calls,
+      cost_usd: Number(cost_micros) / 1e6,
+      guard_cost_usd: Number(guard_cost_micros ?? 0) / 1e6,
+    })),
   };
 }

@@ -1370,61 +1370,6 @@ p,
 .insight small {
   font-size: 12px;
 }
-/* Coaching plan & Moku Pro cards (Account drawer and inline Ask Moku invite). */
-.pro-card {
-  display: grid;
-  gap: 8px;
-  padding: 13px 14px;
-  margin-bottom: 14px;
-  border-radius: 14px;
-  background: var(--tint);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.pro-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.pro-card-head strong {
-  font-size: 15px;
-  color: var(--ink);
-}
-.pro-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  background: var(--layer);
-  color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.pro-pill.active {
-  background: var(--accent);
-  color: var(--reverse);
-  box-shadow: none;
-}
-.pro-card p {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.42;
-  color: var(--muted);
-}
-.pro-card .pro-usage {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-.pro-card .actions {
-  margin: 4px 0 0;
-}
-.pro-card > button.primary {
-  width: 100%;
-  margin-top: 2px;
-}
 dialog {
   width: min(366px, 100%);
   height: 100dvh;

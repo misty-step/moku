@@ -11,10 +11,10 @@ import {
 import { replay } from "../src/go";
 import type { Read, Verdict } from "../src/types";
 
-test("there are exactly three voices: Silent, Key moments and Coach", () => {
+test("Quiet and Silent are distinct from both paid voices", () => {
   assert.deepEqual(
     voices.map((x) => x.name),
-    ["Silent", "Key moments", "Coach"],
+    ["Silent", "Quiet", "Key moments", "Every move"],
   );
 });
 

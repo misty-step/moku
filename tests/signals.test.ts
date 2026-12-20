@@ -560,6 +560,9 @@ test("health says which optional services a deployment has, never their values",
       OPENROUTER_API_KEY: "sk-secret",
       STRIPE_SECRET_KEY: "sk_live_secret_do_not_leak",
       STRIPE_PRICE_ID: "price_pro_monthly",
+      STRIPE_MASTER_PRICE_ID: "price_master_monthly",
+      STRIPE_PORTAL_CONFIG_ID: "bpc_private",
+      STRIPE_WEBHOOK_SECRET: "whsec_private",
     }).get("/health")
   ).text();
   assert.deepEqual(JSON.parse(full), {
@@ -574,7 +577,7 @@ test("health says which optional services a deployment has, never their values",
   });
   assert.doesNotMatch(
     full,
-    /sk-secret|pub1234|phc_test|sk_live_secret|price_pro_monthly/,
+    /sk-secret|pub1234|phc_test|sk_live_secret|price_pro_monthly|price_master_monthly|bpc_private|whsec_private/,
   );
 });
 

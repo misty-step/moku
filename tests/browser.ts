@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { mailbox } from "./inbox";
 
 const url = process.env.MOKU_TEST_URL || "http://127.0.0.1:8787";
+const entry = process.env.MOKU_TEST_ENTRY;
 const dir = process.env.MOKU_PROOF_DIR || "test-results";
 await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: false });
@@ -18,6 +19,7 @@ const page = async (width: number, height: number, path = "") => {
   // The first engine reply can wait for a cold start.
   p.setDefaultTimeout(45_000);
   p.on("pageerror", (e) => errors.push(e.message));
+  if (entry) await p.goto(entry);
   await p.goto(url + path);
   await p.getByText("Your turn", { exact: true }).waitFor();
   await p.evaluate(() => document.fonts.ready);
@@ -74,10 +76,16 @@ try {
   assert.deepEqual(await board.boundingBox(), fixed);
   await click(p, "Games");
   await p.getByRole("dialog", { name: "Games" }).waitFor();
-  await click(p, "Close", "Coordinates");
+  await click(p, "Close");
+  const coordinates = btn(p, "Board coordinates");
+  assert.equal(await coordinates.locator("svg").count(), 1);
+  assert.equal(await coordinates.getAttribute("aria-pressed"), "true");
+  assert.equal(await btn(p, "Pass").locator("svg").count(), 1);
+  await coordinates.click();
+  assert.equal(await coordinates.getAttribute("aria-pressed"), "false");
   assert.equal(await board.locator(".coords").count(), 0);
   await p.reload();
-  await click(p, "Coordinates");
+  await click(p, "Board coordinates");
   assert.equal(await board.locator(".coords b").count(), 36);
   assert.deepEqual(await board.boundingBox(), fixed);
   await click(p, "Learn");
@@ -91,7 +99,12 @@ try {
         ["footer", ".chapter footer"],
       ]) {
         const r = document.querySelector(sel)!.getBoundingClientRect();
-        out[k] = [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+        out[k] = [
+          Math.round(r.x),
+          Math.round(r.y),
+          Math.round(r.width),
+          Math.round(r.height),
+        ];
       }
       return out;
     });
@@ -99,7 +112,11 @@ try {
   await click(p, "Next");
   await p.getByRole("heading", { name: "Room to breathe" }).waitFor();
   const ch2 = await learnAnchors();
-  assert.deepEqual(ch2, ch1, "Learn header, contents, board, and controls must not shift between chapters");
+  assert.deepEqual(
+    ch2,
+    ch1,
+    "Learn header, contents, board, and controls must not shift between chapters",
+  );
   await p.reload();
   await p.getByRole("heading", { name: "Room to breathe" }).waitFor();
   await shot(p, "learn");
@@ -144,7 +161,10 @@ try {
   await p.mouse.move(160, 280);
   await p.waitForTimeout(400);
   assert(still.equals(await field()), "Reduced motion should freeze Manaburn");
-  await p.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await p.emulateMedia({
+    colorScheme: "light",
+    reducedMotion: "no-preference",
+  });
   await click(p, /^Board and room/, "Kaya", /^Classic stones/, "Paper");
   await p.keyboard.press("Escape");
   const bg = () =>
@@ -180,10 +200,14 @@ try {
   await click(p, "Undo");
   await p.getByText("Move 2", { exact: true }).waitFor();
 
-  // Coach: the same blunder now draws a word from the coach, which read the
+  const paid = process.env.MOKU_MASTER_ACCESS_URL;
+  assert(paid, "Provide a temporary Master account URL on the preview");
+  await p.goto(paid);
+  await btn(p, /^Account: Signed in/).waitFor();
+  // Every move: the same blunder now draws a word from the coach, which read the
   // position through KataGo and names the points it is talking about.
   await click(p, /^Moku’s voice: Silent/);
-  await p.getByRole("radio", { name: /^Coach/ }).click();
+  await p.getByRole("radio", { name: /^Every move/ }).click();
   await click(p, "Close", "A1");
   await p.getByText("Move 4", { exact: true }).waitFor();
   await said(p).waitFor({ timeout: 90_000 });
@@ -220,6 +244,10 @@ try {
   await click(p, "Show territory");
   await p.locator(".board .land.est").nth(3).waitFor();
   await shot(p, "hint");
+  await p.locator(".game-review button").click();
+  await p.locator(".voice-state", { hasText: "Thinking…" }).waitFor();
+  await p.locator(".game-review .gloss").waitFor({ timeout: 95000 });
+  await shot(p, "synthesis");
   await click(p, "Close Moku’s read");
 
   await click(p, "More", "Review game", "Previous move");
@@ -280,7 +308,10 @@ try {
   await p.getByRole("heading", { name: /White wins by 6½/ }).waitFor();
   await p.getByRole("row", { name: /For playing second.*6½/ }).waitFor();
   await shot(p, "score");
-  assert.equal(await p.locator("dialog button.primary").innerText(), "New game");
+  assert.equal(
+    await p.locator("dialog button.primary").innerText(),
+    "New game",
+  );
   await click(p, "Review game", "Previous move");
   assert.equal(await newGame.innerText(), "New game");
   await click(p, "New game", "Close", "Done");
@@ -310,9 +341,12 @@ try {
   await btn(p, "F5, Black").waitFor();
   assert.doesNotMatch(await p.locator("body").innerText(), filler);
   console.log(
-    "PASS theme, mute, fullscreen, hover, undo, Silent and Coach voices, the coach's words, engine reads, review isolation, board and room, scoring, puzzles, keyboard and reload",
+    "PASS theme, mute, fullscreen, hover, undo, Silent and Every move voices, the coach's words, engine reads, review isolation, board and room, scoring, puzzles, keyboard and reload",
   );
 
+  await click(p, /^Account: Signed in/, /^Sign out/);
+  await p.getByRole("heading", { name: "You’re playing as a guest" }).waitFor();
+  await click(p, "Close");
   const phone = await page(390, 844);
   await shot(phone, "mobile");
   await click(phone, "Learn");
@@ -326,9 +360,17 @@ try {
         ["footer", ".chapter footer"],
       ]) {
         const r = document.querySelector(sel)!.getBoundingClientRect();
-        out[k] = [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+        out[k] = [
+          Math.round(r.x),
+          Math.round(r.y),
+          Math.round(r.width),
+          Math.round(r.height),
+        ];
       }
-      out["scroll"] = [document.body.scrollWidth, document.documentElement.scrollHeight];
+      out["scroll"] = [
+        document.body.scrollWidth,
+        document.documentElement.scrollHeight,
+      ];
       return out;
     });
   const pch1 = await phoneLearnAnchors();
@@ -389,13 +431,25 @@ try {
   // and Games leads directly with boards without the sign-in banner bloat.
   assert.equal(await p.locator("header .account").innerText(), "");
   await click(p, "Games");
-  assert.equal(await p.locator("dialog").getByText(/Your games follow you/i).count(), 0);
+  assert.equal(
+    await p
+      .locator("dialog")
+      .getByText(/Your games follow you/i)
+      .count(),
+    0,
+  );
   await click(p, "Close");
   // The same address on a phone finds the same games.
   await signIn(phone);
   await shot(phone, "account-phone");
   await click(phone, "Close", "Games");
-  assert.equal(await phone.locator("dialog").getByText(/Your games follow you/i).count(), 0);
+  assert.equal(
+    await phone
+      .locator("dialog")
+      .getByText(/Your games follow you/i)
+      .count(),
+    0,
+  );
   // The 19 × 19 game started on the computer is now on the phone.
   await btn(phone, /^Moku .*19 × 19.*Move 2/).waitFor();
   await shot(phone, "games-synced");
@@ -447,7 +501,7 @@ try {
     viewport: { width: 1280, height: 800 },
   });
   const q = await lone.newPage();
-  await q.goto(url);
+  await q.goto(entry || url);
   await q.getByText("Your turn", { exact: true }).waitFor();
   await click(q, "E5");
   await q.getByText("Move 2", { exact: true }).waitFor();
@@ -499,17 +553,26 @@ try {
   const key = await p.locator(".code.key code").innerText();
   assert.match(key, /^moku_\w{40,}$/);
   await shot(p, "api-key");
+  const transport = entry
+    ? (await p.context().cookies(url))
+        .filter((c) => c.name === "_port_auth")
+        .map((c) => c.name + "=" + c.value)
+        .join("; ")
+    : "";
   const agent = (path: string) =>
     fetch(url + "/api/v1" + path, {
-      headers: { authorization: "Bearer " + key },
+      headers: { authorization: "Bearer " + key, cookie: transport },
     });
   const me = (await (await agent("/me")).json()) as any;
   assert.equal(me.email, inbox.address);
   const history = (await (await agent("/games")).json()) as any;
   assert(history.total >= 3);
   const big = history.games.find((x: any) => x.board_size === 19);
+  assert.equal(new URL(big.url).origin, new URL(url).origin);
   const one = (await (
-    await fetch(big.url, { headers: { authorization: "Bearer " + key } })
+    await fetch(big.url, {
+      headers: { authorization: "Bearer " + key, cookie: transport },
+    })
   ).json()) as any;
   assert.equal(one.moves[0].point, "F5");
   assert.match(one.sgf, /SZ\[19\].*;B\[fo\]/);

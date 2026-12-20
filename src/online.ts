@@ -40,6 +40,7 @@ export async function api<T>(
     data?: object;
     headers?: Record<string, string>;
     timeout?: number;
+    signal?: AbortSignal;
     fallback?: string;
   } = {},
 ): Promise<T> {
@@ -54,7 +55,10 @@ export async function api<T>(
     body: data && JSON.stringify(data),
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(options.timeout ?? 12_000),
+    signal: AbortSignal.any([
+      AbortSignal.timeout(options.timeout ?? 12_000),
+      ...(options.signal ? [options.signal] : []),
+    ]),
   }).catch(() => {
     throw new Error("Can’t reach Moku. Check your connection.");
   });

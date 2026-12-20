@@ -1,3 +1,4 @@
+import { CoachingBudget } from "./CoachingBudget";
 import type { CoachingStatus } from "./billing";
 import type { Dialogue } from "./dialogue";
 import { useState, useRef, useEffect, type ReactNode } from "react";
@@ -95,8 +96,6 @@ export function Insight({
   gloss,
   glossNotice,
   coaching,
-  signedIn,
-  onUpgrade,
   onOpenAccount,
   streaming = false,
   statusLabel,
@@ -124,8 +123,6 @@ export function Insight({
   gloss?: string | null;
   glossNotice?: { code?: string; text: string } | null;
   coaching?: CoachingStatus;
-  signedIn: boolean;
-  onUpgrade: () => void;
   onOpenAccount: () => void;
   /** True while coach words are actively streaming in. */
   streaming?: boolean;
@@ -160,13 +157,16 @@ export function Insight({
   const fairUseReached =
     glossNotice?.code === "fair_use" || errorCode === "fair_use";
   useEffect(() => {
-    if (pending || error) form.current?.scrollIntoView({ block: "nearest" });
+    if (dialogue.reviewing) {
+      if (panel.current) panel.current.scrollTop = 0;
+    } else if (pending || error)
+      form.current?.scrollIntoView({ block: "nearest" });
     else if (panel.current) {
       panel.current.scrollTop = 0;
       if (active && matchMedia("(max-width:819px)").matches)
         panel.current.closest(".table")?.scrollIntoView({ block: "start" });
     }
-  }, [active, pending, error]);
+  }, [active, pending, error, dialogue.summary, dialogue.reviewing]);
   const askQuestion = (q: string, force?: number[]) => {
     if (!q.trim()) return;
     void ask(q.trim(), force);
@@ -257,6 +257,36 @@ export function Insight({
                 : `${read.score > 0 ? "Black" : "White"} leads by about ${amount(read.score)}.`}
             </p>
           )}
+          {coaching &&
+            coaching.plan !== "free" &&
+            (!fairUseReached || dialogue.summary) && (
+              <div className="game-review">
+                <button
+                  type="button"
+                  className="plain tinted"
+                  disabled={!!pending || dialogue.moves < 3 || fairUseReached}
+                  onClick={dialogue.review}
+                >
+                  {dialogue.reviewing
+                    ? "Thinking…"
+                    : "Coach me on the game so far"}
+                </button>
+                {dialogue.moves < 3 && (
+                  <small>Available after three moves.</small>
+                )}
+                {dialogue.summary && (
+                  <p className="gloss" aria-live="polite">
+                    <LinkedProse
+                      text={dialogue.summary}
+                      size={size}
+                      activePoint={activePoint}
+                      onHover={onHoverPoint}
+                      onSelect={onSelectPoint}
+                    />
+                  </p>
+                )}
+              </div>
+            )}
           <ol className="reads">
             {read.lines.map((l, i) => (
               <li key={i}>
@@ -404,6 +434,8 @@ export function Insight({
             )
           )}
           {!active &&
+            !dialogue.summary &&
+            !dialogue.reviewing &&
             (gloss ? (
               <p
                 className={"gloss" + (streaming ? " streaming" : "")}
@@ -427,56 +459,7 @@ export function Insight({
               )
             ))}
           {base?.lines.length && best ? (
-            paywalled ? (
-              <div className="pro-invite" role="region" aria-label="Moku Pro">
-                <strong>Keep coaching with Moku Pro</strong>
-                <p>
-                  KataGo play, puzzles, Learn, and board reads stay free
-                  forever. Ongoing AI coaching is ${coaching?.priceUsd ?? 5}
-                  /month, cancel in one click.
-                </p>
-                {signedIn && coaching?.billingOn ? (
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={onUpgrade}
-                  >
-                    Upgrade to Moku Pro · ${coaching.priceUsd}/mo
-                  </button>
-                ) : !signedIn ? (
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={onOpenAccount}
-                  >
-                    Sign in to upgrade · ${coaching?.priceUsd ?? 5}/mo
-                  </button>
-                ) : (
-                  <>
-                    <p className="pro-note">
-                      Moku Pro (${coaching?.priceUsd ?? 5}/month, 1-click
-                      cancel) opens here once billing is enabled on this server.
-                    </p>
-                    <button
-                      type="button"
-                      className="plain tinted"
-                      onClick={onOpenAccount}
-                    >
-                      View plan in Account
-                    </button>
-                  </>
-                )}
-              </div>
-            ) : fairUseReached ? (
-              <div className="pro-invite" role="status" aria-live="polite">
-                <strong>Moku Pro coaching paused for now</strong>
-                <p>
-                  {glossNotice?.text ||
-                    error ||
-                    "You’ve reached your Pro coaching allowance for this window. KataGo’s board read is still unlimited."}
-                </p>
-              </div>
-            ) : (
+            paywalled || fairUseReached ? null : (
               <form
                 ref={form}
                 className="follow"
@@ -487,7 +470,11 @@ export function Insight({
                 }}
               >
                 {pending ? (
-                  <p role="status">Reading “{pending}” with KataGo…</p>
+                  <p role="status">
+                    {dialogue.reviewing
+                      ? "Finding the biggest turns in your game…"
+                      : `Reading “${pending}” with KataGo…`}
+                  </p>
                 ) : (
                   <>
                     <div className="prompts">
@@ -554,35 +541,6 @@ export function Insight({
                         <ArrowUp />
                       </button>
                     </div>
-                    {coaching && (
-                      <div className="coaching-meta">
-                        {coaching.plan === "pro" ? (
-                          <span>
-                            Moku Pro
-                            {coaching.proDailyUsed >= 20
-                              ? ` · ${coaching.proDailyUsed} of ${coaching.proDailyLimit} today`
-                              : ""}
-                          </span>
-                        ) : (
-                          <>
-                            <span>
-                              {coaching.freeRemaining} free coaching{" "}
-                              {coaching.freeRemaining === 1
-                                ? "reply"
-                                : "replies"}{" "}
-                              left
-                            </span>
-                            <button
-                              type="button"
-                              className="meta-link"
-                              onClick={onOpenAccount}
-                            >
-                              Moku Pro
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    )}
                     {error && (
                       <p className="follow-alert" role="alert">
                         {error}
@@ -614,6 +572,12 @@ export function Insight({
               </form>
             )
           ) : null}
+          <CoachingBudget
+            coaching={coaching}
+            surface="insight"
+            onAccount={onOpenAccount}
+          />
+          {fairUseReached && <p role="status">{glossNotice?.text || error}</p>}
           {active ? (
             <small className="source">
               KataGo · {read.visits} playouts · Practice only

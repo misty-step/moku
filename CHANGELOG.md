@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.8.0
+
+Play stays free. Choose when to hear coaching, check your remaining replies,
+or ask for one lesson from the turning points of your game.
+
+- Add Free, Pro and Master budgets, a monthly inference ledger and reserve Key moments after heavy use. Migrations 0005 and 0006 preserve existing Pro accounts.
+- Fence Checkout by account, reconcile live Stripe subscription prices and route subscribers to their configured Customer Portal for changes.
+- Separate engine play from cancellable coach activity. Rank KataGo swings for one grounded game review, consolidate budget UI and refresh the board controls.
+
 ## 2.7.0
 
 Moku keeps the entire Go studio free forever while adding Moku Pro ($5/month)

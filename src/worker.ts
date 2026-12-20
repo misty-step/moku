@@ -1,5 +1,6 @@
 import pkg from "../package.json" with { type: "json" };
 import { discussion, extend } from "./branch";
+import { gameReview } from "./review";
 import { initial, play, replay, score } from "./go";
 import * as accounts from "./accounts";
 import {
@@ -7,18 +8,26 @@ import {
   checkCoachingAccess,
   coachingStatus,
   confirmCheckoutSession,
-  createCheckoutSession,
+  openCheckout,
   createPortalSession,
   getSubscription,
   handleStripeWebhook,
   hashIp,
-  isActiveSubscription,
+  needsPortal,
+  reconcileSubscription,
   recordCoachingUse,
   recordMinuteAttempt,
-  setSubscriptionCancellation,
   type BillingEnv,
 } from "./billing";
-import { choose, point, query, reading, verdict, type KataTurn } from "./kata";
+import {
+  isKeyMoment,
+  choose,
+  point,
+  query,
+  reading,
+  verdict,
+  type KataTurn,
+} from "./kata";
 import { opponent } from "./rank";
 import {
   historyTools,
@@ -29,6 +38,7 @@ import {
   usage,
   type Coach,
   type CoachEvent,
+  type Turn,
   type Voice,
 } from "./coach";
 import { guardCoachingRequest } from "./guard";
@@ -162,12 +172,21 @@ async function moku(
   if (!pos) return error("That position can’t be read.");
   const { size, moves } = pos;
   const n = moves.length;
+  // A remembered browser seat is not a paid entitlement.
+  const signedInAccount = async () =>
+    signIn(env).on
+      ? ((
+          await authFor(request, env).api.getSession({
+            headers: request.headers,
+          })
+        )?.user.id ?? null)
+      : null;
   if (action === "explain") {
     // Either a played move in review/solo, or a live Ask Moku hint on the
     // current position when `played` is omitted.
     const isHint = data.played === undefined || data.played === null;
     const played = isHint ? undefined : (data.played as number);
-    const voice = (isHint ? "coach" : data.voice) as Voice;
+    let voice = (isHint ? "coach" : data.voice) as Voice;
     const wantsStream =
       data.stream === true ||
       (request.headers.get("accept") ?? "").includes("text/event-stream");
@@ -188,9 +207,34 @@ async function moku(
       }
       return json({ text: null });
     }
-    const { account } = await accounts.seatsOf(env.DB, seat);
+    const account = await signedInAccount();
     const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
     const identity = { account, seat, ipHash };
+    const passive = !isHint && data.passive === true;
+    const access = passive
+      ? await checkCoachingAccess(env, env.DB, identity)
+      : null;
+    if (access) {
+      const { status } = access;
+      if (!access.allowed || status.plan === "free")
+        return json({ text: null, coaching: status });
+      if (status.plan !== "master" || status.steppedDown) voice = "key";
+      if (voice === "key") {
+        // Reuse the move-selection read. Never trust a client-supplied swing.
+        const grade = opponent(Number.isFinite(data.grade) ? +data.grade! : 25);
+        const [before, after] = await analyze(
+          query(size, [...moves, played!], {
+            turns: [n, n + 1],
+            visits: 32,
+            grade,
+          }),
+        );
+        const swing =
+          before && after && verdict(before, after, played!, size, pos.turn);
+        if (!swing || !isKeyMoment(swing))
+          return json({ text: null, coaching: status });
+      }
+    }
     const past =
       !isHint && account
         ? (await accounts.games(env.DB, account))
@@ -220,10 +264,11 @@ async function moku(
             ).then((turns) => katagoReading(pos, played!, turns[0], turns[1]))),
       ...(isHint ? {} : historyTools(past)),
     };
-    let activePlan: "free" | "pro" = "free";
+    let activePlan: "free" | "pro" | "master" = "free";
     const teachOptions = {
       access: async () => {
-        const res = await checkCoachingAccess(env, env.DB, identity);
+        const res =
+          access ?? (await checkCoachingAccess(env, env.DB, identity));
         activePlan = res.status.plan;
         const minuteCount = res.allowed
           ? await recordMinuteAttempt(env.DB, identity)
@@ -237,7 +282,16 @@ async function moku(
           requestsToday: res.requestsToday,
         };
       },
-      onConsume: () => recordCoachingUse(env.DB, identity, activePlan),
+      paid: () => activePlan !== "free",
+      onConsume: (turn: Turn) =>
+        recordCoachingUse(
+          env.DB,
+          identity,
+          activePlan,
+          Date.now(),
+          turn,
+          passive && voice === "coach",
+        ),
       onGuard: (guard: {
         allowed: boolean;
         reason?: string;
@@ -355,7 +409,8 @@ async function moku(
       coaching: updatedCoaching,
     });
   }
-  if (pos.passes >= 2) return error("This game is over.", 409);
+  const review = action === "follow" && data.gameSoFar === true;
+  if (pos.passes >= 2 && !review) return error("This game is over.", 409);
   const started = Date.now();
   try {
     if (action === "follow") {
@@ -365,15 +420,17 @@ async function moku(
         played?: number;
         selected: number[];
       };
+      if (review && n < 3) return error("Play at least three moves first.");
       if (
-        typeof question !== "string" ||
-        !question.trim() ||
-        question.length > 180 ||
-        !play(pos, recommended) ||
-        (played !== undefined && !play(pos, played)) ||
-        !Array.isArray(selected) ||
-        selected.length > 8 ||
-        !extend(pos, selected)
+        !review &&
+        (typeof question !== "string" ||
+          !question.trim() ||
+          question.length > 180 ||
+          !play(pos, recommended) ||
+          (played !== undefined && !play(pos, played)) ||
+          !Array.isArray(selected) ||
+          selected.length > 8 ||
+          !extend(pos, selected))
       )
         return error("Check the moves and ask a short question.");
       if (
@@ -391,10 +448,21 @@ async function moku(
       if (!(await allowed(request, env, "coach", seat, env.COACH_LIMIT)))
         return error("Too many questions. Try again in a minute.", 429);
 
-      const { account } = await accounts.seatsOf(env.DB, seat);
+      const account = await signedInAccount();
       const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
       const identity = { account, seat, ipHash };
       const access = await checkCoachingAccess(env, env.DB, identity);
+      if (review && access.status.plan === "free") {
+        return json(
+          {
+            error:
+              "Game coaching is available with Moku Pro or Master. Board reads stay free.",
+            code: "paywall",
+            coaching: access.status,
+          },
+          402,
+        );
+      }
       if (!access.allowed) {
         return json(
           {
@@ -408,7 +476,7 @@ async function moku(
       }
 
       const previous =
-        typeof data.previous === "string"
+        !review && typeof data.previous === "string"
           ? data.previous.slice(0, 180)
           : undefined;
       const requestsLastMinute = await recordMinuteAttempt(env.DB, identity);
@@ -418,7 +486,9 @@ async function moku(
           kind: "follow",
           boardSize: pos.size,
           moveCount: pos.moves.length,
-          question: question.trim(),
+          question: review
+            ? "Which moves changed this Go game most, and what should I learn from them?"
+            : question.trim(),
           previousQuestion: previous,
           requestsLastMinute,
           requestsToday: access.requestsToday,
@@ -450,20 +520,18 @@ async function moku(
         );
       }
 
-      const dialogue = discussion(
-        pos,
-        question,
-        recommended,
-        played,
-        selected,
-        analyze,
-      );
+      const dialogue = review
+        ? null
+        : discussion(pos, question, recommended, played, selected, analyze);
       // A sequence entered without prose specifies the branch unambiguously.
-      const direct =
-        (data.direct as string[] | undefined) ??
-        (/^(?:[a-z]\d+|pass)(?:[ ,]+(?:[a-z]\d+|pass))*$/i.test(question.trim())
-          ? question.trim().split(/[ ,]+/)
-          : undefined);
+      const direct = review
+        ? undefined
+        : ((data.direct as string[] | undefined) ??
+          (/^(?:[a-z]\d+|pass)(?:[ ,]+(?:[a-z]\d+|pass))*$/i.test(
+            question.trim(),
+          )
+            ? question.trim().split(/[ ,]+/)
+            : undefined));
       const lesson = await teach(
         env,
         env.DB,
@@ -471,25 +539,32 @@ async function moku(
         undefined,
         "coach",
         null,
-        {
-          compare_lines: dialogue.check,
-        },
+        dialogue ? { compare_lines: dialogue.check } : {},
         0,
         async () => true,
         fetch,
         undefined,
         undefined,
-        {
-          context: { ...dialogue.context, previous_question: previous },
-          direct,
-        },
+        dialogue
+          ? {
+              context: { ...dialogue.context, previous_question: previous },
+              direct,
+            }
+          : { review: await gameReview(pos, analyze) },
         {
           preGuarded: true,
-          onConsume: () =>
-            recordCoachingUse(env.DB, identity, access.status.plan),
+          paid: () => access.status.plan !== "free",
+          onConsume: (turn) =>
+            recordCoachingUse(
+              env.DB,
+              identity,
+              access.status.plan,
+              Date.now(),
+              turn,
+            ),
         },
       );
-      const answer = dialogue.answer();
+      const answer = dialogue?.answer();
       void capture(env, ctx, "coach_explained", {
         runtime: "worker",
         source: lesson.source,
@@ -499,7 +574,12 @@ async function moku(
         requests: lesson.turn?.requests,
         cost_usd: lesson.turn?.spent.cost,
       });
-      if (!answer) {
+      if (review && !lesson.text)
+        return error(
+          "Moku couldn’t verify a lesson from this game. Try again in a moment.",
+          503,
+        );
+      if (!review && !answer) {
         if (lesson.source === "busy")
           return error("Too many questions. Try again in a minute.", 429);
         if (
@@ -704,7 +784,7 @@ async function me(
   return error("Not found.", 404);
 }
 
-/** Moku Pro Stripe billing endpoints (signed-in Better Auth sessions only). */
+/** Stripe billing endpoints (signed-in Better Auth sessions only). */
 async function billing(
   action: string,
   request: Request,
@@ -717,85 +797,81 @@ async function billing(
   const better = authFor(request, env);
   const session = await better.api.getSession({ headers: request.headers });
   const user = session?.user ?? null;
-  if (!user) return error("Sign in first to manage Moku Pro.", 401);
+  if (!user) return error("Sign in first to manage your plan.", 401);
 
   const origin = env.ORIGIN || new URL(request.url).origin;
   const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
   const sub = await getSubscription(env.DB, user.id);
 
   try {
-    if (action === "/checkout") {
-      if (!billingOn(env))
-        return json(
-          {
-            error: "Moku Pro billing isn’t active on this copy yet.",
-            code: "billing_unconfigured",
-          },
-          503,
-        );
-      if (isActiveSubscription(sub) && sub?.stripe_customer_id) {
-        const portal = await createPortalSession(env, {
-          customerId: sub.stripe_customer_id,
-          origin,
-        });
-        return json({ url: portal.url, portal: true });
-      }
-      const checkout = await createCheckoutSession(env, {
-        account: user.id,
-        email: address(user.email),
-        customerId: sub?.stripe_customer_id ?? null,
-        origin,
-      });
-      return json({ url: checkout.url });
-    }
-    if (action === "/portal") {
-      if (!env.STRIPE_SECRET_KEY)
-        return error("Moku Pro billing isn’t active on this copy yet.", 503);
+    if (
+      action === "/portal" ||
+      action === "/cancel" ||
+      action === "/resume" ||
+      (action === "/checkout" && needsPortal(sub))
+    ) {
+      if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PORTAL_CONFIG_ID)
+        return error("Billing management isn’t available here.", 503);
       if (!sub?.stripe_customer_id)
         return error("No billing profile found for this account.", 404);
       const portal = await createPortalSession(env, {
         customerId: sub.stripe_customer_id,
         origin,
       });
-      return json({ url: portal.url });
+      return json({ url: portal.url, portal: true });
     }
-    if (action === "/cancel" || action === "/resume") {
-      if (!env.STRIPE_SECRET_KEY)
-        return error("Moku Pro billing isn’t active on this copy yet.", 503);
-      if (!sub?.stripe_subscription_id || !isActiveSubscription(sub))
-        return error("No active Moku Pro subscription to update.", 404);
-      await setSubscriptionCancellation(
-        env,
-        env.DB,
-        user.id,
-        sub.stripe_subscription_id,
-        action === "/cancel",
-      );
-      const updated = (
-        await coachingStatus(env, env.DB, { account: user.id, seat, ipHash })
-      ).status;
-      return json({ ok: true, coaching: updated });
-    }
-    if (action === "/confirm") {
+    if (action === "/checkout") {
+      if (!billingOn(env))
+        return json(
+          {
+            error: "Billing isn’t available here.",
+            code: "billing_unconfigured",
+          },
+          503,
+        );
       const data = await record(request, 1024);
-      const sessionId = String(data?.sessionId ?? "");
-      if (!sessionId) return error("Missing checkout session.");
-      const confirmed = await confirmCheckoutSession(
-        env,
-        env.DB,
-        user.id,
-        sessionId,
-      );
+      const plan = data?.plan;
+      if (plan !== "pro" && plan !== "master")
+        return error("Choose Moku Pro or Moku Master.");
+      const checkout = await openCheckout(env, env.DB, {
+        plan,
+        account: user.id,
+        email: address(user.email),
+        origin,
+      });
+      return checkout
+        ? json(checkout)
+        : error("Checkout is already in progress. Try again shortly.", 409);
+    }
+    if (action === "/refresh" || action === "/confirm") {
+      let confirmed = true;
+      if (action === "/refresh") {
+        if (!sub?.stripe_subscription_id)
+          return error("No linked subscription.", 404);
+        await reconcileSubscription(
+          env,
+          env.DB,
+          user.id,
+          sub.stripe_subscription_id,
+        );
+      } else {
+        const data = await record(request, 1024);
+        const sessionId = String(data?.sessionId ?? "");
+        if (!sessionId) return error("Missing checkout session.");
+        confirmed = await confirmCheckoutSession(
+          env,
+          env.DB,
+          user.id,
+          sessionId,
+        );
+      }
       const updated = (
         await coachingStatus(env, env.DB, { account: user.id, seat, ipHash })
       ).status;
       return json({ ok: confirmed, coaching: updated });
     }
-  } catch (e) {
-    return error(
-      e instanceof Error ? e.message : "Could not reach Stripe. Try again.",
-      502,
-    );
+  } catch {
+    return error("Could not reach Stripe. Try again.", 502);
   }
   return error("Not found.", 404);
 }
