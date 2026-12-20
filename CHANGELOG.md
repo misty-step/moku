@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.7.0
+
+Moku keeps the entire Go studio free forever while adding Moku Pro ($5/month)
+for ongoing AI coaching, fast System 1 anti-abuse guardrails, and a smart
+side-by-side coaching layout for intermediate laptop windows.
+
+- Added **Moku Pro** ($5/month via Stripe Checkout, Billing Portal, 1-click cancel/resume, and HMAC-SHA256 verified webhooks) plus `migrations/0004_billing_and_guardrails.sql` for subscriptions and per-subject coaching quotas.
+- Added a 3-reply free Ask Moku coaching taste strictly rate-limited per browser seat, account, and hashed IP, plus generous Pro fair-use caps (40/day, 400/month), while keeping KataGo play, Puzzles, Learn, themes, game history, accounts, and engine-only review 100% free forever.
+- Fronted every uncached AI coaching turn with a fast `liquid/d1.3-ultra` System 1 guardrail (`POST /api/alpha/decisions`, `output_tokens = 0`) blocking off-topic requests, prompt injections, and abusive loops for fractions of a cent before KataGo follow-ups or `google/gemini-helium` run; guardrail checks, blocks, and costs are reported on `/api/coach/usage`.
+- Upgraded intermediate laptop viewports (`820px–1180px`) to a clean two-column side-by-side board and docked Ask Moku rail instead of collapsing prematurely into stacked phone view, and refined `<= 768px` phone review mode with a full-width scrubber glued beneath the board.
+- Exposed live semver `version` alongside commit `sha` (plus `guardrail` and `billing` readiness) on `/api/health`, and refreshed `@misty-step/manaburn` to latest `master`.
+
 ## 2.6.0
 
 - Added bounded, uncached Ask Moku follow-ups with exact KataGo searches after legal variations, comparison playback, and in-drawer history.
