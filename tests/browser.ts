@@ -74,10 +74,10 @@ try {
   assert.deepEqual(await board.boundingBox(), fixed);
   await click(p, "Games");
   await p.getByRole("dialog", { name: "Games" }).waitFor();
-  await click(p, "Close", "Coordinates");
+  await click(p, "Close", "Board coordinates");
   assert.equal(await board.locator(".coords").count(), 0);
   await p.reload();
-  await click(p, "Coordinates");
+  await click(p, "Board coordinates");
   assert.equal(await board.locator(".coords b").count(), 36);
   assert.deepEqual(await board.boundingBox(), fixed);
   await click(p, "Learn");

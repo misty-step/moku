@@ -57,6 +57,12 @@ import {
   type StoneStyle,
 } from "./Board";
 import { Learn } from "./Learn";
+import { CoachingBudget } from "./CoachingBudget";
+import {
+  PassiveGlossGuard,
+  coachStateLabel,
+  deriveCoachState,
+} from "./coach-state";
 import { Insight } from "./Insight";
 import { ManaburnRoom } from "./ManaburnRoom";
 import { play, replay, score } from "./go";
@@ -94,7 +100,18 @@ import {
   type Voice,
 } from "./teacher";
 import type { Cell, Game, Position, Read, Size, Verdict } from "./types";
-import { Drawer, Icon, Mark, Mini, Moku, RankBadge, Row, type Mood } from "./ui";
+import {
+  CoordinatesIcon,
+  Drawer,
+  Icon,
+  Mark,
+  Mini,
+  Moku,
+  RankBadge,
+  Row,
+  ThinkingDots,
+  type Mood,
+} from "./ui";
 
 type Panel =
   | "games"
@@ -302,6 +319,11 @@ function App() {
     game: string;
     at: number;
   } | null>(null);
+  const [passiveThinking, setPassiveThinking] = useState(false);
+  const passiveGuardRef = useRef<PassiveGlossGuard | null>(null);
+  if (!passiveGuardRef.current) {
+    passiveGuardRef.current = new PassiveGlossGuard(setPassiveThinking, 250);
+  }
   const [stall, setStall] = useState<"waking" | "failed" | null>(null);
   const [attempt, setAttempt] = useState(0);
   // Ask Moku: whether the read is open, what it shows, variation playback, and
@@ -345,13 +367,15 @@ function App() {
   const end = !lesson && !review && done;
   const pending = g.online && !g.online.joined && !done;
   const solo = g.mode === "solo";
-  const thinking = !review && !lesson && !done && solo && g.pos.turn === 2;
+  // Strictly separate KataGo move selection from Moku coach reasoning so
+  // normal AI stone placement never flips the coach state into Thinking….
+  const engineThinking = !review && !lesson && !done && solo && g.pos.turn === 2;
   const locked = !!(
     busy ||
     p.passes === 2 ||
     (lesson
       ? answer !== null
-      : !review && (done || thinking || (g.online && !yours(g))))
+      : !review && (done || engineThinking || (g.online && !yours(g))))
   );
   const count = games.filter(yours).length;
   const personal = useMemo(
@@ -388,6 +412,7 @@ function App() {
     setPop(pop === which ? null : which);
   }
   function reset() {
+    passiveGuardRef.current?.cancel();
     setLesson(null);
     setAnswer(null);
     setHint(null);
@@ -397,6 +422,7 @@ function App() {
     open(null);
   }
   function switchTo(game: Game) {
+    passiveGuardRef.current?.cancel();
     visit("play");
     select(game.id);
     setSize(game.pos.size);
@@ -457,6 +483,7 @@ function App() {
   async function move(i: number | "resign") {
     if (busy || (done && !lesson && !review) || (locked && i !== "resign"))
       return;
+    passiveGuardRef.current?.cancel();
     setHint(null);
     setNotice("");
     setErr("");
@@ -497,6 +524,7 @@ function App() {
     }
   }
   function undo() {
+    passiveGuardRef.current?.cancel();
     if (review) {
       setReview({ ...review, branch: review.branch.slice(0, -1) });
     } else {
@@ -518,7 +546,10 @@ function App() {
     setPop(null);
     if (lesson) setHint({ move: lesson.targets[0], reason: lesson.lesson });
     else {
-      if (!asking) track("moku_asked", { size: p.size, review: !!review });
+      if (!asking) {
+        passiveGuardRef.current?.cancel();
+        track("moku_asked", { size: p.size, review: !!review });
+      }
       setAsking(!asking);
       setLand(false);
     }
@@ -596,9 +627,20 @@ function App() {
     const timer = setTimeout(() => setNotice(""), 4100);
     return () => clearTimeout(timer);
   }, [notice]);
+  // Cancel any in-flight passive gloss whenever the board position, game,
+  // mode, or voice changes so Thinking… can never stay stuck.
+  useEffect(() => {
+    const guard = passiveGuardRef.current!;
+    if (!solo || review || lesson || done || voice === "silent" || asking) {
+      guard.cancel();
+      return;
+    }
+    guard.cancelIfStale({ gameId: g.id, at: g.pos.moves.length });
+  }, [g.id, g.pos.moves.length, solo, review, lesson, done, voice, asking]);
+  useEffect(() => () => passiveGuardRef.current?.cancel(), []);
   // Moku's turn: the engine chooses the move and judges the one before it.
   useEffect(() => {
-    if (!thinking || panel || stall === "failed") return;
+    if (!engineThinking || panel || stall === "failed") return;
     let live = true;
     const began = Date.now();
     const slow = setTimeout(() => live && setStall("waking"), 3500);
@@ -625,7 +667,7 @@ function App() {
         setSaid(null);
         commit({ ...g, pos, moments, updated: Date.now() });
         // The engine measured a cost: ask the coach whether it has something
-        // to say. On free plans, keep the 3 free Ask Moku replies intact until
+        // to say. On free plans, keep the free Ask Moku replies intact until
         // the player asks Moku directly or explicitly switches to Coach voice.
         const coachingState = sync.me?.coaching;
         const canSpeakPassively =
@@ -640,21 +682,28 @@ function App() {
           canSpeakPassively
         ) {
           const at = pos.moves.length;
+          const req = passiveGuardRef.current!.start({ gameId: g.id, at });
           void gloss(
             replay(g.pos.size, g.pos.moves.slice(0, you.ply)),
             you.played,
             voice,
             g.id,
             sync.setCoaching,
-          ).then(
-            (text) =>
-              text &&
-              setSaid((now) =>
-                now && now.at > at
-                  ? now
-                  : { text, verdict: you, game: g.id, at },
-              ),
-          );
+            req.signal,
+          )
+            .then((text) => {
+              if (!passiveGuardRef.current!.finish(req.id)) return;
+              if (text) {
+                setSaid((now) =>
+                  now && now.at > at
+                    ? now
+                    : { text, verdict: you, game: g.id, at },
+                );
+              }
+            })
+            .catch(() => {
+              passiveGuardRef.current?.finish(req.id);
+            });
         }
       },
       () => live && setStall("failed"),
@@ -663,7 +712,7 @@ function App() {
       live = false;
       clearTimeout(slow);
     };
-  }, [g, thinking, panel, level.grade, attempt, stall === "failed"]);
+  }, [g, engineThinking, panel, level.grade, attempt, stall === "failed"]);
   // Ask Moku follows the position on the board while it is open.
   useEffect(() => {
     setPick(0);
@@ -699,7 +748,7 @@ function App() {
     const played = isReviewGloss ? read.game!.move : undefined;
     const ctrl = new AbortController();
     const delay = review ? 220 : 0;
-    const timer = setTimeout(() => {
+    const startStream = () => {
       setGlosses((all) => ({
         ...all,
         [told]: {
@@ -753,10 +802,19 @@ function App() {
           },
         },
       );
-    }, delay);
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (delay === 0) startStream();
+    else timer = setTimeout(startStream, delay);
     return () => {
-      clearTimeout(timer);
+      if (timer !== undefined) clearTimeout(timer);
       ctrl.abort();
+      setGlosses((all) => {
+        const cur = all[told];
+        if (!cur || cur.done) return all;
+        const { [told]: _, ...rest } = all;
+        return rest;
+      });
     };
   }, [asking, read, told, isReviewGloss, sync.me?.coach, voice]);
   // Interactive variation playback: animate move-by-move (1 -> 2 -> 3) when a
@@ -848,7 +906,7 @@ function App() {
           : pending
             ? "Waiting"
             : "Their turn"
-        : thinking
+        : engineThinking
           ? "Moku"
           : "Your turn";
   const tally = score(p);
@@ -873,7 +931,7 @@ function App() {
       ? ""
       : stall === "failed"
         ? "I can’t reach my engine right now."
-        : thinking
+        : engineThinking
           ? stall === "waking"
             ? "Settling in at the board. One moment."
             : ""
@@ -932,10 +990,34 @@ function App() {
       : end
         ? result(g).split(" · ")[0]
         : gameName(g);
+  const activeGloss = glosses[told];
+  const canExpectGloss = !!(
+    asking &&
+    !review &&
+    read &&
+    read.lines[0] &&
+    sync.me?.coach &&
+    !dialogue.thread.active &&
+    !read.game?.final &&
+    p.passes < 2
+  );
+  const coachState = deriveCoachState({
+    voice,
+    engineThinking,
+    asking: asking && !lesson && p.passes < 2,
+    readReady: !!read,
+    readFailed: current === "failed",
+    expectingGloss: canExpectGloss,
+    activeGloss,
+    followPending: !!dialogue.thread.pending,
+    followActive: dialogue.thread.active,
+    passiveThinking,
+    speakingVisible: !!speaking && line === speaking.text,
+  });
   const mood: Mood =
-    stall === "waking" && thinking
+    stall === "waking" && engineThinking
       ? "asleep"
-      : thinking
+      : engineThinking || coachState === "thinking"
         ? "thinking"
         : end && solo
           ? won(g)
@@ -943,20 +1025,13 @@ function App() {
             : "pleased"
           : "idle";
   const voiceName = voices.find((v) => v.id === voice)!.name;
-  // Only a visible coach remark counts; the welcome and engine status do not.
-  const coaching = dialogue.thread.active
-    ? !!dialogue.thread.active.text
-    : (!!speaking && line === speaking.text) || (asking && !!glosses[told]?.text);
-  const VoiceIcon = coaching
-    ? MessageCircleMore
-    : voice === "silent"
-      ? MessageCircleOff
-      : MessageCircleDashed;
-  const voiceState = coaching
-    ? "Coaching"
-    : voice === "silent"
-      ? "Silent"
-      : "Quiet";
+  const VoiceIcon =
+    coachState === "coaching"
+      ? MessageCircleMore
+      : coachState === "silent"
+        ? MessageCircleOff
+        : MessageCircleDashed;
+  const voiceState = coachStateLabel[coachState];
   const rank = level.games ? rankName(level.grade) : "Unranked";
   const panelTitle = {
     settings: "Settings",
@@ -1015,7 +1090,6 @@ function App() {
   const marks = playback?.marks;
   const varLine = playback?.line;
   const varSteps = playback?.steps ?? [];
-  const activeGloss = glosses[told];
   const handleStep = (n: number) => {
     setVarPlaying(false);
     setVarStep(Math.max(0, Math.min(totalSteps, n)));
@@ -1063,7 +1137,7 @@ function App() {
     coachingPlan?.plan === "pro"
       ? `${voiceName} · Moku Pro`
       : coachingPlan && sync.me?.coach
-        ? `${voiceName} · ${coachingPlan.freeRemaining} free left`
+        ? `${voiceName} · ${coachingPlan.freeRemaining} of ${coachingPlan.freeLimit} free left`
         : voiceName;
   const copy = (text: string, done: string) =>
     navigator.clipboard.writeText(text).then(
@@ -1167,7 +1241,7 @@ function App() {
         Try again
       </button>
     );
-  else if (speaking && speaking.verdict.loss > 0 && !thinking)
+  else if (speaking && speaking.verdict.loss > 0 && !engineThinking)
     across = (
       <button
         className="quiet"
@@ -1376,24 +1450,38 @@ function App() {
               ) : (
                 <Users />
               )}
-              <div className="speech" aria-live="polite" aria-busy={thinking}>
+              <div
+                className="speech"
+                aria-live="polite"
+                aria-busy={engineThinking || coachState === "thinking"}
+              >
                 <div className="byline">
                   <strong>{title}</strong>
                   {solo && !end && !lesson && !review && (
-                    <>
-                      <RankBadge grade={opponent(level.grade)} />
-                      <small
-                        className={"voice-state" + (coaching ? " active" : "")}
-                        title={"Moku’s voice: " + voiceName}
-                      >
-                        <VoiceIcon /> {voiceState}
-                      </small>
-                    </>
+                    <RankBadge grade={opponent(level.grade)} />
+                  )}
+                  {((solo && !end) || review) && !lesson && (
+                    <small
+                      className={"voice-state " + coachState}
+                      data-coach-state={coachState}
+                      title={"Moku’s voice: " + voiceName}
+                    >
+                      {coachState === "thinking" ? (
+                        <ThinkingDots />
+                      ) : (
+                        <VoiceIcon />
+                      )}{" "}
+                      {voiceState}
+                    </small>
                   )}
                 </div>
                 {line ? (
                   <span className="says" key={line}>
                     {line}
+                  </span>
+                ) : !asking && coachState === "thinking" ? (
+                  <span className="thinking-caption" role="status">
+                    Considering your move…
                   </span>
                 ) : status ? (
                   <span>{status}</span>
@@ -1472,7 +1560,11 @@ function App() {
                   </strong>
                   {!lesson && (
                     <span className="move">
-                      {solo && !review && !end && p.passes === 1 && !thinking
+                      {solo &&
+                      !review &&
+                      !end &&
+                      p.passes === 1 &&
+                      !engineThinking
                         ? "Moku passed"
                         : "Move " + p.moves.length}
                     </span>
@@ -1504,16 +1596,21 @@ function App() {
                 )}
               </div>
               <button
+                type="button"
                 className="coordinate-toggle"
                 aria-pressed={coordinates}
-                title="Coordinates"
-                aria-label="Coordinates"
+                aria-label="Board coordinates"
+                title={
+                  coordinates
+                    ? "Board coordinates: on"
+                    : "Board coordinates: off"
+                }
                 onClick={() => {
                   localStorage.coords = coordinates ? "off" : "on";
                   showCoordinates(!coordinates);
                 }}
               >
-                A1
+                <CoordinatesIcon />
               </button>
               {lesson ? (
                 <>
@@ -1634,7 +1731,7 @@ function App() {
                               New game
                             </button>
                             <button
-                              disabled={thinking || busy}
+                              disabled={engineThinking || busy}
                               onClick={() => open("resign")}
                             >
                               <Flag />
@@ -1893,30 +1990,14 @@ function App() {
                   </button>
                 ))}
               </div>
-              <p>
-                KataGo reads the board and stays free forever. AI coaching
-                includes {coachingPlan?.freeLimit ?? 3} free replies, then Moku
-                Pro (${coachingPlan?.priceUsd ?? 5}/month, cancel in one click).{" "}
-                <a href="/docs/coach-eval-report">
-                  How Moku’s coach is tested
-                </a>
-                .
-              </p>
-              {coachingPlan && (
-                <Row
-                  label={
-                    coachingPlan.plan === "pro"
-                      ? "Moku Pro active"
-                      : `AI coaching · ${coachingPlan.freeRemaining} of ${coachingPlan.freeLimit} free left`
-                  }
-                  sub={
-                    coachingPlan.plan === "pro"
-                      ? `${coachingPlan.proDailyUsed} / ${coachingPlan.proDailyLimit} today · manage in Account`
-                      : `Upgrade to Moku Pro ($${coachingPlan.priceUsd}/mo) in Account`
-                  }
-                  act={() => open("account")}
-                />
-              )}
+              <CoachingBudget
+                coaching={coachingPlan}
+                variant="voice"
+                onOpenAccount={() => open("account")}
+              />
+              <a className="eval-link" href="/docs/coach-eval-report">
+                How Moku’s coach is tested
+              </a>
             </>
           )}
           {panel === "account" && (
@@ -1948,118 +2029,28 @@ function App() {
                   account.
                 </p>
               )}
-              {coachingPlan && (
-                <div className="pro-card" role="region" aria-label="Moku Pro">
-                  <div className="pro-card-head">
-                    <strong>
-                      {coachingPlan.plan === "pro"
-                        ? "Moku Pro"
-                        : "AI coaching"}
-                    </strong>
-                    <span
-                      className={
-                        "pro-pill" +
-                        (coachingPlan.plan === "pro" ? " active" : "")
-                      }
-                    >
-                      {coachingPlan.plan === "pro"
-                        ? coachingPlan.cancelAtPeriodEnd
-                          ? "Canceling"
-                          : "Active"
-                        : `${coachingPlan.freeRemaining} of ${coachingPlan.freeLimit} free left`}
-                    </span>
-                  </div>
-                  {coachingPlan.plan === "pro" ? (
-                    <>
-                      <p>
-                        ${coachingPlan.priceUsd}/month ·{" "}
-                        {coachingPlan.cancelAtPeriodEnd &&
-                        coachingPlan.currentPeriodEnd
-                          ? `Ends ${dated(coachingPlan.currentPeriodEnd)} — you keep Pro until then.`
-                          : coachingPlan.currentPeriodEnd
-                            ? `Renews ${dated(coachingPlan.currentPeriodEnd)}. Cancel anytime in one click.`
-                            : "Ongoing AI coaching active. Cancel anytime in one click."}
-                      </p>
-                      <small className="pro-usage">
-                        {coachingPlan.proDailyUsed} /{" "}
-                        {coachingPlan.proDailyLimit} today ·{" "}
-                        {coachingPlan.proMonthlyUsed} /{" "}
-                        {coachingPlan.proMonthlyLimit} this month
-                      </small>
-                      {coachingPlan.billingOn && (
-                        <div className="actions">
-                          {coachingPlan.cancelAtPeriodEnd ? (
-                            <button
-                              type="button"
-                              className="primary"
-                              disabled={busy}
-                              onClick={() =>
-                                attemptTo(async () => {
-                                  await sync.resumePro();
-                                  setNotice("Moku Pro renewal restored.");
-                                })
-                              }
-                            >
-                              Keep Moku Pro
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                attemptTo(async () => {
-                                  await sync.cancelPro();
-                                  setNotice(
-                                    "Subscription set to cancel at the end of this period.",
-                                  );
-                                })
-                              }
-                            >
-                              Cancel subscription
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => attemptTo(sync.openPortal)}
-                          >
-                            Manage billing
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <p>
-                        KataGo play, puzzles, Learn, themes, and board reads
-                        stay free forever. Ongoing AI coaching is $
-                        {coachingPlan.priceUsd}/month, cancel in one click.
-                      </p>
-                      {synced ? (
-                        coachingPlan.billingOn ? (
-                          <button
-                            type="button"
-                            className="primary"
-                            disabled={busy}
-                            onClick={() => startUpgrade("account")}
-                          >
-                            Upgrade to Moku Pro · ${coachingPlan.priceUsd}/mo
-                          </button>
-                        ) : (
-                          <small className="pro-usage">
-                            Moku Pro billing activates here once Stripe keys are
-                            connected.
-                          </small>
-                        )
-                      ) : (
-                        <small className="pro-usage">
-                          Sign in below to upgrade and sync across devices.
-                        </small>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
+              <CoachingBudget
+                coaching={coachingPlan}
+                variant="account"
+                signedIn={synced}
+                busy={busy}
+                onUpgrade={() => startUpgrade("account")}
+                onCancel={() =>
+                  attemptTo(async () => {
+                    await sync.cancelPro();
+                    setNotice(
+                      "Subscription set to cancel at the end of this period.",
+                    );
+                  })
+                }
+                onResume={() =>
+                  attemptTo(async () => {
+                    await sync.resumePro();
+                    setNotice("Moku Pro renewal restored.");
+                  })
+                }
+                onManageBilling={() => attemptTo(sync.openPortal)}
+              />
               {synced ? (
                 <fieldset disabled={busy}>
                   <Row

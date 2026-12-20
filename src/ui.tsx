@@ -38,6 +38,41 @@ export function RankBadge({ grade }: { grade: number }) {
   );
 }
 
+/** Miniature Go board frame with aligned top and left coordinate edge ticks
+ * and a subtle star point. Matches Lucide's stroke weight at 19×19px in currentColor. */
+export function CoordinatesIcon() {
+  return (
+    <svg
+      className="coords-icon"
+      width="19"
+      height="19"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8.75 2.5v1.75M12.25 2.5v1.75M15.75 2.5v1.75M2.5 8.75h1.75M2.5 12.25h1.75M2.5 15.75h1.75" />
+      <rect x="6.75" y="6.75" width="11" height="11" rx="1.6" />
+      <path d="M12.25 6.75v11M6.75 12.25h11" strokeWidth="1.25" opacity="0.72" />
+      <circle cx="12.25" cy="12.25" r="1.3" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Calm three-dot Manaburn thinking cadence (static under reduced motion). */
+export function ThinkingDots() {
+  return (
+    <span className="thinking-dots" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
 export type Mood = "idle" | "thinking" | "asleep" | "pleased" | "rueful";
 /** One stone; expression lives entirely in the eyes. */
 export function Moku({ mood = "idle" }: { mood?: Mood }) {

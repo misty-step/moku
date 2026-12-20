@@ -16,5 +16,5 @@
 ## Second opinions
 
 - Players read a position, not a chat log. Keep the goban in view. A follow-up replaces suggestions with the two lines under discussion; arrows show the forced choices, numbered stones the continuation. Keep the original reading and earlier questions one action away. On small screens give the composer a shortcut at the top.
-- The compact opponent badge uses Go notation (24k, 1d). The accompanying label says whether the voice is quiet, speaking or switched off. After a result, keep New game above the board through review and prominent on the score sheet.
+- The compact opponent badge uses Go notation (24k, 1d). The accompanying label shows one canonical coach state across play and review (`Silent`, `Quiet`, `Thinking…`, `Coaching`) without flickering on KataGo stone placement. After a result, keep New game above the board through review and prominent on the score sheet.
 - An owner choosing a coach needs the decision, tradeoff and a board example before the statistics. Match the paper, ink, and Interval mark. Put the evidence behind each decision next to that position, not in a separate log.

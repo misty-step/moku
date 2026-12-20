@@ -41,9 +41,14 @@ export async function api<T>(
     headers?: Record<string, string>;
     timeout?: number;
     fallback?: string;
+    signal?: AbortSignal;
   } = {},
 ): Promise<T> {
   const { data, fallback = "Couldn’t reach Moku. Try again." } = options;
+  const timeoutSignal = AbortSignal.timeout(options.timeout ?? 12_000);
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, timeoutSignal])
+    : timeoutSignal;
   const response = await fetch("/api" + path, {
     method: options.method ?? (data ? "POST" : "GET"),
     headers: {
@@ -54,7 +59,7 @@ export async function api<T>(
     body: data && JSON.stringify(data),
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(options.timeout ?? 12_000),
+    signal,
   }).catch(() => {
     throw new Error("Can’t reach Moku. Check your connection.");
   });

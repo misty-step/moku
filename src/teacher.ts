@@ -68,12 +68,14 @@ export function gloss(
   voice: Voice,
   game: string,
   onCoaching?: (coaching: CoachingStatus) => void,
+  signal?: AbortSignal,
 ) {
   return api<{ text: string | null; coaching?: CoachingStatus }>(
     "/moku/explain",
     {
       data: { ...position(p), played, voice, game },
       timeout: 60_000,
+      signal,
     },
   ).then(
     (r) => {

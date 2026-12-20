@@ -6,7 +6,7 @@ holds a hint and review, **Games** your boards and new games, **Learn** a short 
 and the **Account** chip shows whether your rank and games live in this browser
 or in an account that follows you between devices.
 
-Use **A1** to toggle coordinates. **Settings** holds the board, room, voice and account. Pass ends your turn; two passes end the game.
+Use the board-coordinates icon to toggle coordinates. **Settings** holds the board, room, voice and account. Pass ends your turn; two passes end the game.
 
 ## What Moku is
 

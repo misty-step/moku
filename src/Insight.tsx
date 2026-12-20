@@ -10,7 +10,8 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import { Icon, Moku } from "./ui";
+import { CoachingBudget } from "./CoachingBudget";
+import { Icon, ThinkingDots } from "./ui";
 import { point, pointIndex, type VariationStep } from "./teacher";
 import type { Read } from "./types";
 
@@ -219,7 +220,7 @@ export function Insight({
       ) : !read ? (
         <div className="reading-live" role="status" aria-live="polite">
           <div className="thinking-head">
-            <Moku mood="thinking" />
+            <ThinkingDots />
             <div>
               <strong>Reading the board…</strong>
               <small>Exploring the strongest continuations</small>
@@ -234,7 +235,7 @@ export function Insight({
       ) : (
         <>
           {active ? (
-            <div className="answer" aria-live="polite">
+            <div className="answer coach-reveal" aria-live="polite">
               <p className="question">{active.question}</p>
               <p>
                 {active.text ? (
@@ -406,7 +407,9 @@ export function Insight({
           {!active &&
             (gloss ? (
               <p
-                className={"gloss" + (streaming ? " streaming" : "")}
+                className={
+                  "gloss coach-reveal" + (streaming ? " streaming" : "")
+                }
                 aria-live="polite"
               >
                 <LinkedProse
@@ -421,61 +424,28 @@ export function Insight({
             ) : (
               considering && (
                 <div className="gloss waiting" role="status" aria-live="polite">
-                  <Moku mood="thinking" />
+                  <ThinkingDots />
                   <span>{statusLabel || "Moku is reading this position…"}</span>
                 </div>
               )
             ))}
           {base?.lines.length && best ? (
             paywalled ? (
-              <div className="pro-invite" role="region" aria-label="Moku Pro">
-                <strong>Keep coaching with Moku Pro</strong>
-                <p>
-                  KataGo play, puzzles, Learn, and board reads stay free
-                  forever. Ongoing AI coaching is ${coaching?.priceUsd ?? 5}
-                  /month, cancel in one click.
-                </p>
-                {signedIn && coaching?.billingOn ? (
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={onUpgrade}
-                  >
-                    Upgrade to Moku Pro · ${coaching.priceUsd}/mo
-                  </button>
-                ) : !signedIn ? (
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={onOpenAccount}
-                  >
-                    Sign in to upgrade · ${coaching?.priceUsd ?? 5}/mo
-                  </button>
-                ) : (
-                  <>
-                    <p className="pro-note">
-                      Moku Pro (${coaching?.priceUsd ?? 5}/month, 1-click
-                      cancel) opens here once billing is enabled on this server.
-                    </p>
-                    <button
-                      type="button"
-                      className="plain tinted"
-                      onClick={onOpenAccount}
-                    >
-                      View plan in Account
-                    </button>
-                  </>
-                )}
-              </div>
+              <CoachingBudget
+                coaching={coaching}
+                variant="insight"
+                signedIn={signedIn}
+                paywalled
+                onUpgrade={onUpgrade}
+                onOpenAccount={onOpenAccount}
+              />
             ) : fairUseReached ? (
-              <div className="pro-invite" role="status" aria-live="polite">
-                <strong>Moku Pro coaching paused for now</strong>
-                <p>
-                  {glossNotice?.text ||
-                    error ||
-                    "You’ve reached your Pro coaching allowance for this window. KataGo’s board read is still unlimited."}
-                </p>
-              </div>
+              <CoachingBudget
+                coaching={coaching}
+                variant="insight"
+                fairUseReached
+                noticeText={glossNotice?.text || error}
+              />
             ) : (
               <form
                 ref={form}
@@ -487,7 +457,10 @@ export function Insight({
                 }}
               >
                 {pending ? (
-                  <p role="status">Reading “{pending}” with KataGo…</p>
+                  <p className="follow-pending" role="status" aria-live="polite">
+                    <ThinkingDots />
+                    <span>Reading “{pending}” with KataGo…</span>
+                  </p>
                 ) : (
                   <>
                     <div className="prompts">
@@ -554,35 +527,11 @@ export function Insight({
                         <ArrowUp />
                       </button>
                     </div>
-                    {coaching && (
-                      <div className="coaching-meta">
-                        {coaching.plan === "pro" ? (
-                          <span>
-                            Moku Pro
-                            {coaching.proDailyUsed >= 20
-                              ? ` · ${coaching.proDailyUsed} of ${coaching.proDailyLimit} today`
-                              : ""}
-                          </span>
-                        ) : (
-                          <>
-                            <span>
-                              {coaching.freeRemaining} free coaching{" "}
-                              {coaching.freeRemaining === 1
-                                ? "reply"
-                                : "replies"}{" "}
-                              left
-                            </span>
-                            <button
-                              type="button"
-                              className="meta-link"
-                              onClick={onOpenAccount}
-                            >
-                              Moku Pro
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    )}
+                    <CoachingBudget
+                      coaching={coaching}
+                      variant="insight"
+                      onOpenAccount={onOpenAccount}
+                    />
                     {error && (
                       <p className="follow-alert" role="alert">
                         {error}
