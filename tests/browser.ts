@@ -86,6 +86,14 @@ try {
   await p.reload();
   await p.getByRole("heading", { name: "Room to breathe" }).waitFor();
   await shot(p, "learn");
+  for (let i = 2; i < 6; i++) {
+    await click(p, "Next");
+    assert.deepEqual(
+      await learnAnchors(),
+      ch1,
+      `Desktop Learn shifted on chapter ${i + 1}`,
+    );
+  }
   await click(p, "Puzzles");
   await p.reload();
   await btn(p, /^One last/).waitFor();
@@ -275,6 +283,32 @@ try {
 
   const phone = await page(390, 844);
   await shot(phone, "mobile");
+  await click(phone, "Learn");
+  const phoneLearnAnchors = async () =>
+    phone.evaluate(() => {
+      const out: Record<string, number[]> = {};
+      for (const [k, sel] of [
+        ["h1", ".study h1"],
+        ["contents", ".contents"],
+        ["board", ".chapter-board"],
+        ["footer", ".chapter footer"],
+      ]) {
+        const r = document.querySelector(sel)!.getBoundingClientRect();
+        out[k] = [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+      }
+      out["scroll"] = [document.body.scrollWidth, document.documentElement.scrollHeight];
+      return out;
+    });
+  const pch1 = await phoneLearnAnchors();
+  for (let i = 1; i < 6; i++) {
+    await click(phone, "Next");
+    assert.deepEqual(
+      await phoneLearnAnchors(),
+      pch1,
+      `Mobile Learn shifted on chapter ${i + 1}`,
+    );
+  }
+  await click(phone, "Play");
   for (const material of ["Hinoki", "Archival Paper", "Indigo", "Basalt"]) {
     await click(phone, /^Board and room/);
     if (material === "Hinoki") await shot(phone, "materials");

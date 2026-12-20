@@ -23,12 +23,14 @@ const amount = (n: number) =>
   half(n) === "½"
     ? "half a point"
     : half(n) + (half(n) === "1" ? " point" : " points");
-/** B+3½, W+2 or Even: who leads and by how many points. */
+/** Black +3½, White +2 or Even: who leads and by how many points. */
 export const margin = (score: number) =>
-  Math.abs(score) < 0.25 ? "Even" : (score > 0 ? "B+" : "W+") + half(score);
+  Math.abs(score) < 0.25
+    ? "Even"
+    : (score > 0 ? "Black +" : "White +") + half(score);
 
 /** Render coach prose with interactive board coordinates (identical innerText,
- * bidirectional hover/tap highlight with the board). */
+ * trailing punctuation bound with nowrap so commas never orphan on a new line). */
 function LinkedProse({
   text,
   size,
@@ -43,7 +45,7 @@ function LinkedProse({
   onSelect: (i: number) => void;
 }) {
   const parts: ReactNode[] = [];
-  const re = /\b([A-HJ-T](?:1[0-9]|[1-9]))\b/g;
+  const re = /\b([A-HJ-T](?:1[0-9]|[1-9]))([.,;:!?)'"”’]*)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) {
@@ -51,21 +53,24 @@ function LinkedProse({
     if (idx === null) continue;
     if (match.index > last) parts.push(text.slice(last, match.index));
     const token = match[1];
+    const punct = match[2] ?? "";
     parts.push(
-      <button
-        key={match.index + "-" + token}
-        type="button"
-        className={"coord-ref" + (activePoint === idx ? " active" : "")}
-        onMouseEnter={() => onHover(idx)}
-        onMouseLeave={() => onHover(null)}
-        onFocus={() => onHover(idx)}
-        onBlur={() => onHover(null)}
-        onClick={() => onSelect(idx)}
-      >
-        {token}
-      </button>,
+      <span key={match.index + "-" + token} className="coord-wrap">
+        <button
+          type="button"
+          className={"coord-ref" + (activePoint === idx ? " active" : "")}
+          onMouseEnter={() => onHover(idx)}
+          onMouseLeave={() => onHover(null)}
+          onFocus={() => onHover(idx)}
+          onBlur={() => onHover(null)}
+          onClick={() => onSelect(idx)}
+        >
+          {token}
+        </button>
+        {punct}
+      </span>,
     );
-    last = match.index + token.length;
+    last = match.index + match[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
   return <>{parts}</>;
@@ -153,7 +158,7 @@ export function Insight({
             <Moku mood="thinking" />
             <div>
               <strong>Reading the board…</strong>
-              <small>Exploring top variations with KataGo</small>
+              <small>Exploring the strongest continuations</small>
             </div>
           </div>
           <div className="shimmer-lines" aria-hidden>
@@ -192,11 +197,11 @@ export function Insight({
             <div
               className="variation-player"
               role="region"
-              aria-label={`Line ${letters[read.lines.indexOf(chosen)]} playback`}
+              aria-label={`Path ${letters[read.lines.indexOf(chosen)]} playback`}
             >
               <div className="variation-bar">
                 <span className="variation-title">
-                  <b>Line {letters[read.lines.indexOf(chosen)]}</b>
+                  <b>Path {letters[read.lines.indexOf(chosen)]}</b>
                   <small>
                     {step === 0 ? "Start" : `${step} / ${totalSteps}`}
                   </small>
@@ -342,11 +347,14 @@ export function Insight({
               {land ? "Hide territory" : "Show territory"}
             </button>
             <details>
-              <summary>Read by KataGo · {read.visits} playouts</summary>
+              <summary title="Click for a plain-English explanation of this read">
+                Read by KataGo · {read.visits} playouts
+              </summary>
               <p>
-                KataGo explored {read.visits} continuations. The percentages
-                estimate each side’s chances with strong play, not your personal
-                odds. B+ and W+ show the estimated lead in points.
+                KataGo explored {read.visits} possible continuations (playouts).
+                Black + and White + show the estimated score lead in points;
+                the percentages below reflect strong play, not your personal
+                odds.
               </p>
               <div
                 className="odds"

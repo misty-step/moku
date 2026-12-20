@@ -454,7 +454,7 @@ export async function coach(
     onEvent({
       type: "status",
       phase: "reading",
-      label: "Reading KataGo’s top lines…",
+      label: "Looking at the top moves…",
     });
   try {
     for (; requests < 5; ) {
@@ -529,7 +529,7 @@ export async function coach(
             phase: name === "get_katago_reading" ? "reading" : "history",
             label:
               name === "get_katago_reading"
-                ? "Comparing KataGo’s top variations…"
+                ? "Comparing top continuations…"
                 : "Checking your recent games…",
           });
         }

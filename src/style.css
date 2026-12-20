@@ -1041,6 +1041,7 @@ p,
 /* Moku's read sits beside the board on a wide screen and under it otherwise. */
 .insight {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-top: 14px;
   padding: 12px 14px 12px;
@@ -1049,6 +1050,9 @@ p,
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 14px;
   letter-spacing: 0;
+}
+.insight > * {
+  min-width: 0;
 }
 .insight header {
   justify-content: space-between;
@@ -1146,9 +1150,9 @@ p,
   flex-shrink: 0;
 }
 .step-btn {
-  width: 28px;
-  height: 28px;
-  min-height: 28px;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
   border-radius: 7px;
   padding: 0;
   color: var(--ink);
@@ -1226,6 +1230,9 @@ p,
 }
 .insight .gloss.waiting .moku {
   width: 24px;
+}
+.coord-wrap {
+  white-space: nowrap;
 }
 .coord-ref {
   display: inline;
@@ -2139,6 +2146,8 @@ article a {
 .insight summary {
   cursor: pointer;
   padding: 6px 0;
+  text-decoration: underline dotted color-mix(in srgb, var(--muted) 65%, transparent);
+  text-underline-offset: 4px;
 }
 .insight details p {
   margin: 6px 0;
@@ -2298,49 +2307,66 @@ h3 {
 @media (max-width: 850px) {
   .book {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 10px;
     max-width: 520px;
     width: 100%;
-    padding-block: 10px 16px;
+    padding-block: 4px 4px;
   }
   .contents {
     grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 44px;
     gap: 2px;
   }
   .contents button {
-    font-size: 13.5px;
+    font-size: 13px;
+    line-height: 1.18;
     gap: 6px;
-    padding: 4px 6px;
-    min-height: 38px;
+    padding: 2px 6px;
+    height: 44px;
+    min-height: 44px;
   }
   .chapter {
-    min-height: 410px;
+    grid-template-rows: 96px minmax(294px, auto) auto auto;
+    min-height: 460px;
   }
   .chapter-top {
-    grid-template-columns: minmax(0, 1fr) 104px;
+    grid-template-columns: minmax(0, 1fr) 92px;
     gap: 12px;
-    min-height: 108px;
-    margin-bottom: 10px;
+    height: 96px;
+    min-height: 96px;
+    margin-bottom: 0;
+  }
+  .chapter-head {
+    gap: 6px;
   }
   .chapter h2 {
     margin-top: 0;
-    font-size: 28px;
+    font-size: 26px;
+    line-height: 1.06;
   }
   .chapter-board {
-    width: 104px;
-    height: 104px;
+    width: 92px;
+    height: 92px;
   }
   .chapter-body {
-    min-height: 225px;
+    min-height: 294px;
+    padding-top: 8px;
+  }
+  .chapter footer {
+    margin-top: 8px;
+    padding-top: 8px;
   }
   .study h1 {
-    font-size: 36px;
-    margin-bottom: 10px;
+    font-size: 32px;
+    margin-bottom: 8px;
   }
   .chapter p {
-    font-size: 16px;
-    line-height: 1.5;
-    margin-bottom: 12px;
+    font-size: 15px;
+    line-height: 1.48;
+    margin-bottom: 10px;
+  }
+  .chapter .legal-links {
+    margin-top: 4px;
   }
   .puzzle-grid {
     grid-template-columns: 1fr;
@@ -2409,7 +2435,7 @@ h3 {
     width: min(var(--goban), max(286px, 100dvh - 550px));
   }
   .study {
-    padding-block: 60px 90px;
+    padding-block: 54px 72px;
   }
   .speech .says {
     font-size: 15px;

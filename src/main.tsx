@@ -657,7 +657,7 @@ function App() {
         [told]: {
           text: "",
           done: false,
-          status: "Reading KataGo’s top lines…",
+          status: "Looking at the top moves…",
         },
       }));
       void streamGloss(
@@ -1277,9 +1277,7 @@ function App() {
                 <div className="byline">
                   <strong>{title}</strong>
                   {solo && !end && !lesson && !review && (
-                    <small>
-                      {speaking ? "KataGo · Gemini Helium" : voiceName}
-                    </small>
+                    <small>{voiceName}</small>
                   )}
                 </div>
                 {line ? (
