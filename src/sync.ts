@@ -7,13 +7,20 @@ import { magicLinkClient } from "better-auth/client/plugins";
 import { passkeyClient } from "@better-auth/passkey/client";
 import type { CoachingStatus } from "./billing";
 import { api } from "./online";
-import { pack } from "./library";
+import type { Checkpoint } from "./rank";
+import { pack, switchLibrary } from "./library";
 import { track } from "./signals";
 import type { Game } from "./types";
 
 export interface Me {
+  placement?: Checkpoint | null;
   /** `email` is null for an account made with a passkey alone. */
-  user: { email: string | null; since: number; passkeys: number } | null;
+  user: {
+    id: string;
+    email: string | null;
+    since: number;
+    passkeys: number;
+  } | null;
   games?: Game[];
   coach: boolean;
   coaching?: CoachingStatus;
@@ -56,9 +63,45 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
   const [syncedAt, setSyncedAt] = useState(0);
   const sent = useRef(new Map<string, number>());
   const cursor = useRef(0);
-  const signedIn = !!me?.user;
+  const account = me?.user?.id;
+  const signedIn = !!account;
+  const [seed, setSeed] = useState<Checkpoint | null>(() => {
+    try {
+      return JSON.parse(
+        localStorage["rank:" + (localStorage.libraryOwner || "")] || "null",
+      );
+    } catch {
+      return null;
+    }
+  });
+  const rankKey = "rank:" + (account || localStorage.libraryOwner || "");
+  function place(grade: number) {
+    const next = { grade, updated: Date.now() };
+    localStorage[rankKey] = JSON.stringify(next);
+    setSeed(next);
+  }
+  useEffect(() => {
+    if (!account) return;
+    const remote = me?.placement;
+    if (remote && (!seed || remote.updated > seed.updated)) {
+      localStorage[rankKey] = JSON.stringify(remote);
+      setSeed(remote);
+    } else if (seed && (!remote || seed.updated > remote.updated)) {
+      localStorage[rankKey] = JSON.stringify(seed);
+      localStorage.removeItem("rank:");
+      void api("/me/placement", {
+        method: "PUT",
+        data: seed,
+        headers: { "x-moku-account": account },
+      }).catch(() => {}); // retry on the next pull
+    }
+  }, [account, seed, me, rankKey]);
 
   function take(state: Me) {
+    if (state.user && switchLibrary(state.user.id)) {
+      location.replace("/?signed-in");
+      return;
+    }
     for (const g of state.games ?? []) {
       sent.current.set(g.id, Math.max(sent.current.get(g.id) ?? 0, g.updated));
       cursor.current = Math.max(cursor.current, g.updated);
@@ -93,24 +136,31 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
 
   // Push local changes a moment after they settle. Just after signing in that
   // is every game this browser holds, which is how a guest's games come along.
-  useEffect(() => {
-    if (!signedIn) return;
-    const timer = setTimeout(() => {
+  const pending = useRef(Promise.resolve());
+  function flush() {
+    if (!account) return Promise.resolve();
+    const send = async () => {
       const changed = games.filter(
         (g) => g.updated > (sent.current.get(g.id) ?? 0),
       );
-      if (!changed.length) return;
-      for (const g of changed) sent.current.set(g.id, g.updated);
-      api("/me/games", {
-        method: "PUT",
-        data: { games: changed.map(pack) },
-      }).then(
-        () => setSyncedAt(Date.now()),
-        () => changed.forEach((g) => sent.current.delete(g.id)),
-      );
-    }, 1200);
+      for (let i = 0; i < changed.length; i += 40) {
+        const batch = changed.slice(i, i + 40);
+        await api("/me/games", {
+          method: "PUT",
+          headers: { "x-moku-account": account },
+          data: { games: batch.map(pack) },
+        });
+        for (const g of batch) sent.current.set(g.id, g.updated);
+        setSyncedAt(Date.now());
+      }
+    };
+    return (pending.current = pending.current.then(send, send));
+  }
+  useEffect(() => {
+    if (!account) return;
+    const timer = setTimeout(() => void flush().catch(() => {}), 1200);
     return () => clearTimeout(timer);
-  }, [games, signedIn]);
+  }, [games, account]);
 
   const setCoaching = (coaching: CoachingStatus) =>
     setMe((cur) => (cur ? { ...cur, coaching } : cur));
@@ -118,6 +168,9 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
   return {
     me,
     syncedAt,
+    seed,
+    place,
+    flush,
     setCoaching,
     refresh,
     /** Email a one-time sign-in link. Opening it signs that browser in. */

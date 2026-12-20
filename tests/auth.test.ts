@@ -344,3 +344,31 @@ test("an account made with a passkey alone has no address to show", () => {
   assert.equal(address("5f0c@passkey.invalid"), null);
   assert.equal(address("player@example.com"), "player@example.com");
 });
+
+test("Only a signed-in player's newest valid placement follows them and later games refine it", async () => {
+  const s = site();
+  const a = s.browser("a"),
+    b = s.browser("b");
+  const path = "/api/me/placement";
+  const seed = { grade: 12, updated: 1500 };
+  assert.equal((await a.send(path, "PUT", seed)).status, 401);
+  await a.signIn("ana@example.com");
+  for (const grade of [-1, 26, 0.5, "8"])
+    assert.equal((await a.send(path, "PUT", { ...seed, grade })).status, 400);
+  await a.json(path, "PUT", seed);
+  await a.json("/api/me/games", "PUT", { games: [game("old", 1000)] });
+  const key = await a.json("/api/me/keys", "POST", {
+    name: "Rank",
+    scopes: ["profile"],
+  });
+  const profile = async () =>
+    (await (await s.agent("/api/v1/me", key.key)).json()) as any;
+  assert.equal((await profile()).rank.label, "12 kyu");
+  await b.signIn("ana@example.com");
+  assert.deepEqual((await b.json("/api/me")).placement, seed);
+  await b.json("/api/me/games", "PUT", { games: [game("later", 2000)] });
+  assert.equal((await profile()).rank.label, "8 kyu");
+  const other = s.browser("c");
+  await other.signIn("ben@example.com");
+  assert.equal((await other.json("/api/me")).placement, null);
+});

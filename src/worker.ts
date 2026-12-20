@@ -1,7 +1,10 @@
 import pkg from "../package.json" with { type: "json" };
 import { discussion, extend } from "./branch";
+import { exercises, habits } from "./habits";
+import { finished } from "./study";
 import { gameReview } from "./review";
 import { initial, play, replay, score } from "./go";
+import { checkpoint, saveCheckpoint } from "./checkpoint";
 import * as accounts from "./accounts";
 import {
   billingOn,
@@ -246,13 +249,19 @@ async function moku(
           return json({ text: null, coaching: status });
       }
     }
-    const past =
+    const prior =
       !isHint && account
         ? (await accounts.games(env.DB, account))
             .filter((g) => g.id !== data.game)
             .map(unpack)
-            .filter((g): g is Game => !!g)
+            .filter(
+              (g): g is Game =>
+                !!g &&
+                finished(g) &&
+                (g.mode === "solo" || (g.mode !== "local" && !!g.online?.me)),
+            )
         : [];
+    const past = prior.length >= 3 ? prior : [];
     // The coach's tools. The reading is the same query Ask Moku makes, so
     // both show the player one set of numbers.
     let read: Promise<unknown> | undefined;
@@ -714,7 +723,9 @@ async function me(
       }),
     ]);
     const reply = json({
+      placement: user ? await checkpoint(db, user.id) : null,
       user: user && {
+        id: user.id,
         email: address(user.email),
         since: new Date(user.createdAt).getTime(),
         passkeys: passkeys?.n ?? 0,
@@ -732,6 +743,84 @@ async function me(
     return reply;
   }
   if (!user || !better) return error("Sign in first.", 401);
+  const expected = request.headers.get("x-moku-account");
+  if (expected && expected !== user.id)
+    return error("Account changed. Reload this page.", 409);
+  if (action === "/placement" && method === "PUT") {
+    return (await saveCheckpoint(db, user.id, await record(request, 256)))
+      ? json({ ok: true })
+      : error("Invalid rank check.");
+  }
+  if (action === "/habits" && (method === "GET" || method === "POST")) {
+    const report = await habits(db, user.id);
+    // Inspecting evidence is free. Only an explicit request for a practice
+    // question spends an Ask Moku reply, and only if a pattern repeats.
+    if (method === "GET" || !report.patterns.length) return json(report);
+    const anchor = report.patterns[0].examples[0];
+    const row = await db
+      .prepare(
+        "SELECT record FROM games WHERE account=? AND id=? AND updated=?",
+      )
+      .bind(user.id, anchor.id, anchor.updated)
+      .first<{ record: string }>();
+    if (!row) return error("Your games changed. Open your habits again.", 409);
+    const pos = replay(
+      anchor.size,
+      JSON.parse(row.record).pos.moves.slice(0, anchor.move - 1),
+    );
+    const identity = {
+      account: user.id,
+      seat: quotaSeat(request, seat),
+      ipHash: await hashIp(request.headers.get("cf-connecting-ip")),
+    };
+    const choices = exercises(report);
+    const access = await checkCoachingAccess(env, db, identity);
+    const lesson = await teach(
+      env,
+      db,
+      pos,
+      undefined,
+      "coach",
+      user.id,
+      {},
+      report.games,
+      () => allowed(request, env, "coach", seat, env.COACH_LIMIT),
+      fetch,
+      undefined,
+      undefined,
+      {
+        habits: choices,
+        context: {
+          question:
+            "Which move should I study to improve my Go openings, liberties or territory?",
+        },
+      },
+      {
+        access: async () => ({
+          ...access,
+          requestsLastMinute: access.allowed
+            ? await recordMinuteAttempt(db, identity)
+            : access.requestsLastMinute,
+        }),
+        paid: () => access.status.plan !== "free",
+        onConsume: (turn) =>
+          recordCoachingUse(db, identity, access.status.plan, Date.now(), turn),
+      },
+    );
+    report.coaching = (await coachingStatus(env, db, identity)).status;
+    const choice = lesson.text && choices[Number(lesson.turn?.raw) - 1];
+    if (choice) {
+      report.focus = choice.focus;
+      report.practice = choice.practice;
+    } else {
+      report.notice =
+        lesson.notice ??
+        (lesson.source === "busy"
+          ? "Too many questions. Try again in a minute."
+          : "Moku couldn’t choose a practice question just now. Your game records are still here.");
+    }
+    return json(report);
+  }
   if (action === "/games" && method === "PUT") {
     const data = await record(request, 600_000);
     if (!data) return error("Invalid request.");

@@ -450,6 +450,13 @@ try {
     0,
   );
   await click(p, "Close");
+  // This account must not inherit the previous Master's games, even on
+  // the same browser. Start a game of its own to follow to the phone.
+  await click(p, "Games");
+  assert.equal(await btn(p, /^Moku .*19 × 19.*Move 2/).count(), 0);
+  await p.getByRole("dialog").getByRole("button", { name: "New game" }).click();
+  await click(p, "19 × 19", /^Play with Moku/, "F5");
+  await p.getByText("Move 2", { exact: true }).waitFor();
   // The same address on a phone finds the same games.
   await signIn(phone);
   await shot(phone, "account-phone");
@@ -467,6 +474,9 @@ try {
   await click(phone, /^Moku .*19 × 19.*Move 2/);
   await btn(phone, "F5, Black").waitFor();
   // A used link is refused in plain words.
+  // This suite shares an IP with the Master fixture. Let the 3-per-minute
+  // verification window expire so we test token reuse, not the burst limit.
+  await p.waitForTimeout(61_000);
   const third = await page(
     390,
     844,

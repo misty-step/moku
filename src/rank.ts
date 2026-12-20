@@ -18,6 +18,11 @@ function rank(grade: number, style: "full" | "short") {
 /** Moku sits one stone above you, which is worth roughly six wins in ten. */
 export const opponent = (grade: number) => clamp(grade - 1);
 
+export interface Checkpoint {
+  grade: number;
+  updated: number;
+}
+
 export interface Standing {
   grade: number;
   games: number;
@@ -28,8 +33,7 @@ export interface Standing {
  * current step and a loss falls by 0.6 of it, so the estimate comes to rest
  * where you win 3 games in 8 and Moku wins 62.5%. Each change of direction
  * halves the step: fast placement first, then fine adjustment. */
-export function standing(wins: boolean[]): Standing {
-  let grade = 25;
+export function standing(wins: boolean[], grade = 25): Standing {
   let step = 4;
   let last: boolean | undefined;
   for (const won of wins) {

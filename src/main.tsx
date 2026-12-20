@@ -61,6 +61,8 @@ import {
   type Finish,
   type StoneStyle,
 } from "./Board";
+import { RankCheck, rankLabel } from "./RankCheck";
+import { HabitReview } from "./HabitReview";
 import { Learn } from "./Learn";
 import { Insight } from "./Insight";
 import { ManaburnRoom } from "./ManaburnRoom";
@@ -111,6 +113,8 @@ import {
 } from "./ui";
 
 type Panel =
+  | "placement"
+  | "habits"
   | "games"
   | "settings"
   | "new"
@@ -353,7 +357,7 @@ function App() {
     >
   >({});
   const [, setClock] = useState(0);
-  const level = useMemo(() => progress(games), [games]);
+  const level = useMemo(() => progress(games, sync.seed), [games, sync.seed]);
   const p = useMemo(() => {
     if (lesson)
       return answer === null ? lesson.start : play(lesson.start, answer)!;
@@ -442,7 +446,10 @@ function App() {
         won: game.mode === "solo" ? won(game) : undefined,
         rank: counted(game)
           ? rankName(
-              progress([...games.filter((x) => x.id !== game.id), game]).grade,
+              progress(
+                [...games.filter((x) => x.id !== game.id), game],
+                sync.seed,
+              ).grade,
             )
           : undefined,
       });
@@ -961,7 +968,7 @@ function App() {
             ? speaking.text
             : voice === "silent"
               ? ""
-              : !p.moves.length && !level.games
+              : !p.moves.length && !level.games && !sync.seed
                 ? "You’re Black. Tap any point to begin."
                 : p.passes === 1
                   ? "I pass. Pass too and we’ll count the board."
@@ -1061,8 +1068,15 @@ function App() {
         : voice === "silent"
           ? MessageCircleOff
           : MessageCircleDashed;
-  const rank = level.games ? rankName(level.grade) : "Unranked";
+  const findRank = () => open("placement");
+  const habits = () => open("habits");
+  const habitLink = (
+    <Row icon={History} label="Coach me on my habits" act={habits} />
+  );
+  const rank = level.games || sync.seed ? rankName(level.grade) : "Unranked";
   const panelTitle = {
+    placement: "Find my rank",
+    habits: "Your habits",
     settings: "Settings",
     games: "Games",
     new: "New game",
@@ -1145,8 +1159,12 @@ function App() {
   };
   const active = games.filter((x) => !finished(x));
   const before = useMemo(
-    () => progress(games.filter((x) => x.id !== g.id)),
-    [games, g.id],
+    () =>
+      progress(
+        games.filter((x) => x.id !== g.id),
+        sync.seed,
+      ),
+    [games, g.id, sync.seed],
   );
   const manage = (plan: "pro" | "master" | "portal") => {
     if (!synced || !coachingPlan) return;
@@ -1406,7 +1424,12 @@ function App() {
       </header>
       {space === "learn" ? (
         <main inert={sheet} className="study">
-          <Learn play={() => visit("play")} practice={puzzle} finish={finish} />
+          <Learn
+            findRank={findRank}
+            play={() => visit("play")}
+            practice={puzzle}
+            finish={finish}
+          />
         </main>
       ) : space === "puzzles" ? (
         <main inert={sheet} className="study">
@@ -1504,6 +1527,23 @@ function App() {
                 ) : status ? (
                   <span>{status}</span>
                 ) : null}
+                {solo &&
+                  !review &&
+                  !lesson &&
+                  !asking &&
+                  !p.moves.length &&
+                  !end && (
+                    <button className="study-link" onClick={findRank}>
+                      {rankLabel}
+                      <ChevronRight />
+                    </button>
+                  )}
+                {(end || (done && review)) && !asking && (
+                  <button className="study-link" onClick={habits}>
+                    Your habits
+                    <ChevronRight />
+                  </button>
+                )}
               </div>
               {across}
             </div>
@@ -1743,6 +1783,14 @@ function App() {
                               <History />
                               Review game
                             </button>
+                            <button onClick={findRank}>
+                              <ScanEye />
+                              {rankLabel}
+                            </button>
+                            <button onClick={habits}>
+                              <BookOpen />
+                              Your habits
+                            </button>
                             <button onClick={() => open("new")}>
                               <Plus />
                               New game
@@ -1807,7 +1855,19 @@ function App() {
           </section>
         </main>
       )}
-      {panel && (
+      {panel === "placement" && (
+        <RankCheck
+          finish={finish}
+          stones={stones}
+          place={sync.place}
+          close={() => open(null)}
+          play={() => {
+            if (solo && !done) visit("play");
+            else start(fresh("solo", size));
+          }}
+        />
+      )}
+      {panel && panel !== "placement" && (
         <Drawer
           rail={sheet}
           key={panel}
@@ -1823,6 +1883,18 @@ function App() {
                   : undefined
           }
         >
+          {panel === "habits" && (
+            <HabitReview
+              key={sync.me?.user?.id}
+              sync={sync}
+              games={games}
+              account={() => open("account")}
+              show={(game, index) => {
+                switchTo(game);
+                setReview({ index, branch: [] });
+              }}
+            />
+          )}
           {panel === "settings" && (
             <>
               <div className="preferences">{materials}</div>
@@ -2051,10 +2123,11 @@ function App() {
                   <dd>{games.length}</dd>
                 </div>
               </dl>
+              <Row icon={ScanEye} label={rankLabel} act={findRank} />
+              {habitLink}
               {arrived.signIn === "in" && synced && !err && (
                 <p role="status">
-                  You’re signed in. The games in this browser are now in your
-                  account.
+                  You’re signed in. Your games sync with this account.
                 </p>
               )}
               <CoachingBudget
@@ -2310,12 +2383,15 @@ function App() {
                 <div>
                   <h3>{rank}</h3>
                   <p>
-                    {level.games
-                      ? `From ${level.games} finished ${level.games === 1 ? "game" : "games"} with Moku.`
-                      : "Finish a game with Moku to earn a rank."}
+                    {sync.seed && !level.games
+                      ? "From your five-position rank check."
+                      : level.games
+                        ? `From ${level.games} finished ${level.games === 1 ? "game" : "games"} with Moku.`
+                        : "Finish a game with Moku to earn a rank."}
                   </p>
                 </div>
               </div>
+              <Row icon={ScanEye} label={rankLabel} act={findRank} />
               {level.games > 0 && (
                 <dl className="facts">
                   <div>
@@ -2388,6 +2464,7 @@ function App() {
                 </button>
                 <button onClick={() => analyze()}>Review game</button>
               </div>
+              {habitLink}
               <table className="tally">
                 <thead>
                   <tr>
@@ -2437,7 +2514,9 @@ function App() {
                     <>
                       Your rank:{" "}
                       <b>
-                        {before.games ? rankName(before.grade) : "Unranked"}
+                        {before.games || sync.seed
+                          ? rankName(before.grade)
+                          : "Unranked"}
                       </b>{" "}
                       → <b>{rankName(level.grade)}</b>
                     </>

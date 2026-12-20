@@ -1,0 +1,225 @@
+.study-link {
+  justify-self: start;
+  font-size: 14px;
+  min-height: 32px;
+  gap: 2px;
+  color: var(--accent);
+}
+.study-link svg.lucide {
+  width: 16px;
+}
+.book .study-link {
+  margin: 8px 8px 0;
+}
+dialog.rank-check {
+  margin: auto;
+  width: min(940px, 96vw);
+  height: fit-content;
+  max-height: 98dvh;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  padding: 12px clamp(20px, 3vw, 36px) 36px;
+  animation: chapter-fade 0.2s ease-out;
+}
+.rank-check::backdrop {
+  background: #12100c66;
+  backdrop-filter: blur(8px);
+}
+.rank-check header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -10px 12px 0;
+}
+.rank-check header .icon {
+  margin-left: auto;
+}
+.rank-check small,
+.habit small {
+  font-size: 14px;
+}
+.rank-layout {
+  display: grid;
+  grid-template-columns: minmax(0, min(58%, 100dvh - 128px)) 1fr;
+  gap: clamp(20px, 4vw, 48px);
+  align-items: center;
+}
+.rank-layout section {
+  min-width: 0;
+}
+.rank-layout h2 {
+  margin: 10px 0 14px;
+  line-height: 1.12;
+  text-wrap: balance;
+  font-size: clamp(30px, 3vw, 40px);
+}
+.rank-layout .primary {
+  margin: 20px 0;
+  width: 100%;
+}
+.rank-steps,
+.rank-options {
+  display: flex;
+  gap: 6px;
+  margin: 22px 0 10px;
+}
+.rank-steps {
+  margin: 0 0 20px;
+}
+.rank-steps i {
+  flex: 1;
+  height: 3px;
+  background: var(--line);
+}
+.rank-steps [data-active="true"] {
+  background: var(--accent);
+}
+.rank-options button {
+  flex: 1;
+  height: 52px;
+  background: var(--tint);
+  font-size: 14px;
+}
+.rank-options b {
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+}
+.rank-layout .plain {
+  width: 100%;
+  color: var(--muted);
+}
+.rank-fine,
+.rank-review {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.rank-review {
+  margin-top: 0;
+}
+.rank-review p,
+.rank-review .choices {
+  margin: 10px 0;
+}
+.habit,
+.habit-focus {
+  padding-block: 18px;
+  border-top: 1px solid var(--line);
+}
+article .habit h3:has(+ .row),
+.habit h3 {
+  color: var(--ink);
+  font-size: 17px;
+  margin: 4px 0 6px;
+}
+
+.habit-focus strong {
+  color: var(--accent);
+}
+.habit-focus p {
+  margin: 8px 0;
+  color: var(--ink);
+}
+.cost {
+  display: block;
+  text-align: center;
+  margin: 8px 0 14px;
+  font-size: 13px;
+}
+@media (max-width: 768px) {
+  dialog.rank-check {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    padding: 8px 16px 18px;
+  }
+  .rank-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .rank-layout .board {
+    width: min(100%, max(240px, 100dvh - 433px));
+  }
+  .rank-layout section {
+    width: min(100%, 440px);
+  }
+  .rank-layout h2 {
+    font-size: 28px;
+    margin: 6px 0 8px;
+  }
+  .rank-steps {
+    margin-bottom: 12px;
+  }
+  .rank-layout .primary,
+  .rank-options {
+    margin: 12px 0 4px;
+  }
+  .rank-review,
+  .rank-fine {
+    padding-top: 10px;
+    margin-top: 8px;
+  }
+  .rank-layout p {
+    font-size: 14px;
+  }
+  .book .study-link {
+    margin: 0 6px;
+  }
+}
+
+/* A review owns focus. Keep the table in place but don't leave half a
+   sentence or a clipped rank peeking out from behind the reading column. */
+dialog:has(.habit, .habit-intro)::backdrop {
+  background: light-dark(#211d1633, #07090c88);
+  backdrop-filter: blur(7px);
+}
+dialog:has(.habit, .habit-intro) {
+  width: min(406px, 100%);
+}
+.habit .row small {
+  color: color-mix(in srgb, var(--ink) 35%, var(--muted));
+}
+.habit > small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+article .habit h3:has(+ .row) {
+  font: 400 26px/1.12 var(--mb-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  margin-block: 4px 10px;
+}
+.habit .row {
+  min-height: 56px;
+}
+dialog:has(.habit) .budget {
+  margin-bottom: 16px;
+}
+.rank-layout small,
+.rank-layout p {
+  color: color-mix(in srgb, var(--ink) 35%, var(--muted));
+}
+.rank-steps {
+  gap: 3px;
+}
+.rank-options button:hover,
+.rank-layout .plain:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+@media (max-width: 768px) {
+  .rank-layout .mark-point {
+    font-size: max(14px, 1em);
+  }
+  .rank-layout small,
+  .rank-layout p {
+    font-size: 15px;
+  }
+}

@@ -27,3 +27,15 @@ Keep the board steady. Eyes follow KataGo; only a pending lesson says
 next to the composer and voice settings. Put free play before prices and keep
 all buying decisions in Account. Use small Manaburn reveals, not looping
 attention cues, and retain every state when motion is reduced.
+
+## Find my rank and Your habits
+
+A player may not know a Go rank yet. Leave the first move open. Offer one
+quiet action by the board, also in Account and Learn. Use the same board,
+stone finishes and lettered intersections for five untimed choices. Compare
+the moves only after the check. Show the starting rank and opponent together.
+
+A returning player wants to see what repeats and check it on the board.
+In the habit drawer show the number of finished games behind each pattern.
+Link the dated moves to review. Keep this evidence separate from the optional
+coaching reply and show its cost before the player asks.

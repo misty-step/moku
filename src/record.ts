@@ -3,7 +3,7 @@
 // tools and the personal API both read games through here.
 import { komi, replay } from "./go";
 import { vertex } from "./kata";
-import { rankName, standing } from "./rank";
+import { rankName, standing, type Checkpoint } from "./rank";
 import { counted, finished, result, won } from "./study";
 import { score } from "./go";
 import type { Color, Game, Position, Stored } from "./types";
@@ -46,17 +46,28 @@ export function outcome(g: Game) {
 
 /** Rank before and after each ranked game, folded oldest first exactly as the
  * player's own standing is. */
-export function ledger(games: Game[]) {
+export function ledger(games: Game[], seed?: Checkpoint | null) {
   const ranked = games.filter(counted).sort((a, b) => a.updated - b.updated);
   const wins = ranked.map(won);
   const steps = new Map<string, { before: number | null; after: number }>();
-  ranked.forEach((g, i) =>
+  const cut = seed ? ranked.filter((g) => g.updated <= seed.updated).length : 0;
+  const at = (i: number) =>
+    seed && i >= cut
+      ? standing(wins.slice(cut, i), seed.grade)
+      : standing(wins.slice(0, i));
+  ranked.forEach((g, i) => {
+    const after =
+      seed && i + 1 === cut ? standing(wins.slice(0, i + 1)) : at(i + 1);
     steps.set(g.id, {
-      before: i ? standing(wins.slice(0, i)).grade : null,
-      after: standing(wins.slice(0, i + 1)).grade,
-    }),
-  );
-  return { steps, standing: standing(wins), wins: wins.filter(Boolean).length };
+      before: i || (seed && !cut) ? at(i).grade : null,
+      after: after.grade,
+    });
+  });
+  return {
+    steps,
+    standing: { ...at(wins.length), games: wins.length },
+    wins: wins.filter(Boolean).length,
+  };
 }
 
 /** One game as a line of history. */

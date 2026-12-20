@@ -100,7 +100,8 @@ function grain(finish: Finish) {
       bitmap.data[k] = pigment > 0 ? 255 : 51;
       bitmap.data[k + 1] = pigment > 0 ? 246 : 30;
       bitmap.data[k + 2] = pigment > 0 ? 206 : 13;
-      bitmap.data[k + 3] = Math.abs(pigment) * (wood ? 52 : kind === "halftone" ? 28 : 34);
+      bitmap.data[k + 3] =
+        Math.abs(pigment) * (wood ? 52 : kind === "halftone" ? 28 : 34);
     }
   }
   ctx.putImageData(bitmap, 0, 0);
@@ -155,6 +156,7 @@ export function Board({
   territory,
   hint,
   marks,
+  onlyMarks = false,
   line,
   owner,
   focusPoint,
@@ -168,6 +170,7 @@ export function Board({
   coordinates: boolean;
   territory?: Cell[];
   hint?: number;
+  onlyMarks?: boolean;
   marks?: Map<number, string>; // engine candidates, lettered
   line?: Map<number, LineStone>; // the stepped variation line: order, colour & active step
   owner?: number[]; // engine territory estimate, -9..9, positive Black
@@ -218,12 +221,7 @@ export function Board({
             )),
           )}
           {n !== 19 && (
-            <circle
-              cx="500"
-              cy="500"
-              r="7"
-              fill="var(--star, currentColor)"
-            />
+            <circle cx="500" cy="500" r="7" fill="var(--star, currentColor)" />
           )}
         </svg>
         {coordinates && (
@@ -251,11 +249,12 @@ export function Board({
             y = Math.floor(i / n);
           const stepped = line?.get(i);
           const synced = focusPoint === i;
+          const blocked = locked || (onlyMarks && !marks?.has(i));
           return (
             <button
               key={i}
               className={"intersection" + (synced ? " synced" : "")}
-              data-next={!locked && !cell ? p.turn : 0}
+              data-next={!blocked && !cell ? p.turn : 0}
               style={{ left: x * d + "%", top: y * d + "%" }}
               tabIndex={Math.min(focus, n * n - 1) === i ? 0 : -1}
               aria-label={
@@ -264,15 +263,18 @@ export function Board({
                 (stepped
                   ? `, variation move ${stepped.num} (${stepped.color === 1 ? "Black" : "White"})`
                   : "") +
-                (marks?.has(i) ? ", Moku’s choice " + marks.get(i) : "")
+                (marks?.has(i)
+                  ? (onlyMarks ? ", option " : ", Moku’s choice ") +
+                    marks.get(i)
+                  : "")
               }
-              aria-disabled={!!cell || locked}
+              aria-disabled={!!cell || blocked}
               onClick={() => {
-                if (!locked && !cell) move(i);
+                if (!blocked && !cell) move(i);
               }}
               onPointerEnter={(e) => {
                 if (e.pointerType === "mouse") {
-                  if (!cell && !locked) breath();
+                  if (!cell && !blocked) breath();
                   onHoverPoint?.(i);
                 }
               }}
@@ -313,7 +315,7 @@ export function Board({
               ) : territory?.[i] ? (
                 <span className={"land c" + territory[i]} />
               ) : (
-                !locked &&
+                !blocked &&
                 !marks?.has(i) && <span className={"stone ghost c" + p.turn} />
               )}
               {owner &&

@@ -1,6 +1,6 @@
 import type { Cell, Game, Position, Size } from "./types";
 import { initial, play, group, score } from "./go";
-import { standing } from "./rank";
+import { standing, type Checkpoint } from "./rank";
 
 export const color = (c: number) => (c === 1 ? "Black" : "White");
 export const finished = (g: Game) =>
@@ -46,12 +46,14 @@ export function won(g: Game) {
   return s.black > s.white;
 }
 /** Your standing, folded from your finished games, oldest first. */
-export function progress(games: Game[]) {
-  const results = games
-    .filter(counted)
-    .sort((a, b) => a.updated - b.updated)
-    .map(won);
-  return { ...standing(results), wins: results.filter(Boolean).length };
+export function progress(games: Game[], seed?: Checkpoint | null) {
+  const ranked = games.filter(counted).sort((a, b) => a.updated - b.updated);
+  const recent = seed ? ranked.filter((g) => g.updated > seed.updated) : ranked;
+  return {
+    ...standing(recent.map(won), seed?.grade),
+    games: ranked.length,
+    wins: ranked.filter(won).length,
+  };
 }
 
 export type Puzzle = {

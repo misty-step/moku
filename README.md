@@ -15,6 +15,22 @@ Moku plays and teaches with [KataGo](https://github.com/lightvector/KataGo)
 network for choosing moves the way a person of a given rank would. Nothing
 about its play or its advice is hand-written.
 
+- **Find my rank (~20s).** Free and optional from Play, Account or Learn.
+  Choose one of three points (or Not sure) on five boards. Each correct
+  answer raises the difficulty of the next position. KataGo searched each
+  offered continuation for 64 visits; the greatest Black lead wins. Replay
+  the readings with `evals/placement.ts`. Zero through five matches start at
+  25, 24, 21, 15, 8 kyu and 1 dan. This is a starting estimate, not a
+  certified rank. The fifth choice sets a checkpoint without adding a game;
+  only ranked results after that check adjust the new grade.
+- **Your habits.** In Account or after a game, open your recent patterns for
+  free. The first three finished games against Moku or friends unlock the
+  comparison. A shared board has no single owner of the moves. D1 stores a
+  compact summary alongside each synced move list and derives missing ones
+  on first read. A pattern needs two separate games among the last 20.
+  Select a dated example to review the move. Ask for a focus to spend one
+  coaching reply: the coach can only select a question tied to those
+  examples, never write its own statistics. The selection is not cached.
 - **Rank.** Ranks run from 30 kyu to 9 dan. Each ranked game against Moku moves
   yours: a win raises it, a loss lowers it by a little less, and the step
   halves each time the direction changes. That staircase settles where you win
@@ -96,13 +112,14 @@ player enters an email address and opens the one-time link Moku sends (through
 Cloudflare Email Sending, valid for ten minutes); the first link creates the
 account. The browser then uploads the games it already held, so nothing a
 guest played is lost, and every signed-in device shares games (the newer copy
-of a game wins), the rank computed from them, and seats in friend games. Once
+of a game wins), the rank computed from placement and later games, and seats in friend games. Once
 signed in, a player can add a passkey and use it instead of email next time.
 A guest can also make an account with a passkey alone, no email: it works
 wherever that passkey does, and cannot be recovered by mail if the passkey is
 lost.
 _Sign out_ makes the browser a guest again and leaves its games where they
-are. Sign-in needs the `BETTER_AUTH_SECRET` secret; without it the Account
+are. Signing in to a different account switches libraries instead of copying
+the previous account’s games into the new one. Sign-in needs the `BETTER_AUTH_SECRET` secret; without it the Account
 drawer says sign-in isn't set up and play is unaffected.
 
 **Personal API.** Under Account, a signed-in player can create up to ten

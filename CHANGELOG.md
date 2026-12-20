@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.0
+
+Play immediately or find your starting rank with five free positions.
+After three games, check your habits, revisit the moves and ask Moku
+what to practise next.
+
+- Freeze 45 equal-budget KataGo readings across 15 adaptive positions.
+- Store account rank checkpoints and compact replay-derived game summaries
+  in D1 (0007–0008). Isolate browser libraries on account switches.
+- Restrict habit coaching to evidence-linked selections behind the existing
+  guardrail, plan allowances and usage accounting.
+
 ## 2.8.1
 
 Tap **A1** to show or hide board coordinates. Pass now looks like Undo,

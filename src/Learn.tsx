@@ -1,3 +1,4 @@
+import { rankLabel } from "./RankCheck";
 import { LegalLinks } from "./LegalLinks";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
@@ -95,10 +96,12 @@ const chapters = [
 ];
 
 export function Learn({
+  findRank,
   practice,
   play,
   finish,
 }: {
+  findRank: () => void;
   practice: (l: Puzzle) => void;
   play: () => void;
   finish?: string;
@@ -110,7 +113,7 @@ export function Learn({
     localStorage.chapter = String(i);
   }
   const l = chapter.example === undefined ? null : starters[chapter.example];
-  const boardPos = l ? l.start : illustrations[page] ?? illustrations[0];
+  const boardPos = l ? l.start : (illustrations[page] ?? illustrations[0]);
   return (
     <div className="book" data-calm="">
       <section className="book-index">
@@ -127,6 +130,10 @@ export function Learn({
             </button>
           ))}
         </div>
+        <button className="study-link" onClick={findRank}>
+          {rankLabel}
+          <ArrowRight />
+        </button>
       </section>
       <section className="chapter" aria-live="polite">
         <div className="chapter-top">

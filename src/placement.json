@@ -1,0 +1,165 @@
+{
+  "visits": 64,
+  "rounds": [
+    [
+      {
+        "prompt": "Where can you capture two stones?",
+        "size": 9,
+        "moves": "D6 D5 C5 E5 D4 G7 E6 G3 E4 C3",
+        "lead": {
+          "C6": -0.2,
+          "F5": 12.0,
+          "G5": 6.1
+        }
+      }
+    ],
+    [
+      {
+        "prompt": "Which move claims a corner?",
+        "size": 13,
+        "moves": "D10 K4 D4 F9",
+        "lead": {
+          "N13": -11.5,
+          "D11": -0.2,
+          "K10": 1.8
+        }
+      },
+      {
+        "prompt": "Where is the biggest opening move?",
+        "size": 13,
+        "moves": "L4 K11 C4 C10 G3 L7 K6 K7 F11 C7 J11 E11",
+        "lead": {
+          "K10": 1.8,
+          "F10": -1.5,
+          "D6": -0.9
+        }
+      }
+    ],
+    [
+      {
+        "prompt": "How can you save the middle pair?",
+        "size": 9,
+        "moves": "D5 C5 E5 D6 G3 E6 G7 F5 C3 E4",
+        "lead": {
+          "D4": -5.2,
+          "B5": -14.1,
+          "E3": -11.8
+        }
+      },
+      {
+        "prompt": "Where can Black make two eyes?",
+        "size": 9,
+        "moves": "A2 A3 B2 B3 C2 C3 D2 D3 D1 E2 G6 E1",
+        "lead": {
+          "A1": -28.7,
+          "C1": -28.8,
+          "B1": -8.9
+        }
+      },
+      {
+        "prompt": "How can you trap White?",
+        "size": 9,
+        "moves": "G7 F6 G6 F5 C3 C6 G4 G5 H5 F7 F4 H6 H7 E4 E3 H4 J5 D4 D3 H3 F3 J4 J6 G8 H8 G2 F2 J2 B5 C4 B4 C5 B6 B7 H1 G1 F8 E8 G9 F9 C7 B8 E9 D9 E7 F9 D7 D8 E5 G8",
+        "lead": {
+          "E6": 29.3,
+          "C8": 46.5,
+          "H9": 16.2
+        }
+      }
+    ],
+    [
+      {
+        "prompt": "Where can you capture White?",
+        "size": 9,
+        "moves": "B3 C3 B4 C4 C2 G5 D3 E7 D4 E3",
+        "lead": {
+          "A2": -11.8,
+          "J1": -13.8,
+          "C5": -5.3
+        }
+      },
+      {
+        "prompt": "How can Black escape?",
+        "size": 9,
+        "moves": "F6 E6 F5 E5 G5 G6 C3 F4 G8 H5 H8 G4",
+        "lead": {
+          "F7": -7.3,
+          "H6": -30.4,
+          "G7": -31.3
+        }
+      },
+      {
+        "prompt": "Where should Black fight back?",
+        "size": 13,
+        "moves": "G7 K4 E5 K10 J9 K9 K8 J10 L9 J8 H9 L8 K7 J7",
+        "lead": {
+          "M8": -12.6,
+          "L7": 0.9,
+          "H8": -8.8
+        }
+      },
+      {
+        "prompt": "Which move turns the fight?",
+        "size": 9,
+        "moves": "G7 C3 D7 G3 F4 G4 G5 H5 H6 F5 G6 E5 F3 H4 G2 H2 D4 E4 E3 D3 F2 D5 D2 C2 E1 G1 H1 J1 J3 J5 J2 H3 H1 E7 F1 D8 C7 E8 C8 B6 C6 C5 E6 G8",
+        "lead": {
+          "F6": 11.2,
+          "H8": -12.8,
+          "B7": -8.7
+        }
+      }
+    ],
+    [
+      {
+        "prompt": "Where would you start a game?",
+        "size": 9,
+        "moves": "",
+        "lead": {
+          "A1": -12.6,
+          "E5": 0.4,
+          "A5": -7.2
+        }
+      },
+      {
+        "prompt": "Where would you play next?",
+        "size": 9,
+        "moves": "G3 C7",
+        "lead": {
+          "J4": -8.0,
+          "B8": -5.4,
+          "G7": -1.2
+        }
+      },
+      {
+        "prompt": "Which move is strongest here?",
+        "size": 9,
+        "moves": "F4 G4 E4 G5 C7 H4 F5 E5 F6 E3",
+        "lead": {
+          "F3": 18.8,
+          "E6": 4.0,
+          "D5": 4.6
+        }
+      },
+      {
+        "prompt": "How can you press your attack?",
+        "size": 13,
+        "moves": "G7 D10 D4 K10 F10 D8 C7 C8 D7 E11 F11 H11 L11 L10 M11 M10 J12 H12 J11 K11 K12 J10",
+        "lead": {
+          "F12": -7.2,
+          "J9": -14.5,
+          "E12": -1.5
+        }
+      },
+      {
+        "prompt": "Where is the vital point?",
+        "size": 13,
+        "moves": "G7 K4 E5 K10 J9 K9 K8 J10 L9 J8 H9 L8 K7 J7 M8 L7 K6 L6 J6 M9 L10 M10 L11 M11 K11 J11 H11 K12 L12 M12 H7 L13 H8 H10 G10 G11 H12 G12 H13 G9 F9 F10 G8 G13 G10 E10 E9 G9 D10 G10 C9 D11 C11 C12 D12 E11 B12 C13 D13 E13 B13 K5 E12 F11 F12 F13 J5 J13 J4 J3 H3 J2 H2 C3",
+        "lead": {
+          "B2": 10.5,
+          "C2": 7.6,
+          "D2": 13.5
+        }
+      }
+    ]
+  ]
+}

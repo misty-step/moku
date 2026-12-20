@@ -2,6 +2,7 @@
 // A browser is known only by the hash of its key; remembering which player it
 // belongs to lets friend games follow them from one device to the next.
 import type { Stored } from "./types";
+import { habitSummary } from "./habits";
 
 export const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export function code() {
@@ -99,11 +100,11 @@ export async function store(db: D1Database, account: string, games: unknown[]) {
     records.map((g) =>
       db
         .prepare(
-          `INSERT INTO games (account, id, updated, record) VALUES (?1, ?2, ?3, ?4)
-           ON CONFLICT (account, id) DO UPDATE SET updated = ?3, record = ?4
+          `INSERT INTO games (account, id, updated, record, habits) VALUES (?1, ?2, ?3, ?4, ?5)
+           ON CONFLICT (account, id) DO UPDATE SET updated = ?3, record = ?4, habits = ?5
            WHERE excluded.updated > games.updated`,
         )
-        .bind(account, g.id, g.updated, JSON.stringify(g)),
+        .bind(account, g.id, g.updated, JSON.stringify(g), habitSummary(g)),
     ),
   );
   return records.length;

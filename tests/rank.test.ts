@@ -59,3 +59,8 @@ test("the staircase holds Moku near 62% wins for players from 28 kyu to 7 dan", 
     assert(Math.abs(standing(results).grade - truth) < 3.5, String(truth));
   }
 });
+
+import { checkpointHistory } from "./checkpoint-history";
+test("Tear: older placement writes never override a newer check", async () => {
+  await checkpointHistory();
+});

@@ -3,6 +3,7 @@
 // every fact about the board; the player's stored games supply their history.
 // Nothing here scripts the lesson. Dormant until OPENROUTER_API_KEY is bound.
 import { reading, vertex, type KataTurn } from "./kata";
+import { habitInstructions, type Exercises } from "./habits";
 import { grounded, type Grounding } from "./grounding";
 import { checkReview, reviewInstructions, type GameReview } from "./review";
 import {
@@ -260,8 +261,14 @@ Use compare_lines before answering unless branches are supplied. Read the player
 Answer in two short sentences (under 40 words), no markdown. Name the key reply and explain what is gained or given up in plain English. Distinguish the requested moves from the predicted replies. Only say a stone is taken when listed under captured. Only use moves, scores and captures in the returned branches. Do not mention a numerical lead unless it helps answer the question. Positive black lead favors Black. If the estimate changes, acknowledge it. Do not quote percentages.`;
 
 export type Follow =
-  | { context: object; direct?: string[]; review?: never }
-  | { review: GameReview; context?: never; direct?: never };
+  | { context: object; direct?: string[]; review?: never; habits?: never }
+  | {
+      context: { question: string };
+      habits: Exercises;
+      review?: never;
+      direct?: never;
+    }
+  | { review: GameReview; context?: never; direct?: never; habits?: never };
 export interface Ask {
   follow?: Follow;
   size: number;
@@ -471,15 +478,27 @@ export async function coach(
   });
   const isHint = ask.mode === "hint" || !ask.played;
   const review = ask.follow?.review;
+  const habits = ask.follow?.habits;
+  const single = review || habits;
   const offered = ask.follow
     ? ["compare_lines" as const]
     : (Object.keys(describe) as (keyof typeof describe)[]).filter(
         (name) => tools[name] && (name === "get_katago_reading" || ask.history),
       );
-  const messages: unknown[] = review
+  const messages: unknown[] = single
     ? [
-        { role: "system", content: reviewInstructions },
-        { role: "user", content: JSON.stringify(review) },
+        {
+          role: "system",
+          content: habits ? habitInstructions : reviewInstructions,
+        },
+        {
+          role: "user",
+          content: JSON.stringify(
+            habits
+              ? habits.map((option, i) => ({ option: i + 1, ...option }))
+              : review,
+          ),
+        },
       ]
     : [
         {
@@ -513,7 +532,7 @@ export async function coach(
         },
       ];
   const count = (n: unknown) => (Number.isFinite(n) ? Number(n) : 0);
-  const streaming = !!onEvent && !review;
+  const streaming = !!onEvent && !single;
   if (streaming)
     onEvent({
       type: "status",
@@ -529,7 +548,7 @@ export async function coach(
       facts.push(data);
       messages.push({ role: "user", content: JSON.stringify(data) });
     }
-    for (; requests < (review ? 1 : 5);) {
+    for (; requests < (single ? 1 : 5);) {
       requests++;
       const response = await send(
         "https://openrouter.ai/api/v1/chat/completions",
@@ -547,7 +566,7 @@ export async function coach(
             reasoning: { effort: "low" },
             max_tokens: 1200,
             messages,
-            tools: review
+            tools: single
               ? undefined
               : offered.map((name) => ({
                   type: "function",
@@ -588,6 +607,12 @@ export async function coach(
         if (!raw) return done({ text: null, why: "no answer" });
         if (/^\W*silent\W*$/i.test(raw))
           return done({ text: null, why: "silent", raw });
+        if (habits) {
+          const choice = habits.find((_, i) => String(i + 1) === raw);
+          return choice
+            ? done({ text: choice.practice, raw })
+            : done({ text: null, why: "ungrounded", raw });
+        }
         const check = review ? checkReview(raw, review) : grounded(raw, facts);
         if (!review && ask.follow && !check.ok && !corrected && requests < 5) {
           corrected = true;
@@ -602,7 +627,7 @@ export async function coach(
           ? done({ text: raw.slice(0, 600), raw, check })
           : done({ text: null, why: "ungrounded", raw, check });
       }
-      if (review) return done({ text: null, why: "unexpected tool call" });
+      if (single) return done({ text: null, why: "unexpected tool call" });
       messages.push(message);
       for (const call of message.tool_calls) {
         const name = call.function.name as keyof Tools;

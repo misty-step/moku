@@ -24,13 +24,31 @@ function load(): Game[] {
   return [fresh("solo", 9)];
 }
 
+// Keep the signed-out library available offline, but never import it into a
+// different account. Restore that player's own cache if they come back.
+export function switchLibrary(account: string) {
+  const prior = localStorage.libraryOwner;
+  if (prior === account) return false;
+  if (prior) {
+    localStorage["library:" + prior] = localStorage.games || "[]";
+    localStorage.games = localStorage["library:" + account] || "[]";
+    localStorage.removeItem("library:" + account);
+    localStorage.removeItem("current");
+  }
+  localStorage.libraryOwner = account;
+  return !!prior;
+}
+
 export function useLibrary() {
   const [games, setGames] = useState(load);
   const [id, select] = useState(localStorage.current);
   const game = games.find((g) => g.id === id) ?? games[0];
   const [warning, warn] = useState("");
   const latest = useRef(games);
+  const owner = useRef(localStorage.libraryOwner);
   useEffect(() => {
+    if (owner.current && owner.current !== localStorage.libraryOwner) return;
+    owner.current = localStorage.libraryOwner;
     latest.current = games;
     try {
       localStorage.current = game.id;
@@ -76,6 +94,8 @@ export function useLibrary() {
   // there, so two tabs never disagree about a game or overwrite each other.
   useEffect(() => {
     const heard = (e: StorageEvent) => {
+      if (e.key === "libraryOwner" && e.oldValue) return location.reload();
+      if (owner.current && owner.current !== localStorage.libraryOwner) return;
       if (e.key !== "games" || !e.newValue) return;
       try {
         merge(JSON.parse(e.newValue));

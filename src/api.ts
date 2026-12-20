@@ -1,5 +1,6 @@
 // The personal API: a player's own rank, games and KataGo analysis, read-only,
 // for whatever agent they hand a key to. Documented in public/agents.md.
+import { checkpoint } from "./checkpoint";
 import * as accounts from "./accounts";
 import { address, type Auth, type Scope } from "./auth";
 import { vertex } from "./kata";
@@ -84,7 +85,8 @@ export async function v1(
       s
     ]?.includes("read");
   const games = await all(db, user);
-  const book = ledger(games);
+  const seed = await checkpoint(db, user);
+  const book = ledger(games, seed);
 
   if (route[1] === "me") {
     const person = await db
@@ -100,16 +102,17 @@ export async function v1(
       name: person?.name || null,
       email: person ? address(person.email) : null,
       member_since: person ? new Date(person.since).toISOString() : null,
-      rank: ranked
-        ? {
-            label: rankName(book.standing.grade),
-            // Still moving in large steps until enough games are in.
-            settled: book.standing.settled,
-            ranked_games: ranked,
-            wins: book.wins,
-            losses: ranked - book.wins,
-          }
-        : null,
+      rank:
+        ranked || seed
+          ? {
+              label: rankName(book.standing.grade),
+              // Still moving in large steps until enough games are in.
+              settled: book.standing.settled,
+              ranked_games: ranked,
+              wins: book.wins,
+              losses: ranked - book.wins,
+            }
+          : null,
       games: {
         total: games.length,
         finished: count(finished),
