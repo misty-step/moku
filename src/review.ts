@@ -9,6 +9,7 @@ import type { Position } from "./types";
 export async function gameReview(
   pos: Position,
   analyze: (q: object) => Promise<KataTurn[]>,
+  dead?: number[],
 ) {
   const { size, moves } = pos;
   if (moves.length < 3)
@@ -28,7 +29,7 @@ export async function gameReview(
     readings.push(...batch);
   }
   if (ended) {
-    const final = score(pos);
+    const final = score(pos, dead);
     const scoreLead = final.black - final.white;
     readings.push({
       turnNumber: moves.length,

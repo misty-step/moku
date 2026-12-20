@@ -154,6 +154,8 @@ export function Board({
   locked,
   coordinates,
   territory,
+  dead,
+  marking,
   hint,
   marks,
   onlyMarks = false,
@@ -169,6 +171,8 @@ export function Board({
   locked: boolean;
   coordinates: boolean;
   territory?: Cell[];
+  dead?: number[];
+  marking?: boolean;
   hint?: number;
   onlyMarks?: boolean;
   marks?: Map<number, string>; // engine candidates, lettered
@@ -249,7 +253,11 @@ export function Board({
             y = Math.floor(i / n);
           const stepped = line?.get(i);
           const synced = focusPoint === i;
-          const blocked = locked || (onlyMarks && !marks?.has(i));
+          const removed = dead?.includes(i);
+          const blocked =
+            locked ||
+            (marking ? !cell : !!cell) ||
+            (onlyMarks && !marks?.has(i));
           return (
             <button
               key={i}
@@ -260,6 +268,13 @@ export function Board({
               aria-label={
                 point(i, n) +
                 (cell === 1 ? ", Black" : cell === 2 ? ", White" : "") +
+                (removed ? ", marked dead" : "") +
+                (marking && cell ? ", toggle group" : "") +
+                (territory?.[i]
+                  ? territory[i] === 1
+                    ? ", Black territory"
+                    : ", White territory"
+                  : "") +
                 (stepped
                   ? `, variation move ${stepped.num} (${stepped.color === 1 ? "Black" : "White"})`
                   : "") +
@@ -268,9 +283,9 @@ export function Board({
                     marks.get(i)
                   : "")
               }
-              aria-disabled={!!cell || blocked}
+              aria-disabled={blocked}
               onClick={() => {
-                if (!blocked && !cell) move(i);
+                if (!blocked) move(i);
               }}
               onPointerEnter={(e) => {
                 if (e.pointerType === "mouse") {
@@ -296,7 +311,15 @@ export function Board({
                 }
               }}
             >
-              {stepped ? (
+              {removed ? (
+                <>
+                  <span className={"stone removed c" + cell} />
+                  {!!territory?.[i] && (
+                    <span className={"land c" + territory[i]} />
+                  )}
+                  <span className="cross" aria-hidden />
+                </>
+              ) : stepped ? (
                 <span
                   className={
                     "stone read c" +

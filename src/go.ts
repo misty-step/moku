@@ -85,9 +85,13 @@ export function replay(size: Size, moves: number[]): Position {
   return position;
 }
 
-/** Stones plus empty regions bounded by one color. Under area rules
- * players should capture dead stones before agreeing to stop. */
-export function score(p: Position) {
+/** Stones plus empty regions bounded by one color. Remove agreed chains on a copy. */
+export function score(p: Position, dead: number[] = []) {
+  if (dead.length) {
+    const board = p.board.slice();
+    for (const i of dead) board[i] = 0;
+    p = { ...p, board };
+  }
   const territory: Cell[] = Array(p.board.length).fill(0);
   const visited = new Set<number>();
   const area = [0, 0, komi];

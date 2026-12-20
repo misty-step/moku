@@ -39,3 +39,12 @@ A returning player wants to see what repeats and check it on the board.
 In the habit drawer show the number of finished games behind each pattern.
 Link the dated moves to review. Keep this evidence separate from the optional
 coaching reply and show its cost before the player asks.
+
+## Agreeing on the count
+
+After two passes players want to know who leads, which stones no longer count,
+and how to challenge a call without losing the position. Keep the goban in
+view. A cross on a faded stone marks death; small squares show territory,
+with shared points left bare. Put the margin opposite Scoring, align each
+part of the count under the board, and reserve room for the reason and the
+two choices even while Moku reads. Never animate a disputed count into a win.

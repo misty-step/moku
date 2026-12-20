@@ -27,8 +27,7 @@ export interface KataTurn {
   ownership?: number[];
 }
 
-// Moku's table rules: area scoring, positional superko, no suicide, and the
-// board is counted as it stands, so dead stones must be captured before passing.
+// Moku's table rules: area scoring, positional superko, no suicide, with no tax.
 const rules = {
   ko: "POSITIONAL",
   scoring: "AREA",

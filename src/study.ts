@@ -4,7 +4,9 @@ import { standing, type Checkpoint } from "./rank";
 
 export const color = (c: number) => (c === 1 ? "Black" : "White");
 export const finished = (g: Game) =>
-  Boolean(g.resigned || g.online?.timeout || g.pos.passes === 2);
+  Boolean(
+    g.resigned || g.online?.timeout || (g.pos.passes === 2 && !g.scoring),
+  );
 /** A score as a player reads it: 9½, not 9.5. */
 export const points = (n: number) =>
   n % 1 ? (Math.floor(n) || "") + "½" : String(n);
@@ -12,7 +14,7 @@ export function result(g: Game) {
   const loss = g.resigned || g.online?.timeout;
   if (loss)
     return color(3 - loss) + " wins · " + (g.resigned ? "resignation" : "time");
-  const s = score(g.pos);
+  const s = score(g.pos, g.dead);
   return (
     color(s.black > s.white ? 1 : 2) +
     " wins by " +
@@ -42,7 +44,7 @@ export const counted = (g: Game) =>
 /** You play Black against Moku. */
 export function won(g: Game) {
   if (g.resigned) return g.resigned === 2;
-  const s = score(g.pos);
+  const s = score(g.pos, g.dead);
   return s.black > s.white;
 }
 /** Your standing, folded from your finished games, oldest first. */

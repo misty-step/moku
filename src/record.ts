@@ -28,7 +28,7 @@ const seat = (g: Game): Color | null =>
 export function outcome(g: Game) {
   if (!finished(g)) return null;
   const lost = g.resigned || g.online?.timeout;
-  const s = score(g.pos);
+  const s = score(g.pos,g.dead);
   const winner: Color = lost
     ? ((3 - lost) as Color)
     : s.black > s.white

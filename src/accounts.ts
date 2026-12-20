@@ -38,6 +38,20 @@ export function clean(input: unknown): Stored | null {
     updated: g.updated,
   };
   if (Number.isFinite(g.started)) record.started = g.started;
+  if (
+    (g.mode === "solo" || g.mode === "local") &&
+    moves.at(-1) === -1 &&
+    moves.at(-2) === -1 &&
+    !g.resigned
+  ) {
+    if (g.scoring === true) record.scoring = true;
+    else if (
+      Array.isArray(g.dead) &&
+      g.dead.length <= size * size &&
+      g.dead.every((i) => Number.isInteger(i) && i >= 0 && i < size * size)
+    )
+      record.dead = g.dead;
+  }
   if (g.resigned) record.resigned = g.resigned;
   if (g.online && color(g.online.me))
     record.online = {

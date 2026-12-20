@@ -402,7 +402,7 @@ export function Insight({
           )}
           {read.pass !== undefined && !read.game?.final && (
             <p className="played">
-              Passing now would end the game as the board stands:{" "}
+              With no stones marked dead after a pass:{" "}
               {winner(read.pass)} would win by {half(read.pass)}.
             </p>
           )}

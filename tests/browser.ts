@@ -307,6 +307,7 @@ try {
     "J2",
     "Pass",
     "Pass",
+    "Accept score",
   );
   await p.getByText(/wins by/).waitFor();
   await shot(p, "territory");

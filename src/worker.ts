@@ -177,7 +177,7 @@ async function moku(
     if (!response.ok) throw new Error("Engine answered " + response.status);
     return (await response.json()) as KataTurn[];
   };
-  if (!["move", "ask", "explain", "follow"].includes(action))
+  if (!["move", "ask", "score", "explain", "follow"].includes(action))
     return error("Not found.", 404);
   if (!(await allowed(request, env, "moku", seat)))
     return error("Moku needs a moment to catch up. Try again shortly.", 429);
@@ -430,9 +430,24 @@ async function moku(
     });
   }
   const review = action === "follow" && data.gameSoFar === true;
-  if (pos.passes >= 2 && !review) return error("This game is over.", 409);
+  if (pos.passes >= 2 && !review && action !== "score")
+    return error("This game is over.", 409);
   const started = Date.now();
   try {
+    if (action === "score") {
+      if (pos.passes !== 2) return error("Both players must pass first.");
+      // Same board and side to move, without KataGo's terminal pass state.
+      const [turn] = await analyze(
+        query(size, moves.slice(0, -2), {
+          turns: [n - 2],
+          visits: 80,
+          ownership: true,
+        }),
+      );
+      if (turn?.turnNumber !== n - 2 || !turn.ownership)
+        throw new Error("Missing ownership");
+      return json({ ownership: turn.ownership });
+    }
     if (action === "follow") {
       const { question, recommended, played, selected } = data as {
         question: string;
@@ -570,7 +585,19 @@ async function moku(
               context: { ...dialogue.context, previous_question: previous },
               direct,
             }
-          : { review: await gameReview(pos, analyze) },
+          : {
+              review: await gameReview(
+                pos,
+                analyze,
+                Array.isArray(data.dead) &&
+                  data.dead.length <= size * size &&
+                  data.dead.every(
+                    (i) => Number.isInteger(i) && i >= 0 && i < size * size,
+                  )
+                  ? data.dead
+                  : undefined,
+              ),
+            },
         {
           preGuarded: true,
           paid: () => access.status.plan !== "free",

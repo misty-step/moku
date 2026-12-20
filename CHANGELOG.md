@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.10.0
+
+After both players pass, check territory and mark dead groups before accepting
+the result. If you disagree with Moku, return to the board and play it out.
+
+- Request KataGo ownership after two passes; allow manual counting on failure.
+- Share area scoring and chain toggles across solo and local games. Store pending
+  agreement and accepted removals separately from the original move record.
+
 ## 2.9.0
 
 Play immediately or find your starting rank with five free positions.

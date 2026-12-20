@@ -63,6 +63,7 @@ function opening(i: number, size: Size): Note {
  * never from supplied summaries. An empty string excludes an unfinished or
  * illegal game. Shared boards have no player to attribute a move to. */
 export function habitSummary(g: Stored): string {
+  if (g.scoring) return "";
   const { size, moves } = g.pos;
   if (
     !g.resigned &&

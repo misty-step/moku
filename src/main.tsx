@@ -1,3 +1,4 @@
+import { Scoring } from "./Scoring";
 import { LegalLinks } from "./LegalLinks";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -373,7 +374,7 @@ function App() {
   const pending = g.online && !g.online.joined && !done;
   const solo = g.mode === "solo";
   const engineThinking =
-    !review && !lesson && !done && solo && g.pos.turn === 2;
+    !review && !lesson && !done && !g.scoring && solo && g.pos.turn === 2;
   const locked = !!(
     busy ||
     p.passes === 2 ||
@@ -400,7 +401,18 @@ function App() {
       : undefined;
   const key = p.size + ":" + p.moves.join(".") + ":" + (next ?? "");
   const current = asking && !lesson ? reads[key] : undefined;
-  const read = current && current !== "failed" ? current : undefined;
+  let read = current && current !== "failed" ? current : undefined;
+  if (read?.game?.final && g.dead && review && !review.branch.length) {
+    const { black, white } = score(g.pos, g.dead);
+    read = {
+      ...read,
+      game: {
+        ...read.game,
+        score: black - white,
+        winrate: black > white ? 1 : 0,
+      },
+    };
+  }
 
   function open(which: Panel | null) {
     setPop(null);
@@ -438,6 +450,12 @@ function App() {
   }
   /** Save a game, noting the moment it finishes. */
   function commit(game: Game) {
+    if (
+      !g.scoring &&
+      game.pos.passes === 2 &&
+      (game.mode === "solo" || game.mode === "local")
+    )
+      game = { ...game, scoring: true };
     if (!finished(g) && finished(game))
       track("game_finished", {
         mode: game.mode,
@@ -661,6 +679,7 @@ function App() {
         commit(game);
         if (
           you &&
+          pos.passes < 2 &&
           !finished(game) &&
           sync.me?.coach &&
           (voice === "coach" || (voice === "key" && isKeyMoment(you)))
@@ -849,6 +868,7 @@ function App() {
     },
     sync.setCoaching,
     g.pos,
+    g.dead,
   );
   const variation = dialogue.read;
   const overview = dialogue.reviewing || !!dialogue.summary;
@@ -937,7 +957,11 @@ function App() {
         : engineThinking
           ? "Moku"
           : "Your turn";
-  const tally = score(p);
+  const finalDead =
+    !lesson && p.passes === 2 && (!review || !review.branch.length)
+      ? g.dead
+      : undefined;
+  const tally = score(p, finalDead);
   const turnText = lesson
     ? color(p.turn)
     : review
@@ -1100,11 +1124,13 @@ function App() {
     </div>
   );
   const playing = (x: Game) =>
-    x.online
-      ? !x.online.joined
-        ? "Waiting for a friend"
-        : (yours(x) ? "Your turn" : "Their turn") + " · " + timeLeft(x)
-      : color(x.pos.turn) + " to play";
+    x.scoring
+      ? "Scoring"
+      : x.online
+        ? !x.online.joined
+          ? "Waiting for a friend"
+          : (yours(x) ? "Your turn" : "Their turn") + " · " + timeLeft(x)
+        : color(x.pos.turn) + " to play";
   function gameList(list: Game[]) {
     return list.map((x) => (
       <Row
@@ -1476,6 +1502,17 @@ function App() {
             )}
           </section>
         </main>
+      ) : g.scoring && !lesson && !review ? (
+        <main inert={sheet}>
+          <Scoring
+            key={g.id + ":" + g.updated}
+            game={g}
+            commit={commit}
+            finish={finish}
+            stones={stones}
+            coordinates={coordinates}
+          />
+        </main>
       ) : (
         <main inert={sheet}>
           <section
@@ -1554,6 +1591,7 @@ function App() {
               stones={stones}
               locked={locked || !!dialogue.thread.active}
               coordinates={coordinates}
+              dead={finalDead}
               territory={p.passes === 2 ? tally.territory : undefined}
               hint={hint?.move}
               marks={marks}
@@ -2482,8 +2520,20 @@ function App() {
                 <tbody>
                   <tr>
                     <th scope="row">Stones</th>
-                    <td>{p.board.filter((k) => k === 1).length}</td>
-                    <td>{p.board.filter((k) => k === 2).length}</td>
+                    <td>
+                      {
+                        p.board.filter(
+                          (k, i) => k === 1 && !finalDead?.includes(i),
+                        ).length
+                      }
+                    </td>
+                    <td>
+                      {
+                        p.board.filter(
+                          (k, i) => k === 2 && !finalDead?.includes(i),
+                        ).length
+                      }
+                    </td>
                   </tr>
                   <tr>
                     <th scope="row">Territory</th>
@@ -2563,9 +2613,10 @@ function App() {
               </p>
               <h3>Count the board</h3>
               <p>
-                Capture dead stones before passing. Two passes in a row end the
-                game. Your stones and the empty points you surround count toward
-                your area. White gets 6½ extra points for going second.
+                After two passes, tap groups to mark them dead or resume play.
+                In online friend games, capture dead stones before passing. Your
+                stones and the empty points you surround count toward your area.
+                White gets 6½ extra points for going second.
               </p>
               <Row label="Try a puzzle" act={() => visit("puzzles")} />
             </>

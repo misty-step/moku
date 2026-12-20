@@ -89,7 +89,7 @@ const chapters = [
     title: "Knowing when to pass",
     text: [
       "When you can’t see a way to gain space or protect a group, you can pass. That ends your turn, not the game. Your opponent can keep playing.",
-      "Two passes in a row end play. Capture any trapped stones before you pass: Moku counts the board as it stands.",
+      "After two passes, tap trapped groups to mark them dead or resume play. In online friend games, capture them before passing.",
       "Count one point for each stone and each empty crossing your colour alone surrounds. Shared space counts for neither side. White gets 6½ extra points for going second. The higher total wins.",
     ],
   },

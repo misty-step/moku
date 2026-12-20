@@ -48,6 +48,7 @@ export function useDiscussion(
   choose: (n: number) => void,
   onCoaching: (coaching: CoachingStatus) => void,
   game: Position,
+  dead?: number[],
 ) {
   const [thread, setThread] = useState<Thread>({ history: [] });
   const [reviewing, setReviewing] = useState(false);
@@ -91,7 +92,7 @@ export function useDiscussion(
         "/moku/follow",
         {
           data: review
-            ? { gameSoFar: true, size: game.size, moves: game.moves }
+            ? { gameSoFar: true, dead, size: game.size, moves: game.moves }
             : {
                 size: p.size,
                 moves: p.moves,

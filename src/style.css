@@ -1257,9 +1257,12 @@ p,
   font: inherit;
   font-weight: 600;
   color: var(--ink);
-  text-decoration: underline 1.5px color-mix(in srgb, var(--accent) 55%, transparent);
+  text-decoration: underline 1.5px
+    color-mix(in srgb, var(--accent) 55%, transparent);
   text-underline-offset: 2px;
-  transition: background 0.14s, color 0.14s;
+  transition:
+    background 0.14s,
+    color 0.14s;
 }
 .coord-ref:hover,
 .coord-ref:focus-visible,
@@ -2144,7 +2147,8 @@ article a {
 .insight summary {
   cursor: pointer;
   padding: 6px 0;
-  text-decoration: underline dotted color-mix(in srgb, var(--muted) 65%, transparent);
+  text-decoration: underline dotted
+    color-mix(in srgb, var(--muted) 65%, transparent);
   text-underline-offset: 4px;
 }
 .insight details p {
@@ -2604,4 +2608,141 @@ article .legal-links {
   border-top: 1px solid var(--line);
   padding-top: 0;
   margin-top: 4px;
+}
+
+/* A fixed place for the arithmetic, including while ownership is in flight. */
+.counting {
+  --goban: min(
+    70dvh,
+    max(320px, 100dvh - 322px),
+    calc(100vw - var(--rail) - 48px),
+    820px
+  );
+}
+.count-heading,
+.dead-summary,
+.count-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.count-heading {
+  justify-content: space-between;
+  height: 58px;
+}
+.count-heading h2 {
+  font: 400 30px/1.1 var(--mb-display);
+  letter-spacing: -0.03em;
+}
+.count-heading strong {
+  font-weight: 550;
+}
+.count-details {
+  padding-top: 12px;
+  font-size: 14px;
+}
+.count-details table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+.count-details th,
+.count-details td {
+  padding: 0;
+  height: 26px;
+  font-weight: 450;
+}
+.count-details thead th {
+  font-size: 13px;
+  color: var(--ink);
+  height: 22px;
+}
+.count-details th:first-child {
+  width: 24%;
+  text-align: left;
+}
+.count-details th:nth-child(3) {
+  width: 23%;
+}
+.count-details th:nth-child(4) {
+  width: 16%;
+}
+.count-details th:last-child {
+  width: 17%;
+}
+.count-details .stone {
+  display: inline-block;
+  width: 13px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.count-details td:last-child {
+  font-weight: 650;
+  font-size: 16px;
+}
+.dead-summary {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  height: 34px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.dead-summary b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.count-details p {
+  min-height: 44px;
+  text-wrap: pretty;
+  line-height: 20px;
+}
+.count-actions {
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.count-actions button {
+  flex: 2;
+  padding: 0 6px;
+}
+.count-actions button:first-child {
+  flex: 1.4;
+}
+.intersection .removed {
+  opacity: 0.42;
+}
+.removed + .land {
+  position: absolute;
+}
+.cross {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cross:before,
+.cross:after {
+  content: "";
+  position: absolute;
+  top: 48%;
+  left: 18%;
+  width: 64%;
+  height: max(2px, 5%);
+  background: #ab301a;
+  box-shadow: 0 0 0 1px #fff9;
+  border-radius: 4px;
+  transform: rotate(45deg);
+}
+.cross:after {
+  transform: rotate(-45deg);
+}
+@media (max-width: 760px) {
+  .counting {
+    --goban: min(calc(100vw - 24px), max(290px, 100dvh - 426px));
+  }
+  .count-details {
+    font-size: 14px;
+  }
+  .count-actions button {
+    font-size: 14px;
+  }
 }

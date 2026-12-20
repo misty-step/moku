@@ -24,6 +24,8 @@ export interface Game {
   updated: number; // epoch ms
   started?: number; // epoch ms; absent on games begun before it was kept
   resigned?: Color;
+  scoring?: true; // pending agreement; absent on legacy final records
+  dead?: number[]; // accepted removal, not a change to the move record
   moments?: Moment[];
   online?: {
     me: Color;
