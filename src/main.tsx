@@ -1069,7 +1069,9 @@ function App() {
             ? "pleased"
             : lesson && notice.startsWith("Not quite.")
               ? "rueful"
-              : "idle";
+              : voice === "silent"
+                ? "asleep"
+                : "idle";
   const voiceName = voices.find((v) => v.id === voice)!.name;
   // Only a visible coach remark counts; the welcome and engine status do not.
   const coaching = dialogue.thread.active
@@ -2107,7 +2109,7 @@ function App() {
           {panel === "voice" && (
             <>
               <div className="portrait">
-                <Moku mood="pleased" />
+                <Moku mood={voice === "silent" ? "asleep" : "pleased"} />
                 <p>
                   Choose when Moku speaks during play. You can still ask at any
                   time.
