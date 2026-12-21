@@ -49,7 +49,7 @@ const position = (p: Position) => ({ size: p.size, moves: p.moves });
 /** Start the engine early so the first move doesn't wait for it. */
 export function wake() {
   return api<{ ready: boolean }>("/moku/wake", { method: "POST" }).catch(
-    () => ({ ready: false }),
+    () => null,
   );
 }
 

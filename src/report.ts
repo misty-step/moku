@@ -383,7 +383,7 @@ export function renderReportPage(
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <script>try { if (["light","dark"].includes(localStorage.theme)) document.documentElement.style.colorScheme = localStorage.theme; } catch {}</script>
   <title>${escapeHtml(title)} — Moku</title>
-  <link rel="icon" type="image/svg+xml" href="/interval.svg" />
+  <link rel="icon" type="image/svg+xml" href="/little-board.svg" />
   <style>
     :root {
       color-scheme: light dark;
@@ -644,7 +644,7 @@ export function renderReportPage(
   <header>
     <nav aria-label="Report navigation">
       <a class="brand" href="/">
-        <svg viewBox="0 0 64 64" aria-hidden="true" width="32" height="32"><circle cx="17" cy="32" r="14" fill="currentColor"/><circle cx="49" cy="32" r="12" stroke="currentColor" stroke-width="4" fill="none"/></svg>
+        <svg viewBox="0 0 64 64" aria-hidden="true" width="32" height="32"><mask id="lb"><rect width="64" height="64" fill="#fff"/><circle cx="32" cy="32" r="12.7"/></mask><g fill="none" stroke="currentColor" mask="url(#lb)"><rect x="6" y="6" width="52" height="52" rx="10" stroke-width="3.6"/><path d="M6 19H58M19 6V58M6 32H58M32 6V58M6 45H58M45 6V58" stroke-width="2.2"/></g><circle cx="32" cy="32" r="10.5" fill="currentColor"/></svg>
         <span>Moku</span>
       </a>
       <div class="nav-actions">

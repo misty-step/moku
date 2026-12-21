@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import {
   ArrowLeft,
   Check,
@@ -9,19 +9,25 @@ import {
 import { rankName, shortRank } from "./rank";
 import type { Position } from "./types";
 
-/** Interval: two stones a breath apart. The gap equals the ring's own weight. */
+/** Little Board: a framed 3×3 goban tile with one stone on the centre point.
+ * The halo around the stone is cut out of the grid, so whatever surface sits
+ * behind the mark shows through it on every theme, room and sheet. */
 export function Mark() {
+  const id = "lb" + useId().replace(/[^\w-]/g, "");
   return (
-    <svg className="mark" viewBox="0 0 45 21" aria-hidden>
-      <circle cx="10.5" cy="10.5" r="10.5" fill="currentColor" />
-      <circle
-        cx="34.5"
-        cy="10.5"
-        r="9"
-        stroke="currentColor"
-        strokeWidth="3"
-        fill="none"
-      />
+    <svg className="mark" viewBox="0 0 64 64" aria-hidden>
+      <mask id={id}>
+        <rect width="64" height="64" fill="#fff" />
+        <circle cx="32" cy="32" r="12.7" />
+      </mask>
+      <g fill="none" stroke="currentColor" mask={`url(#${id})`}>
+        <rect x="6" y="6" width="52" height="52" rx="10" strokeWidth="3.6" />
+        <path
+          d="M6 19H58M19 6V58M6 32H58M32 6V58M6 45H58M45 6V58"
+          strokeWidth="2.2"
+        />
+      </g>
+      <circle cx="32" cy="32" r="10.5" fill="currentColor" />
     </svg>
   );
 }
@@ -39,29 +45,66 @@ export function RankBadge({ grade }: { grade: number }) {
 }
 
 export type Mood = "idle" | "thinking" | "asleep" | "pleased" | "rueful";
-/** One stone; expression lives entirely in the eyes. */
+
+/** Moku's eyes, drawn in black inside the stone's mask so they are cut out. */
+function Eyes({ mood }: { mood: Mood }) {
+  if (mood === "asleep" || mood === "pleased")
+    return (
+      <path
+        d={
+          mood === "pleased"
+            ? "M14.2 20.6q2.1-3.4 4.2 0M21.6 20.6q2.1-3.4 4.2 0"
+            : "M14.2 20.2h4.2M21.6 20.2h4.2"
+        }
+        fill="none"
+        stroke="#000"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    );
+  if (mood === "rueful")
+    return (
+      <g className="eyes">
+        <ellipse cx="15.4" cy="21.1" rx="1.75" ry="1.1" />
+        <ellipse cx="22.8" cy="21.1" rx="1.75" ry="1.1" />
+      </g>
+    );
+  return (
+    <g className="eyes">
+      <circle cx="16.3" cy="19.6" r="1.75" />
+      <circle cx="23.7" cy="19.6" r="1.75" />
+    </g>
+  );
+}
+
+/** Moku sits on the centre point of the Little Board; expression lives
+ * entirely in two tiny dot eyes. Halo and eyes are knocked out, not painted. */
 export function Moku({ mood = "idle" }: { mood?: Mood }) {
+  const id = "moku" + useId().replace(/[^\w-]/g, "");
   return (
     <svg className={"moku " + mood} viewBox="0 0 40 40" aria-hidden>
-      <circle cx="20" cy="20" r="20" fill="currentColor" />
-      {mood === "pleased" || mood === "asleep" ? (
+      <mask id={id + "g"}>
+        <rect width="40" height="40" fill="#fff" />
+        <circle cx="20" cy="20" r="11.5" />
+      </mask>
+      <mask id={id + "s"}>
+        <rect width="40" height="40" fill="#fff" />
+        <Eyes mood={mood} />
+      </mask>
+      <g fill="none" stroke="currentColor" mask={`url(#${id}g)`}>
+        <rect x="1.5" y="1.5" width="37" height="37" rx="7" strokeWidth="2.2" />
         <path
-          d={
-            mood === "pleased"
-              ? "M10 22q3-6 6 0M24 22q3-6 6 0"
-              : "M10 22h6M24 22h6"
-          }
-          fill="none"
-          stroke="var(--layer)"
-          strokeWidth="2.8"
-          strokeLinecap="round"
+          d="M1.5 11H38.5M11 1.5V38.5M1.5 20H38.5M20 1.5V38.5M1.5 29H38.5M29 1.5V38.5"
+          strokeWidth="1.3"
         />
-      ) : (
-        <g className="eyes" fill="var(--layer)">
-          <rect x="11.5" y="16" width="4.6" height="9.5" rx="2.3" />
-          <rect x="23.9" y="16" width="4.6" height="9.5" rx="2.3" />
-        </g>
-      )}
+      </g>
+      <circle
+        cx="20"
+        cy="20"
+        r="10.2"
+        fill="currentColor"
+        mask={`url(#${id}s)`}
+      />
     </svg>
   );
 }
@@ -212,7 +255,11 @@ export function Mini({
         ))}
       </g>
       {large && (
-        <g className="mini-stars" fill="var(--mini-star, var(--mini-grid, #67472d))" opacity=".72">
+        <g
+          className="mini-stars"
+          fill="var(--mini-star, var(--mini-grid, #67472d))"
+          opacity=".72"
+        >
           {stars.flatMap((x) =>
             stars.map((y) => (
               <circle

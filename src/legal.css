@@ -23,6 +23,11 @@ footer {
 header {
   border-bottom: 1px solid var(--mb-line);
 }
+header .mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
 header a {
   font-size: 22px;
   font-weight: 600;
