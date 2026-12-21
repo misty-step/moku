@@ -320,6 +320,7 @@ function App() {
   } | null>(null);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [answer, setAnswer] = useState<number | null>(null);
+  const [drowsy, setDrowsy] = useState(false);
   const [hint, setHint] = useState<{ move: number; reason: string } | null>(
     null,
   );
@@ -442,11 +443,21 @@ function App() {
     setSize(game.pos.size);
     setStall(null);
   }
+  // Moku sleeps while a cold engine starts; look again until it is awake.
+  async function rouse() {
+    for (let tries = 0; tries < 45; tries++) {
+      const woke = await wake();
+      if (!woke || woke.ready) break;
+      setDrowsy(true);
+      await new Promise((later) => setTimeout(later, 2000));
+    }
+    setDrowsy(false);
+  }
   function start(game: Game) {
     save(game);
     switchTo(game);
     track("game_started", { mode: game.mode, size: game.pos.size });
-    if (game.mode === "solo") void wake();
+    if (game.mode === "solo") void rouse();
   }
   /** Save a game, noting the moment it finishes. */
   function commit(game: Game) {
@@ -601,7 +612,7 @@ function App() {
       stones,
       account: synced ? "synced" : "guest",
     });
-    if (solo && !done) void wake();
+    if (solo && !done) void rouse();
     const handler = () => setFull(!!document.fullscreenElement);
     const dismiss = (e: PointerEvent) => {
       unlock();
@@ -1046,7 +1057,7 @@ function App() {
         ? result(g).split(" · ")[0]
         : gameName(g);
   const mood: Mood =
-    stall === "waking" && engineThinking
+    (drowsy && solo && !end) || (stall === "waking" && engineThinking)
       ? "asleep"
       : engineThinking
         ? "thinking"
@@ -1054,7 +1065,11 @@ function App() {
           ? won(g)
             ? "rueful"
             : "pleased"
-          : "idle";
+          : lesson && answer !== null
+            ? "pleased"
+            : lesson && notice.startsWith("Not quite.")
+              ? "rueful"
+              : "idle";
   const voiceName = voices.find((v) => v.id === voice)!.name;
   // Only a visible coach remark counts; the welcome and engine status do not.
   const coaching = dialogue.thread.active
