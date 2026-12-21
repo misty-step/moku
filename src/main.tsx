@@ -1344,6 +1344,7 @@ function App() {
           onClick={() => visit("play")}
         >
           <Mark />
+          <span>Moku</span>
         </button>
         <nav aria-label="Moku">
           <Icon

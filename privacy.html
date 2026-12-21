@@ -4,7 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Privacy Policy — Moku</title>
-    <link rel="icon" href="/interval.svg" />
+    <link rel="icon" type="image/svg+xml" href="/little-board.svg" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="/little-board-32.png"
+    />
+    <link rel="apple-touch-icon" href="/little-board-180.png" />
     <script>
       try {
         document.documentElement.dataset.mbTheme = localStorage.theme || "auto";
@@ -15,7 +22,27 @@
   <body>
     <header>
       <a href="/"
-        ><img src="/interval.svg" width="36" height="36" alt="" />Moku</a
+        ><svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+          <mask id="lb">
+            <rect width="64" height="64" fill="#fff" />
+            <circle cx="32" cy="32" r="12.7" />
+          </mask>
+          <g fill="none" stroke="currentColor" mask="url(#lb)">
+            <rect
+              x="6"
+              y="6"
+              width="52"
+              height="52"
+              rx="10"
+              stroke-width="3.6"
+            />
+            <path
+              d="M6 19H58M19 6V58M6 32H58M32 6V58M6 45H58M45 6V58"
+              stroke-width="2.2"
+            />
+          </g>
+          <circle cx="32" cy="32" r="10.5" fill="currentColor" /></svg
+        >Moku</a
       >
       <label title="Theme">
         <svg
@@ -52,10 +79,9 @@
       <p>
         This browser saves your games, skill rating (rank) and preferences. A
         random key helps Moku recognize your seat in a game. A cookie keeps
-        track of your free coaching allowance for a year so people sharing
-        a network don’t spend one another’s replies. Clear Moku’s site
-        data to remove local copies. You’ll lose any progress you haven’t
-        synced.
+        track of your free coaching allowance for a year so people sharing a
+        network don’t spend one another’s replies. Clear Moku’s site data to
+        remove local copies. You’ll lose any progress you haven’t synced.
       </p>
       <p>
         Even as a guest, you send moves to our servers when you play Moku or ask
@@ -85,14 +111,15 @@
         KataGo, our AI opponent, reads the board to play moves and offer hints.
         For optional explanations, we send positions and analysis through
         OpenRouter to an AI model. If you ask a follow-up, we also send your
-        question. Leave personal information out of it. The coach can also use recent games and past
-        mistakes from your account.
+        question. Leave personal information out of it. The coach can also use
+        recent games and past mistakes from your account.
       </p>
       <p>
         We save initial explanations to reuse them. Follow-up questions and
-        answers are not saved to your account or shared with other players. Guests can see the same explanation
-        for the same moves. Choose <strong>Silent</strong> under Moku’s voice to
-        play without asking the coach.
+        answers are not saved to your account or shared with other players.
+        Guests can see the same explanation for the same moves. Choose
+        <strong>Silent</strong> under Moku’s voice to play without asking the
+        coach.
       </p>
 
       <h2>Usage and errors</h2>

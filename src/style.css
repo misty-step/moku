@@ -198,7 +198,12 @@ article header,
   gap: 2px;
 }
 .mark {
-  width: 32px;
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.brand span {
+  display: none;
 }
 .top nav .icon {
   flex-direction: column;
@@ -297,20 +302,19 @@ main.study {
 }
 .moku {
   width: 44px;
+  height: 44px;
   flex: none;
   color: var(--ink);
-  animation: breathe 5s ease-in-out infinite;
 }
 .moku .eyes {
-  transform-origin: 20px 21px;
+  transform-origin: 20px 19.6px;
   animation: blink 5.6s infinite;
 }
 .moku.thinking .eyes {
-  animation: reading 2.2s ease-in-out infinite;
+  animation: reading 2.4s ease-in-out infinite;
 }
 .moku.rueful .eyes {
   animation: none;
-  transform: translateY(2px) scaleY(0.65);
 }
 .speech {
   flex: 1;
@@ -1733,18 +1737,13 @@ h3.verdict {
     transform: scaleY(0.08);
   }
 }
-@keyframes breathe {
-  50% {
-    transform: translateY(-1.5px) scale(1.02);
-  }
-}
 @keyframes reading {
   0%,
   100% {
-    transform: translate(-3px, 2px);
+    transform: translate(-2px, 1px);
   }
   50% {
-    transform: translate(3px, 1px);
+    transform: translate(2px, 0.5px);
   }
 }
 @keyframes pulse {
@@ -1785,7 +1784,24 @@ h3.verdict {
     justify-content: space-evenly;
   }
   .top .brand {
-    display: none;
+    position: fixed;
+    z-index: 9;
+    top: 0;
+    left: 12px;
+    height: 52px;
+    gap: 8px;
+    color: var(--ink);
+  }
+  .top .brand .mark {
+    width: 28px;
+    height: 28px;
+  }
+  .brand span {
+    display: inline;
+    font:
+      600 21px "Inter Variable",
+      sans-serif;
+    letter-spacing: -0.05em;
   }
   .tools {
     position: fixed;
@@ -1796,11 +1812,7 @@ h3.verdict {
     padding: 0 12px;
   }
   .tools::before {
-    content: "Moku";
-    font:
-      600 21px "Inter Variable",
-      sans-serif;
-    letter-spacing: -0.05em;
+    content: "";
     margin-right: auto;
   }
   .tools .theme {
