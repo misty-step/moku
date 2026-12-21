@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.11.0
+
+Moku has a new look: a small framed Go board with one stone in the centre.
+Moku itself sits on that board with two small dot eyes that blink, follow
+its reading, close while it wakes up or when you set its voice to Silent, and smile or sag after a game or a puzzle.
+The same mark appears in the browser tab, on your home screen and on the
+Privacy and Terms pages.
+
+- Replace the Interval mark and pill-eyed disc with the locked 01 Little Board
+  geometry (DESIGN.md). Halo and eyes are SVG-mask knockouts, so they work over
+  every theme, sheet and room. The tile no longer breathes.
+- Show the mark beside the wordmark in the phone header.
+- Show asleep while a cold engine starts (polling the wake route) or when the
+  voice is Silent, and react to
+  puzzle answers: rueful after a wrong try, pleased once solved.
+- Add an OS-adaptive `little-board.svg` with a single-cross redraw at ≤32px,
+  opaque paper-backed PNGs (16–512, maskable 512), `favicon.ico` and manifest icons.
+
 ## 2.10.0
 
 After both players pass, check territory and mark dead groups before accepting
