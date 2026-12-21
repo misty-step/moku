@@ -8,6 +8,7 @@ import { checkpoint, saveCheckpoint } from "./checkpoint";
 import * as accounts from "./accounts";
 import {
   billingOn,
+  minuteLimit,
   checkCoachingAccess,
   coachingStatus,
   confirmCheckoutSession,
@@ -179,7 +180,14 @@ async function moku(
   };
   if (!["move", "ask", "score", "explain", "follow"].includes(action))
     return error("Not found.", 404);
-  if (!(await allowed(request, env, "moku", seat)))
+  if (
+    !(await allowed(
+      request,
+      env,
+      action === "explain" || action === "follow" ? "lessons" : "moku",
+      seat,
+    ))
+  )
     return error("Moku needs a moment to catch up. Try again shortly.", 429);
   const data = await record(request, 8192);
   const pos = data && position(data);
@@ -286,10 +294,17 @@ async function moku(
     };
     let activePlan: "free" | "pro" | "master" = "free";
     const teachOptions = {
+      identity,
       access: async () => {
-        const res =
-          access ?? (await checkCoachingAccess(env, env.DB, identity));
+        const res = await checkCoachingAccess(env, env.DB, identity);
         activePlan = res.status.plan;
+        if (
+          passive &&
+          (activePlan === "free" ||
+            (voice === "coach" &&
+              (activePlan !== "master" || res.status.steppedDown)))
+        )
+          return { ...res, allowed: false, code: "fair_use" as const };
         const minuteCount = res.allowed
           ? await recordMinuteAttempt(env.DB, identity)
           : res.requestsLastMinute;
@@ -515,6 +530,8 @@ async function moku(
           ? data.previous.slice(0, 180)
           : undefined;
       const requestsLastMinute = await recordMinuteAttempt(env.DB, identity);
+      if (requestsLastMinute > minuteLimit)
+        return error("Too many questions. Try again in a minute.", 429);
       const guard = await guardCoachingRequest(
         env,
         {
@@ -599,7 +616,19 @@ async function moku(
               ),
             },
         {
+          identity,
           preGuarded: true,
+          access: async () => {
+            const latest = await checkCoachingAccess(env, env.DB, identity);
+            if (latest.status.plan !== access.status.plan)
+              return {
+                ...latest,
+                allowed: false,
+                code: "fair_use" as const,
+                message: "Your plan changed. Please ask again.",
+              };
+            return latest;
+          },
           paid: () => access.status.plan !== "free",
           onConsume: (turn) =>
             recordCoachingUse(
@@ -611,6 +640,20 @@ async function moku(
             ),
         },
       );
+      if (lesson.notice)
+        return json(
+          {
+            error: lesson.notice,
+            code: lesson.code,
+            resetAt: lesson.resetAt,
+            coaching: (await coachingStatus(env, env.DB, identity)).status,
+          },
+          lesson.source === "paywall"
+            ? 402
+            : lesson.source === "capped"
+              ? 503
+              : 429,
+        );
       const answer = dialogue?.answer();
       void capture(env, ctx, "coach_explained", {
         runtime: "worker",
@@ -801,7 +844,7 @@ async function me(
       ipHash: await hashIp(request.headers.get("cf-connecting-ip")),
     };
     const choices = exercises(report);
-    const access = await checkCoachingAccess(env, db, identity);
+    let plan: "free" | "pro" | "master" = "free";
     const lesson = await teach(
       env,
       db,
@@ -823,15 +866,17 @@ async function me(
         },
       },
       {
-        access: async () => ({
-          ...access,
-          requestsLastMinute: access.allowed
-            ? await recordMinuteAttempt(db, identity)
-            : access.requestsLastMinute,
-        }),
-        paid: () => access.status.plan !== "free",
+        identity,
+        access: async () => {
+          const access = await checkCoachingAccess(env, db, identity);
+          plan = access.status.plan;
+          if (access.allowed)
+            access.requestsLastMinute = await recordMinuteAttempt(db, identity);
+          return access;
+        },
+        paid: () => plan !== "free",
         onConsume: (turn) =>
-          recordCoachingUse(db, identity, access.status.plan, Date.now(), turn),
+          recordCoachingUse(db, identity, plan, Date.now(), turn),
       },
     );
     report.coaching = (await coachingStatus(env, db, identity)).status;

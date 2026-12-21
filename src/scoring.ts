@@ -42,7 +42,13 @@ export function agreed(dead: number[], proposal: Proposal) {
 }
 
 export function accept(g: Game, dead: number[], proposal: Proposal): Game {
-  if (!g.scoring || !agreed(dead, proposal)) return g;
+  // On a shared board the two people have the final say, not KataGo.
+  if (
+    !g.scoring ||
+    proposal === undefined ||
+    (g.mode !== "local" && !agreed(dead, proposal))
+  )
+    return g;
   return { ...g, scoring: undefined, dead, updated: Date.now() };
 }
 

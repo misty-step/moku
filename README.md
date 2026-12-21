@@ -83,7 +83,8 @@ about its play or its advice is hand-written.
   re-read from the game with KataGo. Master adds opt-in Every move; it
   switches to Key moments at 120 replies/day, 1,440/month or two million
   Every move tokens/month. D1 records actual usage including silent turns.
-  Only Free starts Checkout. A per-account lease protects concurrent requests;
+  A D1 claim prevents overlapping uncached coaching turns from spending the same reply across tabs or devices.
+  Only Free starts Checkout. A separate per-account lease protects concurrent checkout requests;
   paid changes and cancellation use the configured Stripe Customer Portal.
   Subscription events refresh the current price from Stripe, not the event order.
   Cached explanations are reused without a charge. A six-turn/minute burst
@@ -166,9 +167,10 @@ With the local Worker running:
   in by emailed link on two devices, a passkey, a personal API key used and
   revoked, and both kinds of friend game. Screenshots go in `test-results/`.
   It needs `OPENROUTER_API_KEY` and `BETTER_AUTH_SECRET` in `.dev.vars`, reads
-  its sign-in links from a throwaway mail.tm mailbox, and must be pointed
+  its sign-in links from a throwaway mail.tm mailbox (or the local send_email outbox with Wrangler `--local` and `MOKU_LOCAL_OUTBOX_PORT` set to the private Wrangler port), and must be pointed
   (`MOKU_TEST_URL`) at the HTTPS address in `ORIGIN`, with `MOKU_MASTER_ACCESS_URL` set to a temporary Master fixture sign-in URL on that preview (and `MOKU_TEST_ENTRY` if a private preview needs an entry link), since passkeys are tied
   to it.
+- `npx tsx tests/laptop.ts` resizes an open board read and checks live system themes.
 - `npx tsx tests/scoring-browser.ts` checks live ownership, agreement and
   manual fallback on desktop and phone, in both themes. It needs no account.
 - `npm run test:engine` has Moku play itself at two ranks and checks the games
@@ -191,10 +193,10 @@ These browser and engine checks create real records, so point them at a local or
 9, 13 and 19 lines. Positional superko, no suicide, area scoring, White +6½.
 Against Moku and in Pass & Play, two consecutive passes open Scoring. Tap a
 stone to mark its whole chain dead or alive. Crossed stones are removed for
-the count only. Squares show surrounded points. Moku asks KataGo for ownership
+the count only. Squares show surrounded points. In both modes Moku asks KataGo for ownership
 on the same position before both passes. A chain is marked dead when its
 average ownership favours the opponent by more than 0.5 on the −1 to +1 scale.
-If you disagree, restore Moku’s count or resume play to settle it. Without a
+In solo play, restore Moku’s count or resume to settle a dispute. On a shared board the two players can accept their own changes. Without a
 reading, mark groups manually. Accept score saves the result. In online friend
 games only, capture dead stones before passing: two passes end play immediately. Review recalculates from the game record; variations are exploratory
 and never alter the game. In friend games the first other player to join an

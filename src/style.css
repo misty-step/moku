@@ -2663,10 +2663,10 @@ article .legal-links {
 .count-details td {
   padding: 0;
   height: 26px;
-  font-weight: 450;
+  font-weight: 500;
 }
 .count-details thead th {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
   height: 22px;
 }
@@ -2705,6 +2705,7 @@ article .legal-links {
   font-weight: 500;
 }
 .count-details p {
+  color: var(--ink);
   min-height: 44px;
   text-wrap: pretty;
   line-height: 20px;
@@ -2747,7 +2748,52 @@ article .legal-links {
 .cross:after {
   transform: rotate(-45deg);
 }
-@media (max-width: 760px) {
+.count-key {
+  display: none;
+}
+@media (min-width: 820px) and (min-height: 561px) {
+  .counting {
+    --tally-width: clamp(324px, 33vw, 388px);
+    --count-gap: clamp(20px, 3vw, 48px);
+    --goban: min(
+      80dvh,
+      820px,
+      calc(100vw - var(--rail) - var(--tally-width) - var(--count-gap) - 48px)
+    );
+    display: grid;
+    width: auto;
+    grid-template-columns: var(--goban) var(--tally-width);
+    column-gap: var(--count-gap);
+    grid-template-rows: 1fr auto auto 1fr;
+  }
+  .counting .board {
+    grid-area: 1 / 1 / -1;
+    align-self: center;
+  }
+  .count-heading {
+    grid-area: 2 / 2;
+    align-self: end;
+    border-bottom: 1px solid var(--line);
+  }
+  .count-details {
+    grid-area: 3 / 2;
+  }
+  .count-heading strong {
+    font-size: 18px;
+  }
+  .count-details .count-key {
+    display: block;
+    margin-bottom: 12px;
+  }
+  .count-details td,
+  .count-details th {
+    height: 32px;
+  }
+  .count-actions button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 768px) {
   .counting {
     --goban: min(calc(100vw - 24px), max(290px, 100dvh - 426px));
   }

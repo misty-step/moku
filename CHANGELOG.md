@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.12.0
+
+Pass & Play now starts with Moku’s suggested count. Both players can change
+it before agreeing. Laptop players can check the numbers beside a larger
+board. Asking two questions at once no longer risks spending the last reply twice.
+
+- Share the KataGo ownership request across local and solo scoring. Keep
+  agreement rules distinct and preserve manual fallback.
+- Separate coaching and engine pacing, serialize uncached turns with D1
+  migration 0009 and recheck allowance before inference.
+- Refresh Manaburn and add a root maintenance guide and viewport checks.
+
 ## 2.11.0
 
 Moku has a new look: a small framed Go board with one stone in the centre.

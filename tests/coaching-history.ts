@@ -134,3 +134,44 @@ export function visitors(replay?: string) {
     },
   );
 }
+
+import { claimTurn } from "../src/billing";
+
+export function simultaneous(replay?: string) {
+  return checkProperty(
+    {
+      name: "One coaching turn per browser and account",
+      seed: 335,
+      maxRuns: 70,
+      replay,
+    },
+    gen.array(gen.int({ min: 0, max: 5 }), { minLength: 1, maxLength: 12 }),
+    async (history) => {
+      const db = d1();
+      const a = { account: "learner", seat: "browser", ipHash: null };
+      for (const step of history) {
+        const second = {
+          ...a,
+          seat: step % 2 ? "another" : "browser",
+          account: step < 2 ? "learner" : step < 4 ? null : "other",
+        };
+        const [one, two] = await Promise.all([
+          claimTurn(db, a, 0),
+          claimTurn(db, second, 0),
+        ]);
+        assert(one);
+        assert.equal(
+          !!two,
+          second.seat !== a.seat && second.account !== a.account,
+        );
+        // A crash cannot strand the next turn. Late cleanup cannot unlock it.
+        const next = await claimTurn(db, a, 600001);
+        assert(next);
+        await one();
+        assert.equal(await claimTurn(db, a, 600002), null);
+        await next();
+        await two?.();
+      }
+    },
+  );
+}

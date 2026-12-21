@@ -14,6 +14,7 @@ export interface BillingEnv {
   PRO_MONTHLY_COACH_LIMIT?: string;
 }
 
+export const minuteLimit = 6;
 export const PRO_PRICE_USD = 5;
 export const DEFAULT_FREE_LIMIT = 3;
 export const DEFAULT_PRO_DAILY_LIMIT = 40;
@@ -319,7 +320,7 @@ export async function coachingStatus(
       currentPeriodEnd: sub?.current_period_end ?? null,
       priceUsd: limits.priceUsd,
       billingOn: billingOn(env),
-      minuteLimit: 6, // COACH_LIMIT in wrangler.jsonc
+      minuteLimit, // COACH_LIMIT in wrangler.jsonc
       freeLimit: freeMax,
       freeUsed,
       freeRemaining,
@@ -901,4 +902,24 @@ export async function handleStripeWebhook(
     }
   }
   return { ok: true, status: 200, event: type };
+}
+
+// Hold both identities from the final allowance check through usage recording.
+// D1 batches are atomic. A crashed Worker must not strand a player, and an
+// expired request must never release its successor's claim.
+export async function claimTurn(
+  db: D1Database,
+  identity: CoachingIdentity,
+  now = Date.now(),
+) {
+  const id = crypto.randomUUID();
+  const [, claim] = await db.batch([
+    db.prepare("DELETE FROM coaching_turns WHERE expires <= ?").bind(now),
+    db
+      .prepare("INSERT OR IGNORE INTO coaching_turns VALUES (?, ?, ?, ?)")
+      .bind(id, identity.seat, identity.account, now + 600_000),
+  ]);
+  if (!claim.meta.changes) return null;
+  return () =>
+    db.prepare("DELETE FROM coaching_turns WHERE id = ?").bind(id).run();
 }

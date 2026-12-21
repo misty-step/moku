@@ -2,6 +2,7 @@
 // decides for itself what, if anything, is worth saying. KataGo supplies
 // every fact about the board; the player's stored games supply their history.
 // Nothing here scripts the lesson. Dormant until OPENROUTER_API_KEY is bound.
+import { minuteLimit, claimTurn, type CoachingIdentity } from "./billing";
 import { reading, vertex, type KataTurn } from "./kata";
 import { habitInstructions, type Exercises } from "./habits";
 import { grounded, type Grounding } from "./grounding";
@@ -711,6 +712,7 @@ export type Lesson = {
 };
 
 export interface TeachGuardOptions {
+  identity?: CoachingIdentity;
   paid?: () => boolean;
   /** Optional quota check before System 1 / LLM spend. */
   access?: () => Promise<{
@@ -808,153 +810,183 @@ export async function teach(
     }
     return { text, source: "saved" };
   }
+  function busy(notice: string): Lesson {
+    onEvent?.({ type: "done", text: null, why: "busy", code: "busy", notice });
+    return { text: null, source: "busy", code: "busy", notice };
+  }
   if (!(await within())) {
     await bump(db, "refused");
-    onEvent?.({ type: "done", text: null, why: "busy" });
-    return { text: null, source: "busy" };
-  }
-  let requestsLastMinute = 1;
-  let requestsToday = 0;
-  if (options?.access) {
-    const access = await options.access();
-    requestsLastMinute = access.requestsLastMinute;
-    requestsToday = access.requestsToday;
-    if (!access.allowed) {
-      await bump(db, "refused");
-      const source = access.code === "fair_use" ? "fair_use" : "paywall";
-      onEvent?.({
-        type: "done",
-        text: null,
-        why: source,
-        code: access.code,
-        notice: access.message,
-        resetAt: access.resetAt,
-        coaching: options.snapshot ? await options.snapshot() : undefined,
-      });
-      return {
-        text: null,
-        source,
-        code: access.code,
-        notice: access.message,
-        resetAt: access.resetAt,
-      };
-    }
-  }
-  // Front every uncached AI coaching turn with the fast liquid/d1.3-ultra
-  // System 1 guardrail BEFORE invoking the coaching model.
-  let guard: GuardResult | undefined;
-  if (!options?.preGuarded) {
-    const followCtx = follow?.context as
-      { question?: string; previous_question?: string } | undefined;
-    guard = await guardCoachingRequest(
-      env,
-      follow && typeof followCtx?.question === "string"
-        ? {
-            kind: "follow",
-            boardSize: pos.size,
-            moveCount: pos.moves.length,
-            question: followCtx.question,
-            previousQuestion: followCtx.previous_question,
-            requestsLastMinute,
-            requestsToday,
-          }
-        : {
-            kind: isHint ? "hint" : "move_explain",
-            boardSize: pos.size,
-            moveCount: pos.moves.length,
-            voice: effectiveVoice,
-            requestsLastMinute,
-            requestsToday,
-          },
-      send,
+    return busy(
+      "Too many coaching requests. Try again in a minute. Board reads stay free.",
     );
-    await recordGuardrail(db, guard);
-    options?.onGuard?.(guard);
-    if (!guard.allowed) {
-      await bump(db, "refused");
-      onEvent?.({
-        type: "done",
-        text: null,
-        why: guard.reason ?? "blocked",
-        code: guard.reason,
-        notice: guard.message,
-      });
-      return {
-        text: null,
-        source: "blocked",
-        guard,
-        code: guard.reason,
-        notice: guard.message,
-      };
-    }
   }
-  // Take one turn from today's allowance, or find that none is left.
-  const room =
-    cap(env) > 0 &&
-    (await db
-      .prepare(
-        `INSERT INTO coach_usage (day, calls) VALUES (?1, 1)
+  const release = options?.identity && (await claimTurn(db, options.identity));
+  if (release === null)
+    return busy(
+      "Moku is answering another question. Try again when it’s finished.",
+    );
+  try {
+    return await uncached();
+  } finally {
+    await release?.();
+  }
+  async function uncached(): Promise<Lesson> {
+    let requestsLastMinute = 1;
+    let requestsToday = 0;
+    if (options?.access) {
+      const access = await options.access();
+      requestsLastMinute = access.requestsLastMinute;
+      requestsToday = access.requestsToday;
+      if (!access.allowed) {
+        await bump(db, "refused");
+        const source = access.code === "fair_use" ? "fair_use" : "paywall";
+        onEvent?.({
+          type: "done",
+          text: null,
+          why: source,
+          code: access.code,
+          notice: access.message,
+          resetAt: access.resetAt,
+          coaching: options.snapshot ? await options.snapshot() : undefined,
+        });
+        return {
+          text: null,
+          source,
+          code: access.code,
+          notice: access.message,
+          resetAt: access.resetAt,
+        };
+      }
+    }
+    if (requestsLastMinute > minuteLimit)
+      return busy(
+        "Too many coaching requests. Try again in a minute. Board reads stay free.",
+      );
+    // Front every uncached AI coaching turn with the fast liquid/d1.3-ultra
+    // System 1 guardrail BEFORE invoking the coaching model.
+    let guard: GuardResult | undefined;
+    if (!options?.preGuarded) {
+      const followCtx = follow?.context as
+        { question?: string; previous_question?: string } | undefined;
+      guard = await guardCoachingRequest(
+        env,
+        follow && typeof followCtx?.question === "string"
+          ? {
+              kind: "follow",
+              boardSize: pos.size,
+              moveCount: pos.moves.length,
+              question: followCtx.question,
+              previousQuestion: followCtx.previous_question,
+              requestsLastMinute,
+              requestsToday,
+            }
+          : {
+              kind: isHint ? "hint" : "move_explain",
+              boardSize: pos.size,
+              moveCount: pos.moves.length,
+              voice: effectiveVoice,
+              requestsLastMinute,
+              requestsToday,
+            },
+        send,
+      );
+      await recordGuardrail(db, guard);
+      options?.onGuard?.(guard);
+      if (!guard.allowed) {
+        await bump(db, "refused");
+        onEvent?.({
+          type: "done",
+          text: null,
+          why: guard.reason ?? "blocked",
+          code: guard.reason,
+          notice: guard.message,
+        });
+        return {
+          text: null,
+          source: "blocked",
+          guard,
+          code: guard.reason,
+          notice: guard.message,
+        };
+      }
+    }
+    // Take one turn from today's allowance, or find that none is left.
+    const room =
+      cap(env) > 0 &&
+      (await db
+        .prepare(
+          `INSERT INTO coach_usage (day, calls) VALUES (?1, 1)
        ON CONFLICT (day) DO UPDATE SET calls = calls + 1 WHERE calls < ?2
        RETURNING calls`,
-      )
-      .bind(
-        today(),
-        options?.paid?.() && env.COACH_DAILY_CALLS === undefined
-          ? Number.MAX_SAFE_INTEGER
-          : cap(env),
-      )
-      .first());
-  if (!room) {
-    await bump(db, "refused");
-    onEvent?.({ type: "done", text: null, why: "capped" });
-    return { text: null, source: "capped", guard };
-  }
-  const turn = await coach(
-    env,
-    {
-      size: pos.size,
-      mover: pos.turn === 1 ? "Black" : "White",
-      played: isHint ? undefined : vertex(played, pos.size),
-      move_number: pos.moves.length + 1,
-      voice: effectiveVoice,
-      history: isHint ? 0 : history,
-      mode: isHint ? "hint" : "review",
-      follow,
-    },
-    tools,
-    send,
-    model(env),
-    onEvent,
-  );
-  await db
-    .prepare(
-      `UPDATE coach_usage SET prompt_tokens = prompt_tokens + ?,
-           completion_tokens = completion_tokens + ?,
-           cost_micros = cost_micros + ? WHERE day = ?`,
-    )
-    .bind(
-      turn.spent.prompt_tokens,
-      turn.spent.completion_tokens,
-      Math.round(turn.spent.cost * 1e6),
-      today(),
-    )
-    .run();
-  await options?.onConsume?.(turn);
-  if (!follow && (turn.text || turn.why === "silent"))
+        )
+        .bind(
+          today(),
+          options?.paid?.() && env.COACH_DAILY_CALLS === undefined
+            ? Number.MAX_SAFE_INTEGER
+            : cap(env),
+        )
+        .first());
+    if (!room) {
+      await bump(db, "refused");
+      const notice =
+        "Coaching is paused for today. Try again after midnight UTC. You can still play and read the board.";
+      onEvent?.({
+        type: "done",
+        text: null,
+        why: "capped",
+        code: "capped",
+        notice,
+      });
+      return { text: null, source: "capped", guard, code: "capped", notice };
+    }
+    const turn = await coach(
+      env,
+      {
+        size: pos.size,
+        mover: pos.turn === 1 ? "Black" : "White",
+        played: isHint ? undefined : vertex(played, pos.size),
+        move_number: pos.moves.length + 1,
+        voice: effectiveVoice,
+        history: isHint ? 0 : history,
+        mode: isHint ? "hint" : "review",
+        follow,
+      },
+      tools,
+      send,
+      model(env),
+      onEvent,
+    );
     await db
       .prepare(
-        "INSERT OR IGNORE INTO glosses (key, text, created) VALUES (?, ?, ?)",
+        `UPDATE coach_usage SET prompt_tokens = prompt_tokens + ?,
+           completion_tokens = completion_tokens + ?,
+           cost_micros = cost_micros + ? WHERE day = ?`,
       )
-      .bind(key, turn.text ?? "", Date.now())
+      .bind(
+        turn.spent.prompt_tokens,
+        turn.spent.completion_tokens,
+        Math.round(turn.spent.cost * 1e6),
+        today(),
+      )
       .run();
-  else if (!turn.text && turn.why !== "silent") failed(turn.why ?? "no answer");
-  onEvent?.({
-    type: "done",
-    text: turn.text,
-    why: turn.why,
-    coaching: options?.snapshot ? await options.snapshot() : undefined,
-  });
-  return { text: turn.text, source: "model", turn, guard };
+    await options?.onConsume?.(turn);
+    if (!follow && (turn.text || turn.why === "silent"))
+      await db
+        .prepare(
+          "INSERT OR IGNORE INTO glosses (key, text, created) VALUES (?, ?, ?)",
+        )
+        .bind(key, turn.text ?? "", Date.now())
+        .run();
+    else if (!turn.text && turn.why !== "silent")
+      failed(turn.why ?? "no answer");
+    onEvent?.({
+      type: "done",
+      text: turn.text,
+      why: turn.why,
+      coaching: options?.snapshot ? await options.snapshot() : undefined,
+    });
+    return { text: turn.text, source: "model", turn, guard };
+  }
 }
 
 /** Coaching use by day, newest first, for whoever watches the spend. */

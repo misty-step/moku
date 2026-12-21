@@ -46,6 +46,10 @@ export function scoringHistory(replayToken?: string) {
           !black && white,
           "Only the engine's count can finish",
         );
+        const local: Game = { ...game, mode: "local" };
+        assert(!finished(accept(local, dead, undefined)));
+        assert.deepEqual(accept(local, dead, proposal).dead, dead);
+        assert(finished(accept(local, dead, proposal)));
         assert(!finished(accept(game, dead, undefined)));
         assert(finished(accept(game, dead, null)));
       }

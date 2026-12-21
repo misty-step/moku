@@ -167,8 +167,9 @@ export function Insight({
         panel.current.closest(".table")?.scrollIntoView({ block: "start" });
     }
   }, [active, pending, error, dialogue.summary, dialogue.reviewing]);
+  const answering = considering || streaming;
   const askQuestion = (q: string, force?: number[]) => {
-    if (!q.trim()) return;
+    if (answering || !q.trim()) return;
     void ask(q.trim(), force);
     setQuestion("");
   };
@@ -264,7 +265,12 @@ export function Insight({
                 <button
                   type="button"
                   className="plain tinted"
-                  disabled={!!pending || dialogue.moves < 3 || fairUseReached}
+                  disabled={
+                    answering ||
+                    !!pending ||
+                    dialogue.moves < 3 ||
+                    fairUseReached
+                  }
                   onClick={dialogue.review}
                 >
                   {dialogue.reviewing
@@ -402,8 +408,8 @@ export function Insight({
           )}
           {read.pass !== undefined && !read.game?.final && (
             <p className="played">
-              With no stones marked dead after a pass:{" "}
-              {winner(read.pass)} would win by {half(read.pass)}.
+              With no stones marked dead after a pass: {winner(read.pass)} would
+              win by {half(read.pass)}.
             </p>
           )}
           {read.game?.final ? (
@@ -481,6 +487,7 @@ export function Insight({
                       {base.game && base.game.move !== base.lines[0].move ? (
                         <button
                           type="button"
+                          disabled={answering}
                           onClick={() =>
                             askQuestion(
                               "Why not " + point(base.game!.move, size) + "?",
@@ -494,6 +501,7 @@ export function Insight({
                         base.lines[1] && (
                           <button
                             type="button"
+                            disabled={answering}
                             onClick={() =>
                               askQuestion(
                                 "What if I play " +
@@ -510,6 +518,7 @@ export function Insight({
                       {chosen && (
                         <button
                           type="button"
+                          disabled={answering}
                           onClick={() =>
                             askQuestion(
                               "How can they answer " +
@@ -536,7 +545,7 @@ export function Insight({
                       />
                       <button
                         aria-label="Send question"
-                        disabled={!question.trim()}
+                        disabled={answering || !question.trim()}
                       >
                         <ArrowUp />
                       </button>

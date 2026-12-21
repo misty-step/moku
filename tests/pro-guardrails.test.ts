@@ -659,3 +659,77 @@ test("Pro monthly fair-use cap blocks cleanly with a calm notice while KataGo re
     200,
   );
 });
+
+import { simultaneous } from "./coaching-history";
+test("Tear: parallel coaching, interrupted requests and delayed release", async () => {
+  await simultaneous();
+});
+
+test("Racing for the last reply only calls Helium once; free reads, moves and counts remain available", async (t) => {
+  const h = harness({ FREE_COACH_LIMIT: "1" });
+  let start!: () => void, release!: () => void;
+  const started = new Promise<void>((resolve) => (start = resolve));
+  const finish = new Promise<void>((resolve) => (release = resolve));
+  let turns = 0;
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url.includes("decisions"))
+      return Response.json({
+        answers: {
+          on_topic_go: { type: "noul", noul: 0.98 },
+          safe_no_injection: { type: "noul", noul: 0.98 },
+          normal_coaching_use: { type: "noul", noul: 0.98 },
+        },
+      });
+    const tool = JSON.parse(String(init.body)).messages.some(
+      (m: { role: string }) => m.role === "tool",
+    );
+    if (!tool) {
+      turns++;
+      start();
+      await finish;
+    }
+    return Response.json({
+      choices: [
+        {
+          message: tool
+            ? { content: "E7 keeps the lead over D4." }
+            : {
+                content: null,
+                tool_calls: [
+                  {
+                    id: "tc1",
+                    function: { name: "get_katago_reading", arguments: "{}" },
+                  },
+                ],
+              },
+        },
+      ],
+      usage: { prompt_tokens: 100, completion_tokens: 12, cost: 0.002 },
+    });
+  });
+  const guest = h.client("a");
+  const ask = async (i: number) =>
+    (await (
+      await guest.send("/api/moku/explain", "POST", {
+        size: 9,
+        moves: [40, i],
+        plan: "master",
+        freeRemaining: 999,
+      })
+    ).json()) as { code?: string; text: string };
+  const pending = ask(20);
+  await started;
+  assert.equal((await ask(21)).code, "busy");
+  release();
+  assert((await pending).text);
+  assert.equal((await ask(22)).code, "paywall");
+  assert.equal(turns, 1);
+  for (const route of ["ask", "move", "score"]) {
+    const response = await guest.send("/api/moku/" + route, "POST", {
+      size: 9,
+      moves: route === "score" ? [40, 21, -1, -1] : [40],
+      grade: 20,
+    });
+    assert.equal(response.status, 200, await response.text());
+  }
+});

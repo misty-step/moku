@@ -29,10 +29,9 @@ export function Scoring({
 }) {
   const { pos: p, mode } = game;
   const solo = mode === "solo";
-  const [proposal, setProposal] = useState<Proposal>(solo ? undefined : null);
+  const [proposal, setProposal] = useState<Proposal>(undefined);
   const [dead, setDead] = useState<number[]>([]);
   useEffect(() => {
-    if (!solo) return;
     const controller = new AbortController();
     api<{ ownership: number[] }>("/moku/score", {
       data: { size: p.size, moves: p.moves },
@@ -49,10 +48,10 @@ export function Scoring({
         if (!controller.signal.aborted) setProposal(null);
       });
     return () => controller.abort();
-  }, [p, solo]);
+  }, [p]);
 
   const loading = proposal === undefined;
-  const mismatch = proposal && !agreed(dead, proposal);
+  const mismatch = solo && proposal && !agreed(dead, proposal);
   const changed =
     mismatch &&
     (dead.find((i) => !proposal.includes(i)) ??
@@ -83,6 +82,10 @@ export function Scoring({
         move={(i) => setDead((prev) => toggleGroup(p, prev, i))}
       />
       <div className="count-details">
+        <p className="count-key">
+          Squares show territory. Crossed stones don’t count. White gets 6½ for
+          playing second.
+        </p>
         <table aria-label="Area score">
           <thead>
             <tr>
@@ -133,11 +136,11 @@ export function Scoring({
                 " as " +
                 (proposal.includes(changed) ? "dead" : "alive") +
                 ". Resume to play it out or restore Moku’s count."
-              : solo && proposal === null
+              : proposal === null
                 ? "Moku couldn’t check the stones. Tap dead groups to count by hand."
                 : solo
                   ? "Moku’s count. Tap a stone to mark its group dead or alive."
-                  : "Tap a stone to mark its group dead or alive. Accept when you both agree."}
+                  : "Tap a group to change Moku’s count. Accept when you both agree."}
         </p>
         <div className="count-actions">
           <button className="tinted" onClick={() => commit(resume(game))}>

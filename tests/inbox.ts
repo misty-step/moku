@@ -10,6 +10,41 @@ const call = async (path: string, init: RequestInit = {}) =>
   ).json()) as any;
 
 export async function mailbox() {
+  // Test the actual messages handed to the send_email binding without
+  // requiring an external mailbox or sending real mail from a local Worker.
+  const port = process.env.MOKU_LOCAL_OUTBOX_PORT;
+  if (port && /^\d+$/.test(port)) {
+    const url =
+      "http://127.0.0.1:" +
+      port +
+      "/cdn-cgi/local/explorer/api/local/email/sending";
+    const address = crypto.randomUUID() + "@example.invalid";
+    const seen = new Set<string>();
+    return {
+      address,
+      async link() {
+        for (let i = 0; i < 40; i++) {
+          const { result } = (await (await fetch(url)).json()) as {
+            result: { to: string[]; messageId: string }[];
+          };
+          const mail = result.find(
+            (m) => m.to.includes(address) && !seen.has(m.messageId),
+          );
+          if (mail) {
+            seen.add(mail.messageId);
+            const detail = (await (
+              await fetch(
+                url + "?email_id=" + encodeURIComponent(mail.messageId),
+              )
+            ).json()) as { result: { text: string } };
+            return detail.result.text.match(/https?:\/\/\S+/)![0];
+          }
+          await new Promise((done) => setTimeout(done, 500));
+        }
+        throw new Error("No sign-in message in the local Worker outbox");
+      },
+    };
+  }
   const domains = await call("/domains");
   const address = `t${crypto.randomUUID().slice(0, 12)}@${(domains["hydra:member"] ?? domains)[0].domain}`;
   const password = crypto.randomUUID();

@@ -12,10 +12,19 @@ const moves = [
 ];
 const browser = await chromium.launch({ channel: "chrome", headless: false });
 try {
-  for (const width of [1280, 390])
+  for (const [width, height] of [
+    [1280, 844],
+    [390, 844],
+    [960, 720],
+    [1024, 768],
+    [1100, 760],
+    [1180, 720],
+    [1440, 900],
+  ])
     for (const colorScheme of ["light", "dark"] as const) {
       const page = await browser.newPage({
-        viewport: { width, height: 844 },
+        viewport: { width, height },
+        userAgent: "Mozilla/5.0 Chrome/150 Safari/537.36 MistyStep-QA/1.0",
         colorScheme,
       });
       const errors: string[] = [];
@@ -73,6 +82,11 @@ try {
       assert((await page.locator(".cross").count()) > 0);
       assert((await page.locator(".land").count()) > 0);
       await shot("count");
+      if (width >= 960) {
+        const board = (await page.locator(".board").boundingBox())!;
+        const tally = (await page.locator(".count-details").boundingBox())!;
+        assert(board.width >= 470 && board.x + board.width < tally.x);
+      }
       const initial = await layout();
       const before = await page.locator(".count-heading strong").innerText();
       await stones.nth(38).press("Enter");
@@ -122,6 +136,36 @@ try {
       await stones.nth(1).click();
       await click("Accept score");
       assert.deepEqual((await saved()).dead, [1, 2]);
+      // Settled walls, White A8 trapped in Black territory, E5 neutral.
+      await page.evaluate(() => {
+        localStorage.games = JSON.stringify([
+          {
+            id: "walls",
+            mode: "local",
+            updated: Date.now(),
+            pos: {
+              size: 9,
+              moves: [
+                2, 5, 11, 14, 20, 23, 29, 32, 38, 41, 47, 50, 56, 59, 65, 68,
+                74, 77, 3, 9,
+              ],
+            },
+          },
+        ]);
+      });
+      await page.reload();
+      await click("Pass", "Pass");
+      await ready();
+      assert.equal(await stones.nth(9).locator(".cross").count(), 1);
+      assert.equal(await stones.nth(40).locator(".land").count(), 0);
+      assert.deepEqual(
+        await page.locator(".count-details td:last-child").allTextContents(),
+        ["28", "42½"],
+      );
+      await shot("walls");
+      await stones.nth(9).click();
+      await click("Accept score");
+      assert.deepEqual((await saved()).dead, []);
       await page.route("**/api/moku/score", (r) => r.abort());
       await page.evaluate((moves) => {
         localStorage.games = JSON.stringify([

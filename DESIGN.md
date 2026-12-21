@@ -48,5 +48,6 @@ After two passes players want to know who leads, which stones no longer count,
 and how to challenge a call without losing the position. Keep the goban in
 view. A cross on a faded stone marks death; small squares show territory,
 with shared points left bare. Put the margin opposite Scoring, align each
-part of the count under the board, and reserve room for the reason and the
+part of the count beside the board on laptops (820px and up), stack the
+count below on phones, and reserve room for the reason and the
 two choices even while Moku reads. Never animate a disputed count into a win.
