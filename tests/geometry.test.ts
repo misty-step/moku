@@ -58,20 +58,6 @@ test("a press means the closest intersection, out to the wood past the corners",
   }
 });
 
-test("a finger beside a stone settles on the closest free point, never far away", () => {
-  const taken = new Set([40]);
-  const free = (i: number) => !taken.has(i);
-  // On E5's stone but leaning right: F5.
-  assert.equal(nearest(4.3 / 8, 4.05 / 8, 9, free), 41);
-  // Directly on a point it may use, nothing moves.
-  assert.equal(nearest(3.4 / 8, 4 / 8, 9, free), 39);
-  // Nothing suitable within a line: say what was pressed and let it be refused.
-  assert.equal(
-    nearest(0.5, 0.5, 9, () => false),
-    40,
-  );
-});
-
 test("a refused move says whether it is ko or a stone with no liberties", () => {
   // White A8 and B9 hold the corner: Black A9 has nowhere to breathe.
   const corner = replay(9, [40, 9, 41, 1]);

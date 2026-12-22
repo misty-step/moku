@@ -34,31 +34,9 @@ export const margin = (size: Size) => (size === 19 ? 6 : size === 13 ? 7 : 9);
 /** The point meant by a position on the grid, where (0, 0) is the top left
  * intersection and (1, 1) the bottom right. The wood outside the lines
  * belongs to the nearest edge point, so corners are as easy to hit as the
- * centre. With `wants`, a near miss settles on the closest point that fits,
- * up to one line away. */
-export function nearest(
-  x: number,
-  y: number,
-  size: Size,
-  wants?: (i: number) => boolean,
-): number {
-  const last = size - 1;
-  const clamp = (v: number) => Math.max(0, Math.min(last, v));
-  const gx = clamp(x * last);
-  const gy = clamp(y * last);
-  const cx = Math.round(gx);
-  const cy = Math.round(gy);
-  const direct = cy * size + cx;
-  if (!wants || wants(direct)) return direct;
-  let best = direct;
-  let reach = 1;
-  for (let row = clamp(cy - 1); row <= clamp(cy + 1); row++)
-    for (let col = clamp(cx - 1); col <= clamp(cx + 1); col++) {
-      const away = Math.hypot(col - gx, row - gy);
-      if (away < reach && wants(row * size + col)) {
-        reach = away;
-        best = row * size + col;
-      }
-    }
-  return best;
+ * centre. A taken point stays the point meant: never play next door to it. */
+export function nearest(x: number, y: number, size: Size): number {
+  const line = (v: number) =>
+    Math.round(Math.max(0, Math.min(1, v)) * (size - 1));
+  return line(y) * size + line(x);
 }

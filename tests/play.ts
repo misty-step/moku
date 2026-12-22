@@ -75,6 +75,19 @@ async function finger() {
     await touch("touchStart", grid.x - 8, grid.y + grid.height + 8);
     await touch("touchEnd");
     assert.equal((await moves(page)).at(-1), (size - 1) * size);
+    // A tap on a stone means that stone, not the free point beside it.
+    for (const [x, y] of [
+      [5, 6],
+      [5.3, 6.3],
+    ]) {
+      await touch("touchStart", ...at(x, y));
+      await touch("touchEnd");
+      assert.equal(
+        (await moves(page)).length,
+        2,
+        "A taken point is not a move",
+      );
+    }
     // Sliding off the board changes your mind.
     await touch("touchStart", ...at(0, 0));
     await touch("touchMove", 195, 790);

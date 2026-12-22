@@ -124,16 +124,15 @@ export function Board({
   const legal =
     aim !== null && open(aim) && !marking && (onlyMarks || !!play(p, aim));
 
-  /** The point an event means. A finger settles on the closest usable point;
-   * a cursor is taken at its word. */
-  function under(e: PointerEvent | MouseEvent, settle: boolean) {
+  /** The point an event means, free or not. */
+  function under(e: PointerEvent | MouseEvent) {
     const r = lines.current!.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
     // More than a board margin away means the finger has left to cancel.
     const slack = margin(n) / 60;
     if (x < -slack || y < -slack || x > 1 + slack || y > 1 + slack) return null;
-    return nearest(x, y, n, settle ? open : undefined);
+    return nearest(x, y, n);
   }
   function pointAt(i: number | null) {
     if (i === aim) return;
@@ -142,7 +141,7 @@ export function Board({
     if (i !== null && !marking && open(i)) breath();
   }
   function reach(e: PointerEvent) {
-    const i = under(e, true);
+    const i = under(e);
     const r = lines.current!.getBoundingClientRect();
     const cell = r.width / (n - 1);
     // Near the top of the screen there is no room above the finger.
@@ -183,13 +182,13 @@ export function Board({
         reach(e);
       }}
       onPointerMove={(e) => {
-        if (e.pointerType !== "touch") pointAt(under(e, false));
+        if (e.pointerType !== "touch") pointAt(under(e));
         else if (touch.current.down && e.isPrimary) reach(e);
       }}
       onPointerUp={(e) => {
         if (!touch.current.down || !e.isPrimary) return;
         touch.current.lifted = e.timeStamp;
-        const i = under(e, true);
+        const i = under(e);
         lift();
         place(i);
       }}
@@ -202,7 +201,7 @@ export function Board({
         if (e.timeStamp - touch.current.lifted < 700) return;
         const key = (e.target as Element).closest<HTMLElement>(".intersection");
         if (!e.detail && key) place(Number(key.dataset.at));
-        else place(under(e, touch.current.finger));
+        else place(under(e));
       }}
     >
       <Surface finish={finish} />
