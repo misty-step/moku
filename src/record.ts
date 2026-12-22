@@ -1,14 +1,12 @@
 // What a stored game record says on its own: who won, how the rank moved, its
 // SGF, and the plain facts around each mistake the engine marked. The coach's
 // tools and the personal API both read games through here.
-import { komi, replay } from "./go";
+import { komi, replay, score } from "./go";
 import { vertex } from "./kata";
 import { rankName, standing, type Checkpoint } from "./rank";
-import { counted, finished, result, won } from "./study";
-import { score } from "./go";
+import { color, counted, finished, result, won } from "./study";
 import type { Color, Game, Position, Stored } from "./types";
 
-const name = (c: Color) => (c === 1 ? "Black" : "White");
 const iso = (t?: number) => (t ? new Date(t).toISOString() : null);
 const round = (n: number, places = 1) => Number(n.toFixed(places));
 
@@ -28,7 +26,7 @@ const seat = (g: Game): Color | null =>
 export function outcome(g: Game) {
   if (!finished(g)) return null;
   const lost = g.resigned || g.online?.timeout;
-  const s = score(g.pos,g.dead);
+  const s = score(g.pos, g.dead);
   const winner: Color = lost
     ? ((3 - lost) as Color)
     : s.black > s.white
@@ -36,7 +34,7 @@ export function outcome(g: Game) {
       : 2;
   const mine = seat(g);
   return {
-    winner: name(winner),
+    winner: color(winner),
     by: g.resigned ? "resignation" : lost ? "time" : "points",
     margin: lost ? null : Math.abs(s.black - s.white),
     text: result(g),
@@ -83,7 +81,7 @@ export function summary(g: Game, steps: ReturnType<typeof ledger>["steps"]) {
       correspondence: "friend, correspondence",
     }[g.mode],
     board_size: g.pos.size,
-    you_played: mine ? name(mine) : "both colours",
+    you_played: mine ? color(mine) : "both colours",
     status: finished(g) ? "finished" : "in progress",
     moves_played: g.pos.moves.length,
     started_at: iso(g.started),
@@ -155,7 +153,7 @@ function owned(games: Game[]) {
           .map((m) => ({
             ply: m.ply,
             move_number: m.ply + 1,
-            colour: name(((m.ply % 2) + 1) as Color),
+            colour: color(((m.ply % 2) + 1) as Color),
             played: vertex(moves[m.ply], size),
             engine_choice: vertex(m.best, size),
             points_lost: round(m.loss),

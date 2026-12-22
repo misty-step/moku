@@ -1,148 +1,67 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
+import { margin, nearest, point, stars } from "./geometry";
+import { play } from "./go";
+import { Surface, type Finish, type StoneStyle } from "./materials";
 import { breath } from "./sound";
-import { point } from "./teacher";
-import type { Position, Cell } from "./types";
+import type { LineStone } from "./teacher";
+import type { Cell, Position } from "./types";
 
-export const finishes = [
-  "Kaya",
-  "Hinoki",
-  "Walnut",
-  "Archival Paper",
-  "Celadon",
-  "Basalt",
-  "Indigo",
-  "Manaburn",
-] as const;
-export type Finish = (typeof finishes)[number];
+/** Why a group stands out while counting: Moku can't call it, or the players
+ * have changed Moku's call. */
+export type Flag = "unsure" | "disputed";
 
-export const stoneStyles = [
-  { id: "classic", name: "Classic", sub: "Slate & Clamshell" },
-  { id: "matte", name: "Matte", sub: "Obsidian & Alabaster" },
-  { id: "manaburn", name: "Manaburn", sub: "Vermilion Accent" },
-] as const;
-export type StoneStyle = (typeof stoneStyles)[number]["id"];
-
-export interface LineStone {
-  num: number;
-  color: Cell;
-  current?: boolean;
-}
-
-// How each surface is made: long wood fibres, dyed cloth, pooled glaze,
-// architectural halftone cotton-paper, or plain mineral fleck.
-const make: Record<
-  Finish,
-  ["wood" | "weave" | "glaze" | "fleck" | "halftone", number]
-> = {
-  Kaya: ["wood", 1],
-  Hinoki: ["wood", 0.72],
-  Walnut: ["wood", 0.95],
-  Indigo: ["weave", 1],
-  Celadon: ["glaze", 1],
-  Basalt: ["fleck", 1],
-  "Archival Paper": ["fleck", 1],
-  Manaburn: ["halftone", 1],
-};
-
-// Cut long, gently wandering fibres from a common grain. Cache the tile once per finish.
-const tiles = new Map<Finish, HTMLCanvasElement>();
-function grain(finish: Finish) {
-  const cached = tiles.get(finish);
-  if (cached) return cached;
-  const tile = document.createElement("canvas"),
-    n = 1024;
-  tile.width = tile.height = n;
-  const ctx = tile.getContext("2d")!;
-  const bitmap = ctx.createImageData(n, n);
-  let seed = 2179;
-  const noise = () => (seed = Math.imul(seed, 16807) >>> 0) / 4294967296 - 0.5;
-  const ribbon = Array.from({ length: n + 128 }, () => noise());
-  const [kind, depth] = make[finish];
-  const wood = kind === "wood";
-  for (let y = 0; y < n; y++) {
-    const shift = 2 * Math.sin(y * 0.006) + 0.8 * Math.sin(y * 0.018);
-    for (let x = 0; x < n; x++) {
-      const u =
-        x +
-        50 +
-        shift * (0.65 + 0.55 * Math.sin(x * 0.014)) +
-        6 * Math.sin(x * 0.023 + y * 0.004);
-      const ix = Math.floor(u);
-      const fiber = ribbon[ix] * (ix + 1 - u) + ribbon[ix + 1] * (u - ix);
-      const ring = Math.sin(u * 0.32 + 2 * Math.cos(u * 0.09));
-      const fleck = noise();
-      let pigment = fleck;
-      if (wood)
-        pigment =
-          (fiber * 0.61 +
-            ring * 0.18 +
-            Math.sin(u * 0.067) * 0.12 +
-            fleck * 0.55) *
-          depth;
-      else if (kind === "weave")
-        pigment =
-          Math.sin((x * Math.PI) / 3) * Math.sin((y * Math.PI) / 3) * 0.75 +
-          fleck * 0.5;
-      else if (kind === "glaze")
-        pigment =
-          fleck * 0.35 +
-          0.5 *
-            Math.sin(x * 0.011 + 3 * Math.sin(y * 0.004)) *
-            Math.sin(y * 0.013 + 2 * Math.sin(x * 0.005));
-      else if (kind === "halftone") {
-        // Subtle archival paper grain with whisper-quiet editorial screen cadence.
-        const dot =
-          ((x + (y & 4)) % 8 === 0 && y % 8 === 0 ? -0.45 : 0) +
-          Math.sin(x * 0.015) * Math.sin(y * 0.015) * 0.14;
-        pigment = fleck * 0.36 + dot;
-      }
-      const k = (y * n + x) * 4;
-      bitmap.data[k] = pigment > 0 ? 255 : 51;
-      bitmap.data[k + 1] = pigment > 0 ? 246 : 30;
-      bitmap.data[k + 2] = pigment > 0 ? 206 : 13;
-      bitmap.data[k + 3] =
-        Math.abs(pigment) * (wood ? 52 : kind === "halftone" ? 28 : 34);
-    }
-  }
-  ctx.putImageData(bitmap, 0, 0);
-  tiles.set(finish, tile);
-  return tile;
-}
-export function Surface({ finish }: { finish: Finish }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const canvas = ref.current!;
-    const swatch = canvas.clientWidth < 120;
-    const n = swatch ? 120 : 1024;
-    canvas.width = canvas.height = n;
-    const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(grain(finish), 0, 0, n, n);
-    // Give the Manaburn board swatch its unmistakable editorial hairline + vermilion hoshi mark.
-    if (swatch && finish === "Manaburn") {
-      ctx.strokeStyle = "rgba(36, 34, 29, 0.34)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, n / 2);
-      ctx.lineTo(n, n / 2);
-      ctx.moveTo(n / 2, 0);
-      ctx.lineTo(n / 2, n);
-      ctx.stroke();
-      ctx.fillStyle = "#d23f1e";
-      ctx.beginPath();
-      ctx.arc(n / 2, n / 2, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }, [finish]);
-  return <canvas aria-hidden ref={ref} data-finish={finish} />;
-}
-
-/** Tactile paired Black + White stone preview swatch for Settings and the dock. */
-export function StoneSwatch({ styleId }: { styleId: StoneStyle }) {
+/** What a thumb covers: the lines and stones around the aimed point, enlarged
+ * and lifted clear of the hand. */
+function Loupe({ p, at, beside }: { p: Position; at: number; beside: number }) {
+  const n = p.size;
+  const x = at % n;
+  const y = Math.floor(at / n);
+  const near = p.board.flatMap((cell, i) =>
+    cell && Math.abs((i % n) - x) <= 3 && Math.abs(Math.floor(i / n) - y) <= 3
+      ? [{ i, cell }]
+      : [],
+  );
   return (
-    <span className="stone-chip" data-stones={styleId} aria-hidden>
-      <span className="stone c1 last" />
-      <span className="stone c2" />
-    </span>
+    <div
+      className="loupe"
+      data-beside={beside || undefined}
+      style={
+        {
+          "--x": (x / (n - 1)) * 100 + "%",
+          "--y": (y / (n - 1)) * 100 + "%",
+          "--side": beside,
+        } as CSSProperties
+      }
+      aria-hidden
+    >
+      <svg viewBox={`${x - 2.7} ${y - 2.7} 5.4 5.4`}>
+        {Array.from({ length: n }, (_, i) => (
+          <path key={i} d={`M0 ${i}H${n - 1}M${i} 0V${n - 1}`} />
+        ))}
+        {stars(n).map(([sx, sy]) => (
+          <circle key={sx + "-" + sy} className="dot" cx={sx} cy={sy} r=".09" />
+        ))}
+        {near.map(({ i, cell }) => (
+          <circle
+            key={i}
+            className={"m" + cell}
+            cx={i % n}
+            cy={Math.floor(i / n)}
+            r=".47"
+          />
+        ))}
+        {!p.board[at] && (
+          <circle className={"next m" + p.turn} cx={x} cy={y} r=".47" />
+        )}
+      </svg>
+      <b>{point(at, n)}</b>
+    </div>
   );
 }
 
@@ -155,7 +74,8 @@ export function Board({
   coordinates,
   territory,
   dead,
-  marking,
+  flags,
+  marking = false,
   hint,
   marks,
   onlyMarks = false,
@@ -172,6 +92,7 @@ export function Board({
   coordinates: boolean;
   territory?: Cell[];
   dead?: number[];
+  flags?: Map<number, Flag>;
   marking?: boolean;
   hint?: number;
   onlyMarks?: boolean;
@@ -181,25 +102,113 @@ export function Board({
   focusPoint?: number | null; // synchronized highlight from Ask Moku explanation or steps
   onHoverPoint?: (i: number | null) => void;
 }) {
-  const [focus, setFocus] = useState(40);
   const n = p.size;
+  const step = 100 / (n - 1);
   const indices = Array.from({ length: n }, (_, i) => i);
-  const gap = n === 19 ? 6 : n === 13 ? 7 : 9;
-  const d = 100 / (n - 1);
-  const stars = n === 9 ? [2, 6] : n === 13 ? [3, 9] : [3, 9, 15];
+  const lines = useRef<HTMLDivElement>(null);
+  const [focus, setFocus] = useState<number>();
+  // The point under the cursor or finger, and how it is being pointed at.
+  const [aim, setAim] = useState<number | null>(null);
+  const [thumb, setThumb] = useState<{ tight: boolean; beside: number } | null>(
+    null,
+  );
+  const touch = useRef({ finger: false, down: false, lifted: -1e4 });
+  const entry = Math.min(focus ?? (n * n - 1) / 2, n * n - 1);
+
+  const open = (i: number) =>
+    !locked &&
+    (marking ? !!p.board[i] : !p.board[i]) &&
+    (!onlyMarks || !!marks?.has(i));
+  // A finger can slide to correct itself wherever a stone may be placed.
+  const slides = !locked && !onlyMarks && !marking;
+  const legal =
+    aim !== null && open(aim) && !marking && (onlyMarks || !!play(p, aim));
+
+  /** The point an event means. A finger settles on the closest usable point;
+   * a cursor is taken at its word. */
+  function under(e: PointerEvent | MouseEvent, settle: boolean) {
+    const r = lines.current!.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    // More than a board margin away means the finger has left to cancel.
+    const slack = margin(n) / 60;
+    if (x < -slack || y < -slack || x > 1 + slack || y > 1 + slack) return null;
+    return nearest(x, y, n, settle ? open : undefined);
+  }
+  function pointAt(i: number | null) {
+    if (i === aim) return;
+    setAim(i);
+    onHoverPoint?.(i);
+    if (i !== null && !marking && open(i)) breath();
+  }
+  function reach(e: PointerEvent) {
+    const i = under(e, true);
+    const r = lines.current!.getBoundingClientRect();
+    const cell = r.width / (n - 1);
+    // Near the top of the screen there is no room above the finger.
+    const cramped = e.clientY < 190;
+    setThumb({
+      tight: cell < 30,
+      beside: cramped ? (e.clientX > innerWidth / 2 ? -1 : 1) : 0,
+    });
+    pointAt(i);
+  }
+  function lift() {
+    touch.current.down = false;
+    setThumb(null);
+    pointAt(null);
+  }
+  const place = (i: number | null) => {
+    if (i !== null && open(i)) move(i);
+  };
+
   return (
     <div
       className="board"
       data-finish={finish}
       data-stones={stones}
+      data-slides={slides || undefined}
       style={
-        { "--gap": gap + "%", "--step": d + "%", "--n": n } as CSSProperties
+        {
+          "--gap": margin(n) + "%",
+          "--step": step + "%",
+          "--n": n,
+        } as CSSProperties
       }
-      onPointerLeave={() => onHoverPoint?.(null)}
+      onPointerDown={(e) => {
+        touch.current.finger = e.pointerType === "touch";
+        if (!touch.current.finger || !slides || !e.isPrimary) return;
+        touch.current.down = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        reach(e);
+      }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "touch") pointAt(under(e, false));
+        else if (touch.current.down && e.isPrimary) reach(e);
+      }}
+      onPointerUp={(e) => {
+        if (!touch.current.down || !e.isPrimary) return;
+        touch.current.lifted = e.timeStamp;
+        const i = under(e, true);
+        lift();
+        place(i);
+      }}
+      onPointerCancel={lift}
+      onPointerLeave={() => {
+        if (!touch.current.down) pointAt(null);
+      }}
+      onClick={(e) => {
+        // The lift already played this stone; the click after it is an echo.
+        if (e.timeStamp - touch.current.lifted < 700) return;
+        const key = (e.target as Element).closest<HTMLElement>(".intersection");
+        if (!e.detail && key) place(Number(key.dataset.at));
+        else place(under(e, touch.current.finger));
+      }}
     >
       <Surface finish={finish} />
       <div
         className="lines"
+        ref={lines}
         role="group"
         aria-label={n + " by " + n + " Go board"}
       >
@@ -210,38 +219,33 @@ export function Board({
               vectorEffect="non-scaling-stroke"
               stroke="currentColor"
               strokeWidth={i === 0 || i === n - 1 ? 1.6 : 1.04}
-              d={`M0 ${i * d * 10}h1000 M${i * d * 10} 0v1000`}
+              d={`M0 ${i * step * 10}h1000 M${i * step * 10} 0v1000`}
             />
           ))}
-          {stars.flatMap((x) =>
-            stars.map((y) => (
-              <circle
-                key={x + "-" + y}
-                cx={x * d * 10}
-                cy={y * d * 10}
-                r={n === 19 ? 5 : 7}
-                fill="var(--star, currentColor)"
-              />
-            )),
-          )}
-          {n !== 19 && (
-            <circle cx="500" cy="500" r="7" fill="var(--star, currentColor)" />
-          )}
+          {stars(n).map(([x, y]) => (
+            <circle
+              key={x + "-" + y}
+              cx={x * step * 10}
+              cy={y * step * 10}
+              r={n === 19 ? 5 : 7}
+              fill="var(--star, currentColor)"
+            />
+          ))}
         </svg>
         {coordinates && (
           <div className="coords" aria-hidden>
             {indices.map((i) => (
               <span key={i}>
-                <b style={{ left: i * d + "%", top: "var(--offset)" }}>
+                <b style={{ left: i * step + "%", top: "var(--offset)" }}>
                   {point(i, n)[0]}
                 </b>
-                <b style={{ left: i * d + "%", bottom: "var(--offset)" }}>
+                <b style={{ left: i * step + "%", bottom: "var(--offset)" }}>
                   {point(i, n)[0]}
                 </b>
-                <b style={{ top: i * d + "%", left: "var(--offset)" }}>
+                <b style={{ top: i * step + "%", left: "var(--offset)" }}>
                   {n - i}
                 </b>
-                <b style={{ top: i * d + "%", right: "var(--offset)" }}>
+                <b style={{ top: i * step + "%", right: "var(--offset)" }}>
                   {n - i}
                 </b>
               </span>
@@ -254,21 +258,23 @@ export function Board({
           const stepped = line?.get(i);
           const synced = focusPoint === i;
           const removed = dead?.includes(i);
-          const blocked =
-            locked ||
-            (marking ? !cell : !!cell) ||
-            (onlyMarks && !marks?.has(i));
+          const flag = flags?.get(i);
           return (
             <button
               key={i}
+              data-at={i}
               className={"intersection" + (synced ? " synced" : "")}
-              data-next={!blocked && !cell ? p.turn : 0}
-              style={{ left: x * d + "%", top: y * d + "%" }}
-              tabIndex={Math.min(focus, n * n - 1) === i ? 0 : -1}
+              style={{ left: x * step + "%", top: y * step + "%" }}
+              tabIndex={entry === i ? 0 : -1}
               aria-label={
                 point(i, n) +
                 (cell === 1 ? ", Black" : cell === 2 ? ", White" : "") +
                 (removed ? ", marked dead" : "") +
+                (flag === "unsure"
+                  ? ", unsettled"
+                  : flag
+                    ? ", changed from Moku’s count"
+                    : "") +
                 (marking && cell ? ", toggle group" : "") +
                 (territory?.[i]
                   ? territory[i] === 1
@@ -283,19 +289,15 @@ export function Board({
                     marks.get(i)
                   : "")
               }
-              aria-disabled={blocked}
-              onClick={() => {
-                if (!blocked) move(i);
-              }}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") {
-                  if (!cell && !blocked) breath();
-                  onHoverPoint?.(i);
-                }
-              }}
-              onFocus={() => {
+              aria-disabled={!open(i)}
+              onFocus={(e) => {
                 setFocus(i);
+                if (e.currentTarget.matches(":focus-visible")) setAim(i);
                 onHoverPoint?.(i);
+              }}
+              onBlur={() => {
+                setAim(null);
+                onHoverPoint?.(null);
               }}
               onKeyDown={(e) => {
                 let to = i;
@@ -338,8 +340,14 @@ export function Board({
               ) : territory?.[i] ? (
                 <span className={"land c" + territory[i]} />
               ) : (
-                !blocked &&
+                aim === i &&
+                legal &&
                 !marks?.has(i) && <span className={"stone ghost c" + p.turn} />
+              )}
+              {flag && (
+                <span className={"flag c" + cell + " " + flag} aria-hidden>
+                  {flag === "unsure" && "?"}
+                </span>
               )}
               {owner &&
                 !territory &&
@@ -358,6 +366,21 @@ export function Board({
             </button>
           );
         })}
+        {thumb && aim !== null && (
+          <>
+            <i
+              className="crosshair"
+              style={
+                {
+                  "--x": (aim % n) * step + "%",
+                  "--y": Math.floor(aim / n) * step + "%",
+                } as CSSProperties
+              }
+              aria-hidden
+            />
+            {thumb.tight && <Loupe p={p} at={aim} beside={thumb.beside} />}
+          </>
+        )}
       </div>
     </div>
   );

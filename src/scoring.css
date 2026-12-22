@@ -1,0 +1,250 @@
+/* Counting: every number keeps its place while ownership is in flight, so
+   nothing jumps when Moku's reading arrives or a call is disputed. */
+.counting {
+  --goban: min(
+    max(300px, 100dvh - 462px),
+    calc(100vw - var(--rail) - 24px),
+    820px
+  );
+}
+.count-heading,
+.count-key,
+.count-actions {
+  display: flex;
+  align-items: center;
+}
+.count-heading {
+  justify-content: space-between;
+  gap: 12px;
+  height: 52px;
+}
+.count-heading h2 {
+  font: 400 30px/1.1 var(--mb-display);
+  letter-spacing: -0.03em;
+}
+.count-heading strong {
+  font-size: 18px;
+}
+.count-details {
+  padding-top: 10px;
+  font-size: 14px;
+}
+.count-key {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.count-key li {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.count-key i {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font: 700 11px/15px var(--mb-sans);
+  text-align: center;
+  background: light-dark(#d9d4c6, #474c52);
+  color: var(--ink);
+}
+.count-key .key-land {
+  width: 9px;
+  height: 9px;
+  margin: 3px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #1f1f1c 50%, #fbfaf4 50%);
+  box-shadow: 0 0 0 1px light-dark(#0003, #fff5);
+}
+.count-key .key-disputed {
+  background: none;
+  box-shadow: inset 0 0 0 2.5px var(--mb-accent);
+}
+.key-dead::before,
+.key-dead::after {
+  content: "";
+  position: absolute;
+  inset: 6.5px 2px;
+  background: var(--mb-accent);
+  rotate: 45deg;
+}
+.key-dead::after {
+  rotate: -45deg;
+}
+.count-details table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+.count-details :is(th, td) {
+  padding: 0;
+  height: 26px;
+  font-weight: 500;
+}
+.count-details thead th {
+  height: 22px;
+  color: var(--muted);
+}
+.count-details tbody tr {
+  border-top: 1px solid var(--line);
+}
+.count-details th:first-child {
+  width: 23%;
+  text-align: left;
+}
+.count-details .stone {
+  display: inline-block;
+  width: 13px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  outline: 1px solid light-dark(#0000, #eee8);
+  outline-offset: -1px;
+}
+.count-details td:last-child {
+  font-weight: 650;
+  font-size: 16px;
+}
+.removed-stones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 6px 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 18px;
+}
+.removed-stones dt {
+  color: var(--muted);
+}
+.count-details p {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: pretty;
+}
+.count-details [role="status"] {
+  min-height: 40px;
+}
+.count-details .count-rule {
+  display: none;
+  color: var(--muted);
+}
+.count-actions {
+  gap: 8px;
+  margin: 8px 0;
+}
+.count-actions button {
+  flex: 2;
+  padding: 0 6px;
+  font-size: 14px;
+}
+.count-actions button:first-child {
+  flex: 1.4;
+}
+
+/* Marks on the stones themselves. */
+.intersection .removed {
+  opacity: 0.42;
+}
+.removed + .land {
+  position: absolute;
+}
+.cross {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cross:before,
+.cross:after {
+  content: "";
+  position: absolute;
+  top: 48%;
+  left: 18%;
+  width: 64%;
+  height: max(2px, 5%);
+  background: #ab301a;
+  box-shadow: 0 0 0 1px #fff9;
+  border-radius: 4px;
+  transform: rotate(45deg);
+}
+.cross:after {
+  transform: rotate(-45deg);
+}
+.flag {
+  position: absolute;
+  inset: 3%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  pointer-events: none;
+  font-weight: 700;
+  font-size: calc(100cqw / var(--n) * 0.46);
+  line-height: 1;
+  color: #1b1a16;
+}
+.flag.c1 {
+  color: #fffdf5;
+}
+.flag.disputed {
+  border: max(2px, 0.5cqw) solid var(--mb-accent);
+}
+.stone.last:has(+ .unsure)::after {
+  display: none;
+}
+
+/* From a laptop up the arithmetic sits beside the board. */
+@media (min-width: 820px) and (min-height: 561px) {
+  .counting {
+    --tally-width: clamp(324px, 33vw, 388px);
+    --count-gap: clamp(20px, 3vw, 48px);
+    --goban: min(
+      100dvh - 48px,
+      820px,
+      calc(100vw - var(--rail) - var(--tally-width) - var(--count-gap) - 48px)
+    );
+    display: grid;
+    width: auto;
+    grid-template-columns: var(--goban) var(--tally-width);
+    column-gap: var(--count-gap);
+    grid-template-rows: 1fr auto auto 1fr;
+  }
+  .counting .board {
+    grid-area: 1 / 1 / -1;
+    align-self: center;
+  }
+  .count-heading {
+    grid-area: 2 / 2;
+    align-self: end;
+    border-bottom: 1px solid var(--line);
+  }
+  .count-details {
+    grid-area: 3 / 2;
+  }
+  .count-key {
+    margin-bottom: 14px;
+  }
+  .count-details :is(th, td) {
+    height: 34px;
+  }
+  .removed-stones {
+    margin: 10px 0 12px;
+    padding-top: 10px;
+  }
+  .count-details .count-rule {
+    display: block;
+    margin-bottom: 12px;
+  }
+  .count-details [role="status"] {
+    min-height: 60px;
+  }
+}

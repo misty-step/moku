@@ -75,6 +75,11 @@ export function play(p: Position, i: number): Position | null {
   return next;
 }
 
+/** Why a stone can't go on an empty point: it would have no liberties, or it
+ * would bring back an earlier board (ko). */
+export const refusal = (p: Position, i: number) =>
+  play({ ...p, hashes: [] }, i) ? "ko" : "liberties";
+
 export function replay(size: Size, moves: number[]): Position {
   let position = initial(size);
   for (const i of moves) {

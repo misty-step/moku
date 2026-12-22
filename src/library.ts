@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { readGame } from "./online";
 import { finished, fresh } from "./study";
-import { replay } from "./go";
+import { unpack } from "./record";
 import type { Game } from "./types";
 
 /** A game as it is stored and synced: the move record, not the derived board. */
@@ -9,15 +9,12 @@ export const pack = (g: Game) => ({
   ...g,
   pos: { size: g.pos.size, moves: g.pos.moves },
 });
-const unpack = (g: Game): Game => ({
-  ...g,
-  pos: replay(g.pos.size, g.pos.moves),
-});
-
 function load(): Game[] {
   try {
     const saved: Game[] = JSON.parse(localStorage.games || "[]");
-    if (saved.length) return saved.map(unpack);
+    // One record that can't be replayed must not cost the player the others.
+    const games = saved.map(unpack).filter((g): g is Game => !!g);
+    if (games.length) return games;
   } catch {
     /* Corrupt or unavailable browser storage: start a board in memory. */
   }
@@ -78,14 +75,12 @@ export function useLibrary() {
       for (const r of remote) {
         const mine = next.find((g) => g.id === r.id);
         if (mine && mine.updated >= r.updated) continue;
-        try {
-          const game = unpack(r);
-          next = mine
-            ? next.map((g) => (g.id === r.id ? game : g))
-            : [...next, game];
-        } catch {
-          /* A record this version can't replay is left where it is. */
-        }
+        // A record this version can't replay is left where it is.
+        const game = unpack(r);
+        if (!game) continue;
+        next = mine
+          ? next.map((g) => (g.id === r.id ? game : g))
+          : [...next, game];
       }
       return next;
     });

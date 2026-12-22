@@ -276,26 +276,12 @@ test("engine calls need a browser key, a readable position and stay within the r
 });
 
 /** A stand-in for the model: it calls the tools named, then says `words`. */
-function scripted(words: string, tools = ["get_katago_reading"]) {
+function scripted(words: string) {
   const asked: any[] = [];
   const reply = (body: any) => {
     asked.push(body);
-    const called = body.messages.some((m: any) => m.role === "tool");
     return Response.json({
-      choices: [
-        {
-          message:
-            called || !tools.length
-              ? { content: words }
-              : {
-                  content: null,
-                  tool_calls: tools.map((name, i) => ({
-                    id: "call" + i,
-                    function: { name, arguments: "{}" },
-                  })),
-                },
-        },
-      ],
+      choices: [{ message: { content: words } }],
       usage: { prompt_tokens: 400, completion_tokens: 20, cost: 0.001 },
     });
   };
@@ -349,7 +335,7 @@ test("a coach that fails is reported, and Moku just says nothing", async (t) => 
   assert.equal(event.release, "abc123");
 });
 
-test("the coach reads the position through its tools, and its words are checked against them", async (t) => {
+test("the coach is given KataGo's reading, and its words are checked against it", async (t) => {
   const s = station({ OPENROUTER_API_KEY: "sk-test", FREE_COACH_LIMIT: "10" }, engine);
   let model = scripted("E7 keeps the corner; G3 gives up 3 points.");
   t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) =>
@@ -367,13 +353,11 @@ test("the coach reads the position through its tools, and its words are checked 
     await ask([40, 20]),
     "E7 keeps the corner; G3 gives up 3 points.",
   );
-  const [first, second] = model.asked;
+  const [first] = model.asked;
+  assert.equal(model.asked.length, 1, "One request answers one move");
   assert.equal(first.model, "google/gemini-helium");
-  // A guest has no history, so only the engine's reading is on offer.
-  assert.deepEqual(
-    first.tools.map((x: any) => x.function.name),
-    ["get_katago_reading"],
-  );
+  // A guest has no history, so there is nothing further to look up.
+  assert.equal(first.tools, undefined);
   assert.match(
     first.messages[1].content,
     /Black, the player, just played G3 as move 3\./,
@@ -383,8 +367,10 @@ test("the coach reads the position through its tools, and its words are checked 
     /Coach: Moku points out a better move/,
   );
   assert.match(first.messages[1].content, /guest with no stored games/);
-  // What the tool handed back is the engine's own reading of that position.
-  const reading = JSON.parse(second.messages.at(-1).content);
+  // The reading is the engine's own, of that position.
+  const reading = JSON.parse(
+    first.messages.at(-1).content.replace(/^KataGo's reading: /, ""),
+  );
   assert.equal(s.queries.at(-1).maxVisits, 80);
   assert.deepEqual(s.queries.at(-1).analyzeTurns, [2, 3]);
   assert.equal(reading.to_play, "Black");
@@ -406,9 +392,6 @@ test("the coach reads the position through its tools, and its words are checked 
   assert.equal(await ask([40, 21]), null);
   model = scripted("E7 was worth 40 points more.");
   assert.equal(await ask([40, 22]), null);
-  // So is one from a model that never looked.
-  model = scripted("E7 is bigger than G3.", []);
-  assert.equal(await ask([40, 23]), null);
   // The model may decide the move deserves no comment at this setting.
   model = scripted("SILENT");
   assert.equal(await ask([40, 24], "key"), null);
@@ -472,7 +455,7 @@ test("a coaching turn is paid for once per move, within a visitor's limit and th
       if (String(url).includes("/api/alpha/decisions")) return guardPass();
       if (String(url).includes("openrouter.ai")) {
         const body = JSON.parse(init.body as string);
-        if (body.messages.length === 2) turns++;
+        turns++;
         return scripted("E7 takes the centre.").reply(body);
       }
       s.sent.push({ url: String(url), body: String(init.body), type: null });
@@ -506,16 +489,16 @@ test("a coaching turn is paid for once per move, within a visitor's limit and th
   assert.equal(seen.daily_turn_limit, 2);
   assert.equal(seen.model, "google/gemini-helium");
   assert.equal(seen.guard_model, "liquid/d1.3-ultra");
-  // Each turn was two requests to the model: one to call the tool, one to answer.
+  // Each turn was one request to the model, with the reading already in it.
   assert.deepEqual(seen.days, [
     {
       day: new Date().toISOString().slice(0, 10),
       turns: 2,
       cached: 2,
       refused: 2,
-      prompt_tokens: 1600,
-      completion_tokens: 80,
-      cost_usd: 0.004,
+      prompt_tokens: 800,
+      completion_tokens: 40,
+      cost_usd: 0.002,
       guard_checks: 3,
       guard_blocked: 0,
       guard_cost_usd: 0.000015,
@@ -532,10 +515,10 @@ test("a coaching turn is paid for once per move, within a visitor's limit and th
       e.properties.project,
     ]);
   assert.deepEqual(events, [
-    ["model", "get_katago_reading", 0.002, "moku"],
+    ["model", "get_katago_reading", 0.001, "moku"],
     ["saved", undefined, undefined, "moku"],
     ["busy", undefined, undefined, "moku"],
-    ["model", "get_katago_reading", 0.002, "moku"],
+    ["model", "get_katago_reading", 0.001, "moku"],
     ["capped", undefined, undefined, "moku"],
     ["saved", undefined, undefined, "moku"],
   ]);

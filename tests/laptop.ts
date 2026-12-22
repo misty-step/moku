@@ -27,7 +27,10 @@ try {
     [960, 720],
     [1180, 720],
     [1440, 900],
+    [720, 800],
+    [640, 760],
     [390, 844],
+    [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
     const backgrounds = new Set();
@@ -70,7 +73,7 @@ try {
           state.panel.bottom <= height,
       );
       assert(
-        width < 820
+        width < 640
           ? state.panel.top >= state.dock.bottom
           : state.board.right < state.panel.left,
       );

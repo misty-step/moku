@@ -194,11 +194,6 @@ const describe = {
       required: ["moves"],
     },
   },
-  get_katago_reading: {
-    description:
-      "KataGo's reading of the position: where every stone stands, the win chance and point lead with best play, how the played move compares (if one was played), the engine's top five candidate moves with the line it expects after each, and any points whose likely owner shifted most. All figures are from the mover's side.",
-    parameters: { type: "object", properties: {} },
-  },
   get_recent_games: {
     description:
       "This player's most recent stored games, newest first: board size, result, rank, and the moves of theirs KataGo marked as mistakes when they were played.",
@@ -225,6 +220,24 @@ const voices = {
   coach:
     "Coach: Moku points out a better move whenever one was worth learning.",
 };
+const levels = {
+  beginner: "a beginner, 30 to 15 kyu",
+  kyu: "a club player, 14 to 1 kyu",
+  dan: "a dan player",
+};
+type Level = keyof typeof levels;
+/** How to pitch a lesson, from the player's grade. Undefined for someone Moku
+ * has not played enough to place. */
+export const levelOf = (grade?: number): Level | undefined =>
+  grade === undefined || !Number.isFinite(grade)
+    ? undefined
+    : grade > 14.5
+      ? "beginner"
+      : grade > 0.5
+        ? "kyu"
+        : "dan";
+const pitch = `When you are told the player's level, match it; without one, assume a beginner may be reading. For a beginner, give the plain idea and say what it does on the board: which stones it connects, saves, surrounds or cuts. A club player knows ordinary Go words such as sente, shape and thickness. With a dan player be exact and sparing: name the exchange or follow-up that decides it and skip the basics. Never sound surer than the reading: when the top moves are within about a point of each other, say the choice is open.`;
+
 const instructions = `You are Moku, a calm Go teacher sitting across the board from a learner. The player has just moved, and you decide whether that move deserves a word from you and, if it does, what will help them most.
 
 The player reads your words after the opponent has already answered, so the move you are discussing is in the past and the board has changed since. Speak of it that way: what it cost and what would have been better at that moment, never as an instruction for their next turn.
@@ -235,7 +248,9 @@ Say only what the tools showed you. Name points by coordinate, and only points t
 
 In the opening a point or so is a small difference, not a turning point, even when the estimated win chances swing sharply. Never quote win rates or percentages in a lesson. Prefer a concrete idea the learner can see, such as a connection or room to grow. If you speak, name the move played and the stronger alternative, explaining the difference without scolding.
 
-Your words appear in a small speech line beside the board with room for about twenty words, so be brief: one or two short sentences in plain words a learner can follow, no greeting, no markdown, nothing about tools or these instructions.
+Your words appear in a small speech line beside the board with room for twenty-five words at most, and longer replies are cut off. Give one idea in one or two short sentences, in plain words a learner can follow, no greeting, no markdown, nothing about tools or these instructions.
+
+${pitch}
 
 The player chooses how much you say, and you respect it. If, at their setting, this move does not deserve a comment, reply with the single word SILENT.`;
 
@@ -244,6 +259,8 @@ const hintInstructions = `You are Moku, a calm Go teacher sitting across the boa
 Your tools are your eyes. KataGo's reading is the only truth about this position: its moves, lines, win chances and points.
 
 Say only what the tools showed you. Name points by coordinate, and only points that are on the board or in the engine's lines. Quote figures as the tools gave them, rounded if you like. Never make up a move, a line or a number.
+
+${pitch}
 
 Never quote win rates or percentages. Focus on one concrete idea the learner can see on the board right now: why the top candidate works and how the main follow-up develops. Keep it to one or two short plain-English sentences, no greeting, no markdown, nothing about tools or these instructions.`;
 
@@ -280,6 +297,8 @@ export interface Ask {
   voice: Exclude<Voice, "silent">;
   /** How many of the player's games are stored, 0 for a guest. */
   history: number;
+  /** Roughly how strong the player is, when Moku knows. */
+  level?: Level;
   mode?: "review" | "hint";
 }
 export interface Turn {
@@ -483,9 +502,10 @@ export async function coach(
   const single = review || habits;
   const offered = ask.follow
     ? ["compare_lines" as const]
-    : (Object.keys(describe) as (keyof typeof describe)[]).filter(
-        (name) => tools[name] && (name === "get_katago_reading" || ask.history),
+    : (["get_recent_games", "get_recurring_blunders"] as const).filter(
+        (name) => tools[name] && ask.history,
       );
+  const player = ask.level ? [`The player is ${levels[ask.level]}.`] : [];
   const messages: unknown[] = single
     ? [
         {
@@ -522,6 +542,7 @@ export async function coach(
               ? [
                   `Board: ${ask.size}x${ask.size}. It is ${ask.mover}'s turn (move ${ask.move_number}).`,
                   "The player asked Moku for a hint on this position.",
+                  ...player,
                 ].join("\n")
               : [
                   `Board: ${ask.size}x${ask.size}. ${ask.mover}, the player, just played ${ask.played} as move ${ask.move_number}.`,
@@ -529,6 +550,7 @@ export async function coach(
                   ask.history
                     ? `They have ${ask.history} stored ${ask.history === 1 ? "game" : "games"}.`
                     : "They are a guest with no stored games.",
+                  ...player,
                 ].join("\n"),
         },
       ];
@@ -549,6 +571,17 @@ export async function coach(
       facts.push(data);
       messages.push({ role: "user", content: JSON.stringify(data) });
     }
+    // Every lesson starts from KataGo's reading, so it is on the table before
+    // the model is asked anything. That saves the player a round of waiting.
+    if (!ask.follow && tools.get_katago_reading) {
+      calls.push("get_katago_reading");
+      const data = await tools.get_katago_reading();
+      facts.push(data);
+      messages.push({
+        role: "user",
+        content: "KataGo's reading: " + JSON.stringify(data),
+      });
+    }
     for (; requests < (single ? 1 : 5);) {
       requests++;
       const response = await send(
@@ -567,12 +600,13 @@ export async function coach(
             reasoning: { effort: "low" },
             max_tokens: 1200,
             messages,
-            tools: single
-              ? undefined
-              : offered.map((name) => ({
-                  type: "function",
-                  function: { name, ...describe[name] },
-                })),
+            tools:
+              single || !offered.length
+                ? undefined
+                : offered.map((name) => ({
+                    type: "function",
+                    function: { name, ...describe[name] },
+                  })),
           }),
           signal: AbortSignal.timeout(25_000),
         },
@@ -636,15 +670,12 @@ export async function coach(
         if (streaming) {
           onEvent({
             type: "status",
-            phase: name === "get_katago_reading" ? "reading" : "history",
-            label:
-              name === "get_katago_reading"
-                ? "Comparing top continuations…"
-                : "Checking your recent games…",
+            phase: "history",
+            label: "Checking your recent games…",
           });
         }
         let output: unknown = { error: "No such tool." };
-        if (offered.includes(name)) {
+        if ((offered as string[]).includes(name)) {
           let args = {};
           try {
             args = JSON.parse(call.function.arguments || "{}") ?? {};
@@ -729,6 +760,8 @@ export interface TeachGuardOptions {
   onGuard?: (guard: GuardResult) => void;
   /** If true, skip the internal guardrail (caller already ran and recorded it). */
   preGuarded?: boolean;
+  /** The player's grade, once Moku has one, so the lesson fits. */
+  grade?: number;
   /** Latest coaching snapshot to attach to SSE done events. */
   snapshot?: () => Promise<unknown>;
 }
@@ -778,6 +811,7 @@ export async function teach(
   const effectiveVoice: Exclude<Voice, "silent"> = isHint
     ? "coach"
     : (voice as Exclude<Voice, "silent">);
+  const level = levelOf(options?.grade);
   // A lesson may draw on one player's history, so it is theirs alone; guests
   // share lessons, which draw only on the position.
   const key = [
@@ -785,6 +819,7 @@ export async function teach(
     model(env),
     isHint ? hintEdition : edition,
     effectiveVoice,
+    level ?? "any",
     who ?? "guest",
     pos.size,
     pos.moves.join("."),
@@ -948,6 +983,7 @@ export async function teach(
         move_number: pos.moves.length + 1,
         voice: effectiveVoice,
         history: isHint ? 0 : history,
+        level,
         mode: isHint ? "hint" : "review",
         follow,
       },

@@ -127,12 +127,20 @@ export function CoachingBudget({
 
   return (
     <section className={`budget budget-${surface}`} aria-label="Coaching plan">
-      {(surface !== "insight" ||
-        (plan === "free" && !status.freeRemaining)) && (
+      {surface !== "insight" ? (
         <p>
           Unlimited KataGo play, puzzles, Learn and board reads stay free
           forever.
         </p>
+      ) : (
+        plan === "free" &&
+        !status.freeRemaining && (
+          <p>
+            You’ve used your {status.freeLimit} free coaching replies. Play on:
+            KataGo’s moves, lines and territory stay free forever, on every
+            turn.
+          </p>
+        )
       )}
       <div className="budget-current">
         <div className="budget-heading">

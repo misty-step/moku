@@ -3,7 +3,7 @@ import type { CoachingStatus } from "./billing";
 import type { Comparison } from "./branch";
 import type { Position, Read } from "./types";
 import { ApiError, api } from "./online";
-import { point } from "./teacher";
+import { point } from "./geometry";
 
 export type Exchange = Comparison & { question: string };
 export type Thread = {

@@ -1,4 +1,4 @@
-import { suggestedDead } from "../src/scoring";
+import { readChains } from "../src/scoring";
 // Live check of the real engine behind a running Worker (npm run preview).
 // Moku plays itself at two ranks; the games must be legal, must end by two
 // passes, and the stronger rank must win as either colour.
@@ -41,7 +41,7 @@ async function game(black: number, white: number) {
         size: 9,
         moves,
       });
-      const dead = suggestedDead(pos, ownership);
+      const { dead } = readChains(pos, ownership);
       console.log(JSON.stringify({ moves, dead }));
       return { moves, ...score(pos, dead) };
     }
@@ -61,7 +61,7 @@ const { ownership } = await call<{ ownership: number[] }>("score", {
 });
 assert.equal(ownership.length, 81);
 assert(ownership[9] > 0.5 && ownership[5] < -0.5);
-const dead = suggestedDead(p, ownership);
+const { dead } = readChains(p, ownership);
 assert.deepEqual(dead, [9]);
 const area = score(p, dead);
 assert.equal(area.black, 28);

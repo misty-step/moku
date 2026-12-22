@@ -3,7 +3,6 @@
 import type { CoachingStatus } from "./billing";
 import { play } from "./go";
 import { api, browserKey } from "./online";
-import type { LineStone } from "./Board";
 import type { Cell, Position, Read, Verdict } from "./types";
 
 export type Voice = "silent" | "quiet" | "key" | "coach";
@@ -29,20 +28,6 @@ export const voices: { id: Voice; name: string; about: string }[] = [
     about: "Check each move for a lesson.",
   },
 ];
-
-const letters = "ABCDEFGHJKLMNOPQRST";
-export const point = (i: number, size: number) =>
-  i === -1 ? "Pass" : letters[i % size] + (size - Math.floor(i / size));
-
-/** Convert a board coordinate like "D4" back to a 0-based board index, or null if off-board. */
-export function pointIndex(coord: string, size: number): number | null {
-  const m = /^([A-HJ-T])(1[0-9]|[1-9])$/.exec(coord.toUpperCase());
-  if (!m) return null;
-  const x = letters.indexOf(m[1]);
-  const row = Number(m[2]);
-  if (x < 0 || x >= size || row < 1 || row > size) return null;
-  return (size - row) * size + x;
-}
 
 const position = (p: Position) => ({ size: p.size, moves: p.moves });
 
@@ -74,15 +59,13 @@ export function ask(p: Position, next?: number) {
 export function gloss(
   p: Position,
   played: number,
-  voice: Voice,
-  game: string,
-  grade: number,
+  about: { voice: Voice; game: string; grade: number; level?: number },
   signal: AbortSignal,
 ) {
   return api<{ text: string | null; coaching?: CoachingStatus }>(
     "/moku/explain",
     {
-      data: { ...position(p), played, voice, game, passive: true, grade },
+      data: { ...position(p), played, passive: true, ...about },
       timeout: 60_000,
       signal,
     },
@@ -107,16 +90,14 @@ export interface StreamHandlers {
 /** Stream Moku's explanation for a reviewed move or a live Ask Moku hint via SSE. */
 export async function streamGloss(
   p: Position,
-  options: { played?: number; voice: Voice; game: string },
+  options: { played?: number; voice: Voice; game: string; level?: number },
   handlers: StreamHandlers,
 ): Promise<string | null> {
-  const payload: Record<string, unknown> = {
+  const payload = {
     ...position(p),
-    voice: options.voice,
-    game: options.game,
+    ...options,
     stream: true,
   };
-  if (options.played !== undefined) payload.played = options.played;
   try {
     const response = await fetch("/api/moku/explain", {
       method: "POST",
@@ -215,21 +196,12 @@ export const worthNoting = (v: Verdict) => v.loss >= 2 || v.drop >= 0.06;
 export const about = (n: number) =>
   n < 1.5 ? "about a point" : "about " + Math.round(n) + " points";
 
-/** What a reading draws on the board: a letter on each candidate and the chosen
- * line as numbered stones. The chosen line is never hidden: where it passes
- * through another candidate's point, the number stays and that letter goes. */
-export function overlay(read: Read, pick: number, p: Position) {
-  const chosen = read.lines[pick] ?? read.lines[0];
-  const path = new Map<number, [number, Cell]>();
-  chosen?.pv.forEach((m, i) => {
-    if (i && m >= 0 && m !== chosen.move && !p.board[m] && !path.has(m))
-      path.set(m, [i + 1, i % 2 ? ((3 - p.turn) as Cell) : p.turn]);
-  });
-  const marks = new Map<number, string>();
-  read.lines.forEach((l, i) => {
-    if (l.move >= 0 && !path.has(l.move)) marks.set(l.move, "ABC"[i]);
-  });
-  return { marks, path };
+/** A stone of the variation on the board: its order, colour and whether it is
+ * the step being shown. */
+export interface LineStone {
+  num: number;
+  color: Cell;
+  current?: boolean;
 }
 
 export interface VariationStep {
@@ -281,7 +253,8 @@ export function stepOverlay(
   for (let i = 0; i < clamped; i++) {
     const s = steps[i];
     const next = play(cur, s.move);
-    if (next) cur = next;
+    if (!next) break;
+    cur = next;
     if (s.move >= 0) {
       line.set(s.move, {
         num: s.num,

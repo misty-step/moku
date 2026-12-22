@@ -37,6 +37,26 @@ export const gameName = (g: Game) =>
     live: "Live",
     correspondence: "Correspondence",
   })[g.mode];
+export const sizeLabel = (n: number) => n + " × " + n;
+/** A friend game waiting for this player's move. */
+export const yours = (g: Game) =>
+  !!g.online?.joined && g.pos.turn === g.online.me && !finished(g);
+/** What is left on the clock of a friend game. */
+export function timeLeft(g: Game) {
+  if (!g.online?.deadline) return "";
+  const seconds = Math.max(
+    0,
+    Math.ceil((g.online.deadline - Date.now()) / 1000),
+  );
+  return seconds >= 86400 && seconds % 86400 === 0
+    ? seconds / 86400 + " days left"
+    : seconds > 3600
+      ? Math.ceil(seconds / 3600) + " hours left"
+      : Math.floor(seconds / 60) +
+        ":" +
+        String(seconds % 60).padStart(2, "0") +
+        " left";
+}
 /** Only real games with Moku count toward rank: finished, and long enough to
  * mean something (two board widths of moves). */
 export const counted = (g: Game) =>
@@ -65,7 +85,8 @@ export type Puzzle = {
   start: Position;
   targets: number[];
 };
-function setup(rows: string[]) {
+/** A 9 × 9 position drawn in text: x Black, o White, short rows left empty. */
+export function diagram(rows: string[]) {
   const p = initial(9);
   p.board = rows
     .join("")
@@ -80,7 +101,7 @@ export const starters: Puzzle[] = [
     name: "One last liberty",
     task: "Capture the white stone.",
     lesson: "Surround a stone on all four sides to capture it.",
-    start: setup([
+    start: diagram([
       ".........",
       ".........",
       ".........",
@@ -93,21 +114,21 @@ export const starters: Puzzle[] = [
     name: "Along the edge",
     task: "Capture both white stones.",
     lesson: "The edge closes one side for you.",
-    start: setup(["..xoo....", "...xx...."]),
+    start: diagram(["..xoo....", "...xx...."]),
     targets: [5],
   },
   {
     name: "Two eyes",
     task: "Make two separate eyes to live.",
     lesson: "White cannot take both eyes in one move.",
-    start: setup(["x...xo...", "xxxxxo...", "oooooo..."]),
+    start: diagram(["x...xo...", "xxxxxo...", "oooooo..."]),
     targets: [2],
   },
   {
     name: "Cut off escape",
     task: "Capture the three white stones.",
     lesson: "Connected stones share all their liberties.",
-    start: setup([
+    start: diagram([
       ".........",
       "...xx....",
       "..xoox...",

@@ -5,17 +5,16 @@
   align-content: start;
 }
 
-/* Smart desktop & intermediate laptop split layout (820px and up):
-   keep the board and Ask Moku coaching drawer cleanly side-by-side in a
-   two-column stage rather than collapsing prematurely into phone mode. */
-@media (min-width: 820px) {
+/* From a split laptop window (640px) up, the read sits beside the board, so
+   opening it never shrinks the position to a thumbnail. */
+@media (min-width: 640px) {
   .table.with-insight {
     --insight-w: clamp(256px, 30vw, 344px);
     --stage-gap: clamp(14px, 2vw, 24px);
     --board-col: min(
       var(--goban),
       calc(100vw - var(--rail) - var(--insight-w) - var(--stage-gap) - 32px),
-      calc(100dvh - 220px)
+      calc(100dvh - var(--bars) - 220px)
     );
     width: calc(var(--board-col) + var(--stage-gap) + var(--insight-w));
     max-width: calc(100vw - var(--rail) - 24px);
@@ -28,7 +27,7 @@
     --board-col: min(
       var(--goban),
       calc(100vw - var(--rail) - var(--insight-w) - var(--stage-gap) - 32px),
-      calc(100dvh - 284px)
+      calc(100dvh - var(--bars) - 284px)
     );
   }
   .table.with-insight > :not(.insight) {
@@ -42,13 +41,13 @@
     transform: none;
     margin: 0;
     width: 100%;
-    max-height: calc(100dvh - 36px);
+    max-height: calc(100dvh - var(--bars) - 36px);
     padding: 14px 16px;
   }
 }
 
-/* Compact docked rail tuning for narrower laptop windows (820px–1000px). */
-@media (min-width: 820px) and (max-width: 1000px) {
+/* Tighter spacing for narrower windows. */
+@media (min-width: 640px) and (max-width: 1000px) {
   .table.with-insight > .insight {
     padding: 11px 13px;
     gap: 7px;
@@ -77,29 +76,16 @@
   }
 }
 
-/* Narrow tablet bridge (769px–819px). */
-@media (min-width: 769px) and (max-width: 819px) {
-  .insight {
-    max-height: min(420px, max(220px, calc(100dvh - 510px)));
-  }
-}
-
-/* True phone viewport (<= 768px): keep the scrubber & dock glued right under
+/* Phones: keep the scrubber & dock glued right under
    the board at full width while Ask Moku sits cleanly underneath. */
-@media (max-width: 768px) {
+@media (max-width: 639px) {
   .table.with-insight {
-    --board-width: min(
-      calc(100vw - 32px),
-      max(244px, calc(100dvh - 526px))
-    );
+    --board-width: min(calc(100vw - 32px), max(244px, calc(100dvh - 526px)));
     width: min(calc(100vw - 32px), 520px);
     scroll-margin-top: 52px;
   }
   .table.with-insight:has(.scrubber) {
-    --board-width: min(
-      calc(100vw - 32px),
-      max(216px, calc(100dvh - 594px))
-    );
+    --board-width: min(calc(100vw - 32px), max(216px, calc(100dvh - 594px)));
   }
   .table.with-insight .across {
     min-height: 50px;
@@ -251,7 +237,7 @@
   padding: 12px 0;
   text-underline-offset: 3px;
 }
-@media (max-width: 768px) {
+@media (max-width: 639px) {
   .composer input {
     font-size: 16px;
   }
@@ -263,7 +249,7 @@
 .jump-follow {
   display: none;
 }
-@media (max-width: 819px), (max-height: 700px) {
+@media (max-width: 639px), (max-height: 700px) {
   .jump-follow {
     display: inline-flex;
     color: var(--accent);
@@ -285,22 +271,39 @@
   white-space: normal;
   line-height: 1.3;
 }
-.game-review small { color: var(--muted); }
+.game-review small {
+  color: var(--muted);
+}
 @keyframes voice-arrive {
-  from { opacity: .4; translate: 0 2px; }
+  from {
+    opacity: 0.4;
+    translate: 0 2px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .voice-state, .game-review .gloss, .speech .says {
+  .voice-state,
+  .game-review .gloss,
+  .speech .says {
     animation: voice-arrive var(--mb-lift-time) var(--mb-ease-out);
   }
   :is(button.primary, .pass, .coordinate-toggle, .game-review button) {
-    transition: scale var(--mb-press-time) var(--mb-ease-out),
-      background-color var(--mb-tint-time), color var(--mb-tint-time);
+    transition:
+      scale var(--mb-press-time) var(--mb-ease-out),
+      background-color var(--mb-tint-time),
+      color var(--mb-tint-time);
   }
-  :is(button.primary, .pass, .coordinate-toggle, .game-review button):enabled:active {
-    scale: .97;
+  :is(
+      button.primary,
+      .pass,
+      .coordinate-toggle,
+      .game-review button
+    ):enabled:active {
+    scale: 0.97;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  button:enabled:active { transform: none; translate: none; }
+  button:enabled:active {
+    transform: none;
+    translate: none;
+  }
 }

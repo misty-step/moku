@@ -8,12 +8,14 @@ const entry = process.env.MOKU_TEST_ENTRY;
 const dir = process.env.MOKU_PROOF_DIR || "test-results";
 await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: false });
+const userAgent = "Mozilla/5.0 Chrome/150 Safari/537.36 MistyStep-QA/1.0";
 const errors: string[] = [];
 // Each page is its own browser profile: a separate device.
 const page = async (width: number, height: number, path = "") => {
   const context = await browser.newContext({
     viewport: { width, height },
     colorScheme: "light",
+    userAgent,
   });
   const p = await context.newPage();
   // The first engine reply can wait for a cold start.
@@ -323,7 +325,8 @@ try {
     await p.locator("dialog button.primary").innerText(),
     "New game",
   );
-  await click(p, "Review game", "Previous move");
+  await p.getByRole("dialog").getByRole("button", { name: "Review" }).click();
+  await click(p, "Previous move");
   assert.equal(await newGame.innerText(), "New game");
   await click(p, "New game", "Close", "Done");
   // Compare puzzle and regular boards at the same viewport.
@@ -475,9 +478,6 @@ try {
   await click(phone, /^Moku .*19 × 19.*Move 2/);
   await btn(phone, "F5, Black").waitFor();
   // A used link is refused in plain words.
-  // This suite shares an IP with the Master fixture. Let the 3-per-minute
-  // verification window expire so we test token reuse, not the burst limit.
-  await p.waitForTimeout(61_000);
   const third = await page(
     390,
     844,
@@ -521,6 +521,7 @@ try {
   // game comes along, and the passkey alone signs back in.
   const lone = await browser.newContext({
     viewport: { width: 1280, height: 800 },
+    userAgent,
   });
   const q = await lone.newPage();
   await q.goto(entry || url);

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { Board, type Finish, type StoneStyle } from "./Board";
+import { Board } from "./Board";
+import type { Finish, StoneStyle } from "./materials";
 import { Icon } from "./ui";
 import { placement } from "./placement";
-import { point } from "./teacher";
+import { point } from "./geometry";
 import { rankName, opponent } from "./rank";
 import "./study-tools.css";
 

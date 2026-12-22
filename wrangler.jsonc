@@ -27,13 +27,13 @@
       "migrations_dir": "migrations",
     },
   ],
-  // Engine calls per visitor per minute, and paid coaching turns per visitor
-  // per minute. COACH_DAILY_CALLS (default 300) caps the whole day.
+  // Per network address per minute: engine calls (a whole Go club can share one
+  // Wi-Fi) and paid coaching turns. COACH_DAILY_CALLS (default 300) caps the whole day.
   "ratelimits": [
     {
       "name": "LIMIT",
       "namespace_id": "4201",
-      "simple": { "limit": 90, "period": 60 },
+      "simple": { "limit": 300, "period": 60 },
     },
     {
       "name": "COACH_LIMIT",

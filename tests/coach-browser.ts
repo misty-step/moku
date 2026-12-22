@@ -9,6 +9,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: false });
 try {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 840 },
+    userAgent: "Mozilla/5.0 Chrome/150 Safari/537.36 MistyStep-QA/1.0",
   });
   if (process.env.MOKU_TEST_ENTRY) await page.goto(process.env.MOKU_TEST_ENTRY);
   await page.goto(master);

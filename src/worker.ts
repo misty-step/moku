@@ -295,6 +295,7 @@ async function moku(
     let activePlan: "free" | "pro" | "master" = "free";
     const teachOptions = {
       identity,
+      grade: typeof data.level === "number" ? data.level : undefined,
       access: async () => {
         const res = await checkCoachingAccess(env, env.DB, identity);
         activePlan = res.status.plan;

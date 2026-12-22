@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { coach, historyTools, type Ask } from "../src/coach";
+import { coach, historyTools, levelOf, type Ask } from "../src/coach";
 import { grounded } from "../src/grounding";
 import { ledger, sgf, unpack } from "../src/record";
 import type { Game, Stored } from "../src/types";
@@ -206,13 +206,9 @@ const ask: Ask = {
   voice: "coach",
   history: 2,
 };
-test("the model chooses its tools and may use several before it speaks", async () => {
+test("the reading comes first; the model then chooses its tools and may use several before it speaks", async () => {
   const asked: any[] = [];
-  const steps = [
-    ["get_katago_reading", "get_recurring_blunders"],
-    ["get_recent_games"],
-    [],
-  ];
+  const steps = [["get_recurring_blunders"], ["get_recent_games"], []];
   const send = (async (_: unknown, init: RequestInit) => {
     const body = JSON.parse(init.body as string);
     asked.push(body);
@@ -262,19 +258,24 @@ test("the model chooses its tools and may use several before it speaks", async (
     completion_tokens: 30,
     cost: 0.003,
   });
-  // With history, all three tools are offered, and none is forced.
+  // KataGo's reading is there before the first request, so nothing waits on
+  // the model asking for it. Both history tools are offered, neither forced.
+  assert.equal(
+    asked[0].messages[2].content,
+    "KataGo's reading: " + JSON.stringify(reading),
+  );
   assert.deepEqual(
     asked[0].tools.map((t: any) => t.function.name),
-    ["get_katago_reading", "get_recent_games", "get_recurring_blunders"],
+    ["get_recent_games", "get_recurring_blunders"],
   );
   assert.equal(asked[0].tool_choice, undefined);
   // The model's own turn goes back to it whole, thinking included.
-  assert.deepEqual(asked[1].messages[2].reasoning_details, [
+  assert.deepEqual(asked[1].messages[3].reasoning_details, [
     { type: "reasoning.encrypted", data: "x" },
   ]);
   assert.equal(
     asked[2].messages.filter((m: any) => m.role === "tool").length,
-    3,
+    2,
   );
   // A model that never stops calling tools is cut off after five requests.
   const endless = (async () =>
@@ -295,4 +296,28 @@ test("the model chooses its tools and may use several before it speaks", async (
   );
   assert.equal(cut.text, null);
   assert.equal(cut.requests, 5);
+});
+
+test("a lesson is pitched to the player, and says nothing about a level it doesn't know", async () => {
+  assert.deepEqual(
+    [30, 15, 14, 1, 0, -6, undefined, NaN].map((g) => levelOf(g)),
+    ["beginner", "beginner", "kyu", "kyu", "dan", "dan", undefined, undefined],
+  );
+  const heard: string[] = [];
+  const send = (async (_: unknown, init: RequestInit) => {
+    const body = JSON.parse(init.body as string);
+    heard.push(body.messages[1].content);
+    assert.equal("tools" in body, false, "A guest's hint offers no history");
+    return Response.json({ choices: [{ message: { content: "SILENT" } }] });
+  }) as typeof fetch;
+  for (const level of ["beginner", "dan", undefined] as const)
+    await coach(
+      { OPENROUTER_API_KEY: "k" },
+      { ...ask, played: undefined, history: 0, mode: "hint", level },
+      { get_katago_reading: () => reading },
+      send,
+    );
+  assert.match(heard[0], /beginner, 30 to 15 kyu/);
+  assert.match(heard[1], /a dan player/);
+  assert.doesNotMatch(heard[2], /The player is/);
 });

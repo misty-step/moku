@@ -69,7 +69,8 @@ export function auth(
       magicLink({
         expiresIn: 600,
         storeToken: "hashed",
-        rateLimit: { window: 60, max: 3 },
+        // Per network address: a table of friends on one Wi-Fi can all sign in.
+        rateLimit: { window: 60, max: 10 },
         sendMagicLink: ({ email, url }) => mail(email, url).then(() => {}),
       }),
       passkey({

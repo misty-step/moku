@@ -8,8 +8,12 @@ description: Change and verify Moku’s Go board, KataGo play, scoring, coaching
 Players come to the board to play, not to manage a subscription. Make the
 next legal action and the reason for a result visible before offering advice.
 
-- **Rules and engine.** React/Vite in `src/main.tsx`; Cloudflare routes in
-  `src/worker.ts`. Replay move lists through `go.ts` (9/13/19, positional
+- **Where things live.** `src/main.tsx` holds the current game and nothing it
+  can hand on. `geometry.ts` owns points, stars, margins and nearest-point
+  aiming; `scoring.ts` owns dead, unsettled and disputed chains; `useMoku.ts`
+  Moku's replies; `useAsk.ts` reads and questions. One place each: extend it,
+  don't recompute it in a view. `landscape.css` is imported last on purpose.
+- **Rules and engine.** Cloudflare routes in `src/worker.ts`. Replay move lists through `go.ts` (9/13/19, positional
   superko, no suicide, −1 passes). `kata.ts` builds queries and chooses moves.
   The Engine Durable Object boots the CPU KataGo container with the main and
   human networks. No simulated moves, ownership or coach text.
@@ -22,9 +26,10 @@ next legal action and the reason for a result visible before offering advice.
   reset or resume; local players decide together. Resume retracts the pair;
   acceptance persists the marks, not a mutilated board. Online Match games
   still count immediately. Keep record, review, sync and rank in agreement.
-- **Layout.** Follow DESIGN.md. Keep the read and count beside the board
-  from 820px on laptop heights, stack on phones (≤768px). Check 960–1180,
-  1280–1440 and 390px. System follows live OS light/dark changes.
+- **Layout.** Follow DESIGN.md. Keep the read beside the board from
+  640px, the count from 820px, both on a phone turned on its side; stack on
+  upright phones. Check 390, 640–720 (split view), 960–1180, 1280–1440 and
+  844×390. System follows live OS light/dark changes.
 - **Cost boundary.** Play, scoring and KataGo reads stay free. Only uncached
   coaching goes through the decision guard before Helium. Check D1 under a
   browser/account claim through consumption; release on error. Six requests
@@ -37,7 +42,7 @@ next legal action and the reason for a result visible before offering advice.
   checkpoint and later ranked games. Use closed-list signals, never secrets,
   prompts or sign-in links. Mark automated browsers MistyStep-QA/1.0.
 - **Verify.** Node 24, Docker, Chrome: `npm ci`, `npm test`, `npm run build`,
-  `npm run preview`. On a disposable preview run `npm run test:engine`,
+  `npm run preview`. On a disposable preview run `npm run test:engine`, `npm run test:play`,
   `npx tsx tests/scoring-browser.ts`, `npx tsx tests/laptop.ts`, and the
   README browser and legal checks. Confirm A8 dead, E5 neutral, dispute,
   resume, accept, outage and account sync. Require fresh blind review.

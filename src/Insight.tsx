@@ -1,6 +1,4 @@
 import { CoachingBudget } from "./CoachingBudget";
-import type { CoachingStatus } from "./billing";
-import type { Dialogue } from "./dialogue";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import {
   ArrowUp,
@@ -12,8 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { Icon, Moku } from "./ui";
-import { point, pointIndex, type VariationStep } from "./teacher";
-import type { Read } from "./types";
+import { point, pointIndex } from "./geometry";
+import type { AskMoku } from "./useAsk";
 
 const letters = "ABC";
 // A search never proves certainty, so the ends read as "under 1%" and "over 99%".
@@ -28,7 +26,7 @@ const amount = (n: number) =>
     ? "half a point"
     : half(n) + (half(n) === "1" ? " point" : " points");
 /** Black +3½, White +2 or Even: who leads and by how many points. */
-export const margin = (score: number) =>
+const margin = (score: number) =>
   Math.abs(score) < 0.25
     ? "Even"
     : (score > 0 ? "Black +" : "White +") + half(score);
@@ -93,13 +91,9 @@ export function Insight({
   choose,
   land,
   setLand,
-  gloss,
-  glossNotice,
+  gloss: told,
   coaching,
   onOpenAccount,
-  streaming = false,
-  statusLabel,
-  considering = false,
   steps,
   step,
   playing,
@@ -110,43 +104,18 @@ export function Insight({
   onSelectPoint,
   retry,
   close,
-}: {
-  dialogue: Dialogue;
-  read?: Read;
-  failed: boolean;
-  size: number;
-  mover: 1 | 2;
-  pick: number;
-  choose: (i: number) => void;
-  land: boolean;
-  setLand: (on: boolean) => void;
-  gloss?: string | null;
-  glossNotice?: { code?: string; text: string } | null;
-  coaching?: CoachingStatus;
-  onOpenAccount: () => void;
-  /** True while coach words are actively streaming in. */
-  streaming?: boolean;
-  /** Live thinking stage label while engine/coach works. */
-  statusLabel?: string;
-  /** The coach is looking at this position and hasn't streamed text yet. */
-  considering?: boolean;
-  steps: VariationStep[];
-  step: number;
-  playing: boolean;
-  onStep: (n: number) => void;
-  onTogglePlay: () => void;
-  activePoint: number | null;
-  onHoverPoint: (i: number | null) => void;
-  onSelectPoint: (i: number) => void;
-  retry: () => void;
-  close: () => void;
-}) {
+}: AskMoku["panel"] & { onOpenAccount: () => void }) {
   const {
     thread: { active, pending, error, errorCode, history },
     base,
     ask,
     show,
   } = dialogue;
+  const gloss = told?.text;
+  const glossNotice = told?.notice;
+  /** The coach is looking at this position and hasn't streamed text yet. */
+  const considering = !!told && !told.done && !told.text;
+  const streaming = !!told && !told.done && !!told.text;
   const [question, setQuestion] = useState("");
   const panel = useRef<HTMLElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -163,7 +132,7 @@ export function Insight({
       form.current?.scrollIntoView({ block: "nearest" });
     else if (panel.current) {
       panel.current.scrollTop = 0;
-      if (active && matchMedia("(max-width:819px)").matches)
+      if (active && matchMedia("(max-width:639px)").matches)
         panel.current.closest(".table")?.scrollIntoView({ block: "start" });
     }
   }, [active, pending, error, dialogue.summary, dialogue.reviewing]);
@@ -460,7 +429,9 @@ export function Insight({
               considering && (
                 <div className="gloss waiting" role="status" aria-live="polite">
                   <Moku mood="thinking" />
-                  <span>{statusLabel || "Moku is reading this position…"}</span>
+                  <span>
+                    {told?.status || "Moku is reading this position…"}
+                  </span>
                 </div>
               )
             ))}

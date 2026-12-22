@@ -1,15 +1,13 @@
 // The words KataGo speaks: build its queries and turn its answers into moves,
 // readings and verdicts. Everything about Go strength comes from its answers.
+import { point as name, pointIndex } from "./geometry";
 import { clamp } from "./rank";
 import type { Color, Line, Read, Size, Verdict } from "./types";
 
-const letters = "ABCDEFGHJKLMNOPQRST";
 export const vertex = (i: number, size: number) =>
-  i < 0 ? "pass" : letters[i % size] + (size - Math.floor(i / size));
+  i < 0 ? "pass" : name(i, size);
 export const point = (v: string, size: number) =>
-  v === "pass"
-    ? -1
-    : letters.indexOf(v[0]) + (size - Number(v.slice(1))) * size;
+  v === "pass" ? -1 : pointIndex(v, size)!;
 
 export interface KataMove {
   move: string;

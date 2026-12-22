@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.13.0
+
+Put the stone where you meant it. On a phone, rest a finger on the board, slide
+to the point under the magnifier and lift. A mouse reaches every edge and
+corner. Boards are larger on phones, laptops and split screens, and a phone
+turned on its side now has a proper layout. After two passes Moku shows which
+groups it is unsure of, and a finished game has a Rematch button. Moku's coach
+starts talking sooner and fits its words to your rank.
+
+- Split the 2,600-line app shell into focused modules and hooks. Board geometry,
+  dead/unsettled/disputed chains and Ask state each have one source.
+- Aim on the whole board with nearest-point pointer handling, a crosshair and a
+  loupe; lift to play, slide off to cancel.
+- Let a player resign, open a drawer or browse while Moku is thinking. Name ko
+  and no-liberty refusals. Keep the library when one stored game is corrupt.
+- Send KataGo's reading with the first coach request: one model call instead of
+  two for most answers. Pass the player's level and key the cache by it.
+- Show komi, unsettled and disputed marks in the count. Place reads beside the
+  board from 640px and add a landscape phone layout.
+- Let a club share one Wi-Fi: 300 engine calls and 10 sign-in links a minute
+  per network address (were 90 and 3). Coaching limits are unchanged.
+- Refresh Manaburn. Add `npm run test:play` and geometry unit tests.
+
 ## 2.12.0
 
 Pass & Play now starts with Moku’s suggested count. Both players can change

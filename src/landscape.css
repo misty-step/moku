@@ -1,0 +1,121 @@
+/* A phone on its side: navigation down the edge, the board at full height and
+   everything else beside it. */
+@media (max-height: 480px) and (min-width: 560px) {
+  :root {
+    --rail: 56px;
+    --bars: 0px;
+    --goban: calc(100dvh - 20px);
+  }
+  .top {
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--line);
+    justify-content: center;
+  }
+  .top .brand {
+    display: none;
+  }
+  .top nav,
+  .tools {
+    position: static;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    background: none;
+  }
+  .tools::before,
+  .account span {
+    display: none;
+  }
+  .top nav .icon,
+  .tools .icon,
+  .account {
+    width: 44px;
+    height: 40px;
+    min-height: 40px;
+    font-size: 0;
+  }
+  .tools .theme {
+    inset: auto auto 0 100%;
+  }
+  main {
+    padding: 0;
+  }
+  :root .table:is(.table, .with-insight, .counting) {
+    display: grid;
+    width: auto;
+    max-width: none;
+    --goban: min(100dvh - 20px, 100vw - var(--rail) - 312px);
+    --board-col: var(--goban);
+    grid-template-columns: var(--goban) 264px;
+    grid-template-rows: auto auto 1fr;
+    align-content: center;
+    gap: 0 16px;
+  }
+  .table > .board {
+    grid-area: 1 / 1 / -1 / 2;
+    width: 100%;
+  }
+  .table > .across,
+  .table > .scrubber,
+  .table > .dock,
+  .table > .count-heading,
+  .table > .count-details {
+    grid-column: 2;
+  }
+  .table > .across {
+    --says: 8;
+  }
+  .table > .across:has(.says) > .quiet {
+    align-self: start;
+  }
+  .table > .dock {
+    align-self: start;
+    align-content: start;
+    flex-wrap: wrap;
+  }
+  .table > .dock .state {
+    flex-basis: 100%;
+  }
+  .table > .scrubber {
+    margin: 0;
+  }
+  .table > .count-details {
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+  }
+  /* Room for the longest advice, so the two choices never move. */
+  .count-details [role="status"] {
+    min-height: 60px;
+  }
+  .count-key {
+    font-size: 11.5px;
+    gap: 6px;
+  }
+  .count-details th {
+    font-size: 12.5px;
+  }
+  .table.with-insight > .insight {
+    grid-area: 1 / 2 / -1 / 3;
+    max-height: calc(100dvh - 20px);
+  }
+  .table.with-insight > :is(.across, .dock) {
+    display: none;
+  }
+  .dock .popup {
+    position: fixed;
+    inset: auto 8px 8px auto;
+    transform: none;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+  .sheet {
+    top: 0;
+    height: 100dvh;
+  }
+}

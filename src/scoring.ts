@@ -1,9 +1,11 @@
 import { group } from "./go";
 import type { Game, Position } from "./types";
 
-// Ownership is KataGo's expectation in [-1,1], positive for Black. Use
-// one vote per connected chain. Uncertain stones stay on the board.
-export function suggestedDead(p: Position, ownership: number[]): number[] {
+// Ownership is KataGo's expectation in [-1,1], positive for Black. Use one
+// vote per connected chain: clearly the opponent's is dead, clearly its own
+// is alive, and anything between is unsettled. Unsettled stones stay on the
+// board, but the players are told Moku can't call them.
+export function readChains(p: Position, ownership: number[]) {
   if (
     !Array.isArray(ownership) ||
     ownership.length !== p.board.length ||
@@ -12,15 +14,18 @@ export function suggestedDead(p: Position, ownership: number[]): number[] {
     throw new Error("Missing ownership");
   const seen = new Set<number>();
   const dead: number[] = [];
+  const unsure: number[] = [];
   p.board.forEach((stone, i) => {
     if (!stone || seen.has(i)) return;
     const { stones } = group(p, i);
     stones.forEach((j) => seen.add(j));
     const average =
       stones.reduce((sum, j) => sum + ownership[j], 0) / stones.length;
-    if ((stone === 1 ? -average : average) > 0.5) dead.push(...stones);
+    const own = stone === 1 ? average : -average;
+    if (own < -0.5) dead.push(...stones);
+    else if (own < 0.5) unsure.push(...stones);
   });
-  return dead;
+  return { dead, unsure };
 }
 
 export function toggleGroup(p: Position, dead: number[], i: number) {
@@ -32,21 +37,22 @@ export function toggleGroup(p: Position, dead: number[], i: number) {
 
 // undefined: awaiting engine, null: manual, array (even empty): Moku's count.
 export type Proposal = number[] | null | undefined;
-export function agreed(dead: number[], proposal: Proposal) {
-  return (
-    proposal === null ||
-    (proposal !== undefined &&
-      dead.length === proposal.length &&
-      dead.every((i) => proposal.includes(i)))
-  );
-}
+
+/** Stones whose fate the players have changed from Moku's count. */
+export const disputed = (dead: number[], proposal: Proposal) =>
+  proposal
+    ? [
+        ...dead.filter((i) => !proposal.includes(i)),
+        ...proposal.filter((i) => !dead.includes(i)),
+      ]
+    : [];
 
 export function accept(g: Game, dead: number[], proposal: Proposal): Game {
   // On a shared board the two people have the final say, not KataGo.
   if (
     !g.scoring ||
     proposal === undefined ||
-    (g.mode !== "local" && !agreed(dead, proposal))
+    (g.mode !== "local" && disputed(dead, proposal).length)
   )
     return g;
   return { ...g, scoring: undefined, dead, updated: Date.now() };

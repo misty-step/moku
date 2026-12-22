@@ -301,7 +301,7 @@ test("sign-in links can't be requested in bulk from one address", async () => {
   const s = site();
   const one = s.browser("a");
   const asked = [];
-  for (let i = 0; i < 5; i++)
+  for (let i = 0; i < 12; i++)
     asked.push(
       (
         await one.send("/api/auth/sign-in/magic-link", "POST", {
@@ -309,8 +309,8 @@ test("sign-in links can't be requested in bulk from one address", async () => {
         })
       ).status,
     );
-  assert.deepEqual(asked, [200, 200, 200, 429, 429]);
-  assert.equal(s.inbox.length, 3);
+  assert.deepEqual(asked, [...Array(10).fill(200), 429, 429]);
+  assert.equal(s.inbox.length, 10);
   // Someone elsewhere is unaffected.
   const other = await s
     .browser("b")

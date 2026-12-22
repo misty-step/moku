@@ -2,21 +2,9 @@ import { rankLabel } from "./RankCheck";
 import { LegalLinks } from "./LegalLinks";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
-import { initial } from "./go";
-import { starters, type Puzzle } from "./study";
-import type { Cell, Position } from "./types";
+import { diagram, starters, type Puzzle } from "./study";
+import type { Position } from "./types";
 import { Mini } from "./ui";
-
-function diagram(rows: string[]): Position {
-  const p = initial(9);
-  p.board = rows
-    .join("")
-    .padEnd(81, ".")
-    .split("")
-    .map((s) => (s === "o" ? 2 : s === "x" ? 1 : 0)) as Cell[];
-  p.hashes = [p.board.join("")];
-  return p;
-}
 
 const illustrations: Record<number, Position> = {
   // Corner star point: two edges shelter the first stone.

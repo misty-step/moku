@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   Check,
@@ -6,6 +6,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { stars } from "./geometry";
 import { rankName, shortRank } from "./rank";
 import type { Position } from "./types";
 
@@ -141,6 +142,47 @@ export function Icon({
   );
 }
 
+/** A small menu beside its button. It closes on Escape or a press elsewhere. */
+export function Popup({
+  className,
+  wrap = "",
+  trigger,
+  children,
+}: {
+  className: string;
+  wrap?: string;
+  trigger: (toggle: () => void) => ReactNode;
+  children: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const press = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  return (
+    <div className={("popup-wrap " + wrap).trim()} ref={ref}>
+      {trigger(() => setOpen(!open))}
+      {open && (
+        <div className={"popup " + className}>
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Row({
   icon: Glyph,
   lead,
@@ -232,7 +274,6 @@ export function Mini({
 }) {
   const n = pos.size;
   const c = 100 / n;
-  const stars = n === 9 ? [2, 6] : n === 13 ? [3, 9] : [3, 9, 15];
   return (
     <svg
       className={"mini" + (large ? " large" : "")}
@@ -260,17 +301,14 @@ export function Mini({
           fill="var(--mini-star, var(--mini-grid, #67472d))"
           opacity=".72"
         >
-          {stars.flatMap((x) =>
-            stars.map((y) => (
-              <circle
-                key={x + "-" + y}
-                cx={(x + 0.5) * c}
-                cy={(y + 0.5) * c}
-                r={n === 19 ? 0.7 : 1.05}
-              />
-            )),
-          )}
-          {n !== 19 && <circle cx={50} cy={50} r={1.05} />}
+          {stars(n).map(([x, y]) => (
+            <circle
+              key={x + "-" + y}
+              cx={(x + 0.5) * c}
+              cy={(y + 0.5) * c}
+              r={n === 19 ? 0.7 : 1.05}
+            />
+          ))}
         </g>
       )}
       {pos.board.map((stone, i) =>

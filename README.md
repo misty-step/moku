@@ -1,7 +1,12 @@
 # Moku
 
-Open a board and play Black. Moku takes White. A tap plays a stone; keyboard
-players can focus the board, move with the arrows and press Enter. **More**
+Open a board and play Black. Moku takes White. Click or tap and the stone goes
+to the nearest point, even from the wood around the lines. On a touch screen,
+rest a finger on the board to see a magnified view and a crosshair, slide to
+the point you mean and lift; slide off the board to change your mind. Keyboard
+players can focus the board, move with the arrows and press Enter. After a
+game, **Rematch** starts the next one on the same board and **New game** lets
+you choose. **More**
 holds a hint and review, **Games** your boards and new games, **Learn** a short book, **Puzzles** starter and personal positions,
 and the **Account** chip shows whether your rank and games live in this browser
 or in an account that follows you between devices.
@@ -43,17 +48,19 @@ about its play or its advice is hand-written.
   passing is best.
 - **Moku's voice.** After your move the Worker compares it with the engine's
   choice. When the engine measures a cost, a coach reads the position and
-  decides whether it deserves a word. The coach is a language model with three
-  read-only tools and nothing else: `get_katago_reading` (KataGo's reading of
-  that position: every stone, the win chance and lead, the top five candidates
-  with their lines, and the points whose owner your move changed most),
-  `get_recent_games` and `get_recurring_blunders` (your own stored games and
-  the moves in them the engine marked, with the boards they were played on).
-  It chooses which to call and what to say. **Moku's voice** tells it how much
+  decides whether it deserves a word. The coach is a language model. Every
+  request already carries KataGo's reading of that position: every stone, the
+  win chance and lead, the top five candidates with their lines, and the points
+  whose owner your move changed most. So most answers take one model call.
+  Two read-only tools are there when it wants more: `get_recent_games` and
+  `get_recurring_blunders` (your own stored games and the moves in them the
+  engine marked, with the boards they were played on). It is told your rank, so
+  a 25 kyu hears plain words and a dan player hears Go terms. Without a rank it
+  assumes a beginner may be reading. **Moku's voice** tells it how much
   you want to hear: _Silent_ (no unsolicited comments), _Quiet_ (default), _Key moments_ or _Every move_.
   There are no stock lines. Key moments requires a 15-point win probability drop or at least five points lost with pre-move win probability between 5% and 95%. One
-  check stands behind it: a reply naming a point or quoting a figure the tools
-  did not return is dropped, and Moku says nothing.
+  check stands behind it: a reply naming a point or quoting a figure KataGo
+  or the tools did not return is dropped, and Moku says nothing.
 - **Ask Moku.** A hint, "See why" and review all show the same thing: the
   engine's top candidates, the line it expects after each, the estimated
   score for each (win chances under Read by KataGo), how the move played in the game compares, and an optional
@@ -100,6 +107,8 @@ The Cloudflare Worker (`src/worker.ts`) serves the Vite build and the API.
 | ------------ | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Engine       | `container/`, `src/engine.ts`               | KataGo (CPU, Eigen AVX2) in a Cloudflare Container behind the `Engine` Durable Object. Sleeps after 10 idle minutes; the page wakes it on load and Moku says so while it starts. |
 | Engine logic | `src/kata.ts`, `src/rank.ts`                | Queries, rank profiles, move choice, verdicts. Pure functions.                                                                                                                   |
+| Board        | `src/geometry.ts`, `src/Board.tsx`          | One source for points, star points, margins and the nearest intersection to a finger or pointer.                                                                                 |
+| Play         | `src/main.tsx`, `src/useMoku.ts`, `src/useAsk.ts` | The current game and what it shows; Moku's replies; everything about a read or question. Drawers and rails are their own files.                                            |
 | Friend games | `Match` Durable Object                      | One SQLite object per invite; enforces seats, order, legality and clocks.                                                                                                        |
 | Coach        | `src/coach.ts`, `src/grounding.ts`          | The model, its tools and the check on what it says. Benchmarked by `evals/coach-eval/`.                                                                                          |
 | Accounts     | D1 `moku`, `src/auth.ts`, `src/accounts.ts` | Better Auth for people, sessions, passkeys and API keys; game records beside them.                                                                                               |
@@ -170,6 +179,9 @@ With the local Worker running:
   its sign-in links from a throwaway mail.tm mailbox (or the local send_email outbox with Wrangler `--local` and `MOKU_LOCAL_OUTBOX_PORT` set to the private Wrangler port), and must be pointed
   (`MOKU_TEST_URL`) at the HTTPS address in `ORIGIN`, with `MOKU_MASTER_ACCESS_URL` set to a temporary Master fixture sign-in URL on that preview (and `MOKU_TEST_ENTRY` if a private preview needs an entry link), since passkeys are tied
   to it.
+- `npm run test:play` aims with a finger and a trackpad on every board size,
+  resigns while Moku is thinking, starts a rematch and measures the board on
+  eight screens in both themes. It needs no account.
 - `npx tsx tests/laptop.ts` resizes an open board read and checks live system themes.
 - `npx tsx tests/scoring-browser.ts` checks live ownership, agreement and
   manual fallback on desktop and phone, in both themes. It needs no account.
@@ -196,6 +208,8 @@ stone to mark its whole chain dead or alive. Crossed stones are removed for
 the count only. Squares show surrounded points. In both modes Moku asks KataGo for ownership
 on the same position before both passes. A chain is marked dead when its
 average ownership favours the opponent by more than 0.5 on the −1 to +1 scale.
+A **?** marks a chain between those limits: KataGo cannot call it, so play it
+out or agree. A red ring marks a chain you and Moku count differently.
 In solo play, restore Moku’s count or resume to settle a dispute. On a shared board the two players can accept their own changes. Without a
 reading, mark groups manually. Accept score saves the result. In online friend
 games only, capture dead stones before passing: two passes end play immediately. Review recalculates from the game record; variations are exploratory

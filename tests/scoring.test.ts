@@ -5,7 +5,13 @@ import { replay, score } from "../src/go";
 import { habitSummary } from "../src/habits";
 import { query } from "../src/kata";
 import { outcome, unpack } from "../src/record";
-import { accept, resume, suggestedDead, toggleGroup } from "../src/scoring";
+import {
+  accept,
+  disputed,
+  readChains,
+  resume,
+  toggleGroup,
+} from "../src/scoring";
 import { counted, finished, won } from "../src/study";
 import type { Game } from "../src/types";
 import { scoringHistory } from "./scoring-history";
@@ -51,10 +57,17 @@ test("ownership votes on whole chains in Black's perspective; absent or partial 
   map[1] = -0.9;
   map[2] = -0.3;
   map[79] = 0.1;
-  assert.deepEqual(suggestedDead(p, map), [1, 2]);
+  // White's upper stone barely leans White: on the board, but not settled.
+  assert.deepEqual(readChains(p, map), { dead: [1, 2], unsure: [70, 79] });
+  map[1] = 0.4;
+  assert.deepEqual(readChains(p, map).unsure, [1, 2, 70, 79]);
+  map[1] = -0.9;
   assert.deepEqual(toggleGroup(p, [1, 2], 2), []);
+  assert.deepEqual(disputed([79, 70], [1, 2]), [79, 70, 1, 2]);
+  assert.deepEqual(disputed([2, 1], [1, 2]), []);
+  assert.deepEqual(disputed([1], null), []);
   for (const bad of [[], [NaN, ...map.slice(1)], [2, ...map.slice(1)]])
-    assert.throws(() => suggestedDead(p, bad));
+    assert.throws(() => readChains(p, bad));
 });
 
 test("a pending game has no outcome or rank; agreed result survives sync, original stones survive resume", () => {

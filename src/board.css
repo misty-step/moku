@@ -1,0 +1,411 @@
+/* The goban: surface, lines, stones and everything drawn on an intersection. */
+[data-finish="Kaya"] {
+  --surface: linear-gradient(112deg, #f3cf92, #e9ba78 60%, #eac182);
+  --wood: #a5713b;
+  --grid: #533719;
+  --mini-surface: #ebc283;
+  --mini-grid: #67472d;
+}
+[data-finish="Hinoki"] {
+  --surface: linear-gradient(116deg, #f9e3be, #ead1a8);
+  --wood: #b18e5f;
+  --grid: #54422c;
+  --mini-surface: #f1d9b1;
+  --mini-grid: #54422c;
+}
+[data-finish="Walnut"] {
+  --rim: #e9e6d840;
+  --surface: linear-gradient(112deg, #8c6444, #6e4b32 60%, #7b573b);
+  --wood: #3d281a;
+  --grid: #f3e2c6;
+  --mini-surface: #785438;
+  --mini-grid: #f3e2c6;
+}
+[data-finish="Archival Paper"] {
+  --surface: linear-gradient(115deg, #f9f5e9, #eae5d8);
+  --wood: #bab3a3;
+  --grid: #655f55;
+  --mini-surface: #f2ede0;
+  --mini-grid: #655f55;
+}
+[data-finish="Celadon"] {
+  --surface: linear-gradient(120deg, #d3dfcf, #b6cab7 60%, #c5d5c2);
+  --wood: #7d9482;
+  --grid: #2e4537;
+  --mini-surface: #c3d4c1;
+  --mini-grid: #2e4537;
+}
+[data-finish="Basalt"] {
+  --rim: #e9e6d840;
+  --surface: linear-gradient(110deg, #747877, #585c5e);
+  --wood: #333536;
+  --grid: #dddbd0;
+  --mini-surface: #65696a;
+  --mini-grid: #dddbd0;
+}
+[data-finish="Indigo"] {
+  --rim: #e9e6d840;
+  --surface: linear-gradient(115deg, #314672, #24355c);
+  --wood: #16213b;
+  --grid: #e4e8f3;
+  --mini-surface: #2a3d66;
+  --mini-grid: #e4e8f3;
+}
+[data-finish="Manaburn"] {
+  --rim: light-dark(#0000, #ece8de42);
+  --surface: light-dark(
+    linear-gradient(124deg, #f6f2e7, #e9e2d2 58%, #efe9da),
+    linear-gradient(124deg, #252930, #181c22 60%, #1f2329)
+  );
+  --wood: light-dark(#2a2824, #0c0f14);
+  --grid: light-dark(#24221d, #d8d4ca);
+  --star: light-dark(#d23f1e, #e85b3a);
+  --mini-surface: light-dark(#efe9da, #20242b);
+  --mini-grid: light-dark(#24221d, #d8d4ca);
+  --mini-star: light-dark(#d23f1e, #e85b3a);
+}
+:is(.board, .material, .swatches) canvas {
+  background: var(--surface);
+  display: block;
+}
+.board {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 9px;
+  color: var(--grid);
+  background: var(--wood);
+  box-shadow:
+    0 1px 2px #35180030,
+    0 3px 0 var(--wood),
+    0 5px 5px #45260029,
+    0 14px 36px -11px #4729073b,
+    0 28px 70px -32px #49310e22;
+}
+/* Where a stone may be placed, a finger aims by sliding instead of scrolling. */
+.board[data-slides] {
+  touch-action: none;
+  cursor: pointer;
+}
+.board canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 2px #fff9,
+    inset 0 -1px 2px #4222003d;
+}
+.lines {
+  position: absolute;
+  inset: var(--gap);
+}
+.lines > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.intersection {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  height: var(--step);
+  width: var(--step);
+  padding: 0;
+  min-height: 0;
+  border-radius: 0;
+}
+.intersection[aria-disabled="true"] {
+  cursor: default;
+}
+.stone {
+  position: relative;
+  display: block;
+  width: 94%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+/* Each stone finish is five values; the nearest data-stones wins, so a swatch
+   shows its own finish whatever is on the board. */
+[data-stones="classic"] {
+  --black: radial-gradient(
+    ellipse at 33% 21%,
+    #535452,
+    #262726 34%,
+    #131412 65%,
+    #22221f 88%
+  );
+  --black-edge:
+    inset 0 -1px 2px #000b, inset 0 1px 2px #fff4, 1px 2px 3px #24160469,
+    2px 5px 7px #22120333;
+  --white: radial-gradient(
+    ellipse at 31% 23%,
+    #fff 10%,
+    #f6f5f0 43%,
+    #dfded6 77%,
+    #d1cfc7
+  );
+  --white-edge:
+    inset 0 -1px 2px #5a4a343b, inset 0 1px 2px #fffd, 1px 2px 3px #24160459,
+    2px 5px 7px #22120326;
+}
+[data-stones="matte"] {
+  --black: radial-gradient(circle at 38% 32%, #34373b, #1d1f22 52%, #111315);
+  --black-edge: inset 0 0 0 1px #ffffff16, 0 2px 4px #00000048;
+  --white: radial-gradient(circle at 38% 32%, #fbf9f4, #ece8e0 60%, #ded9ce);
+  --white-edge: inset 0 0 0 1px #1b1a1624, 0 2px 4px #1d160c30;
+}
+[data-stones="manaburn"] {
+  --black: radial-gradient(ellipse at 32% 24%, #3d3a34, #1b1a16 46%, #0e0e0c);
+  --black-edge:
+    inset 0 0 0 1.25px color-mix(in srgb, var(--mb-accent) 44%, transparent),
+    inset 0 1px 2px #fff3, 1px 2px 4px #1a120a55;
+  --white: radial-gradient(
+    ellipse at 32% 24%,
+    #fffdf8 14%,
+    #f3ede0 58%,
+    #e2dac8
+  );
+  --white-edge:
+    inset 0 0 0 1.25px #1b1a1638, inset 0 1px 2px #fffd, 1px 2px 4px #1a120a40;
+  --last: var(--mb-accent);
+}
+.c1 {
+  background: var(--black);
+  /* A dark stone on a dark board needs a rim to read. */
+  box-shadow:
+    var(--black-edge),
+    0 0 0 1px var(--rim, #0000);
+}
+.c2 {
+  background: var(--white);
+  box-shadow: var(--white-edge);
+}
+.ghost {
+  opacity: 0.44;
+}
+.intersection .stone:not(.ghost) {
+  animation: land 0.165s var(--mb-ease-out);
+}
+.last:after {
+  content: "";
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  border: 1.7px solid var(--last, #fff9);
+}
+.last.c2:after {
+  border-color: var(--last, #282823b0);
+}
+.land {
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 15%;
+  animation: land 0.6s var(--mb-ease-out);
+}
+/* The engine's reading, drawn on the board: lettered candidates, unmistakable
+   full-contrast Black/White variation stones with active-step ring, sync ring,
+   and territory estimate. */
+.stone.read,
+.mark-point {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: calc(100cqw / var(--n) * 0.39);
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.stone.read {
+  opacity: 1;
+  color: #ffffff;
+}
+.stone.read.c1 {
+  background: radial-gradient(
+    ellipse at 33% 22%,
+    #454542,
+    #1c1c1a 48%,
+    #0e0e0d 100%
+  );
+  color: #ffffff;
+  text-shadow: 0 1px 1px #000b;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.36),
+    1px 2px 4px #0008;
+}
+.stone.read.c2 {
+  background: radial-gradient(
+    ellipse at 32% 24%,
+    #ffffff 15%,
+    #f5f3ec 62%,
+    #e2dfd5 100%
+  );
+  color: #161613;
+  box-shadow:
+    inset 0 0 0 1.6px rgba(22, 22, 19, 0.68),
+    1px 2px 4px #0005;
+}
+.stone.read.current {
+  box-shadow:
+    0 0 0 2.5px var(--mb-accent),
+    0 0 0 5px color-mix(in srgb, var(--mb-accent) 26%, transparent),
+    1px 3px 8px #0006;
+  z-index: 2;
+}
+.sync-ring {
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  border: 2.5px solid var(--mb-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mb-accent) 24%, transparent);
+  pointer-events: none;
+  z-index: 4;
+  animation: sync-pop 0.2s var(--mb-ease-out);
+}
+@keyframes sync-pop {
+  from {
+    opacity: 0.2;
+    transform: scale(1.22);
+  }
+}
+.mark-point {
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  background: #fffdf5;
+  color: #23231f;
+  box-shadow:
+    0 0 0 2px #ae3923,
+    0 2px 4px #0005;
+  pointer-events: none;
+  animation: land 0.2s var(--mb-ease-out);
+}
+.land.est {
+  position: absolute;
+  inset: 36%;
+  width: auto;
+  box-shadow: 0 0 0 1px #8887;
+  pointer-events: none;
+}
+.hint {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  border: 3px solid #ae3923;
+  background: #fff4;
+}
+/* Position labels live outside a stone’s footprint, even on the first line. */
+.coords {
+  --offset: -8%;
+  font: 500 clamp(11px, 2.4cqw, 14px)/1 var(--mb-mono);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.coords b {
+  position: absolute;
+  font-weight: inherit;
+  width: 2em;
+  height: 1em;
+  margin: -0.5em -1em;
+  text-align: center;
+}
+[aria-label^="13 by"] .coords {
+  --offset: -6%;
+}
+[aria-label^="19 by"] .coords {
+  --offset: -5%;
+  font-size: clamp(9px, 2.5cqw, 13px);
+}
+/* A finger covers the point it means: rule the aimed row and column across the
+   board, and on tight grids lift an enlarged view above the hand. */
+.crosshair::before,
+.crosshair::after {
+  content: "";
+  position: absolute;
+  background: var(--mb-accent);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.crosshair::before {
+  top: var(--y);
+  inset-inline: 0;
+  height: 2px;
+  margin-top: -1px;
+}
+.crosshair::after {
+  left: var(--x);
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+}
+.loupe {
+  position: absolute;
+  z-index: 6;
+  left: clamp(56px, var(--x), 100% - 56px);
+  top: var(--y);
+  width: 136px;
+  translate: -50% calc(-100% - 40px);
+  pointer-events: none;
+  /* A quick tap never sees it. */
+  animation: lift 0.12s 0.09s var(--mb-ease-out) backwards;
+}
+.loupe[data-beside] {
+  left: calc(var(--x) + var(--side) * 116px);
+  translate: -50% -50%;
+}
+.loupe svg {
+  display: block;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 2px var(--mb-accent),
+    0 6px 22px #1a0f0459;
+}
+.loupe path {
+  stroke: currentColor;
+  stroke-width: 0.045;
+  fill: none;
+}
+.loupe .dot {
+  fill: var(--star, currentColor);
+}
+.loupe .m1 {
+  fill: #1d1d1a;
+  stroke: var(--rim, #0000);
+  stroke-width: 0.05;
+}
+.loupe .m2 {
+  fill: #fbfaf4;
+  stroke: #5a4a3480;
+  stroke-width: 0.04;
+}
+.loupe .next {
+  fill-opacity: 0.62;
+  stroke: var(--mb-accent);
+  stroke-width: 0.09;
+}
+.loupe b {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  translate: -50%;
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: #1f1e1a;
+  color: #fffdf5;
+  font: 600 14px/1.2 var(--mb-mono);
+}
+@keyframes lift {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}

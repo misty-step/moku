@@ -1,10 +1,13 @@
 // Quiet Woodblock Minimal. A tap excites short, inharmonic wooden resonances.
 let ctx: AudioContext | undefined;
 let muted = localStorage.muted === "yes";
+export const silent = () => muted;
+/** Browsers start sound only on a press. Phones also stop it on a call or a
+ * locked screen, so every press makes sure it is running again. */
 export function unlock() {
   if (muted || !window.AudioContext) return;
   ctx ??= new AudioContext();
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state !== "running") void ctx.resume();
 }
 export function silence(on: boolean) {
   localStorage.muted = (muted = on) ? "yes" : "no";
