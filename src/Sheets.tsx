@@ -23,7 +23,93 @@ function Sizes({ size, pick }: { size: Size; pick: (n: Size) => void }) {
   );
 }
 
+export interface Setup {
+  side: 1 | 2;
+  handicap: number;
+  komi: number;
+}
+export const evenSetup: Setup = { side: 1, handicap: 0, komi: 6.5 };
+
+/** Colour, handicap and komi: folded away, because most games are even. */
+function Options({
+  setup,
+  change,
+  size,
+}: {
+  setup: Setup;
+  change: (s: Setup) => void;
+  size: Size;
+}) {
+  const custom =
+    setup.side !== 1 || setup.handicap > 0 || setup.komi !== evenSetup.komi;
+  const note = [
+    "You play " + (setup.side === 1 ? "Black" : "White"),
+    setup.handicap ? setup.handicap + " handicap" : "no handicap",
+    "komi " + String(setup.komi).replace(".5", "½").replace(/^0½/, "½"),
+  ].join(" · ");
+  return (
+    <details className="setup">
+      <summary>
+        <span>Colour, handicap and komi</span>
+        <small>{note}</small>
+      </summary>
+      <div className="choices" role="group" aria-label="Your colour">
+        {([1, 2] as const).map((c) => (
+          <button
+            key={c}
+            aria-pressed={setup.side === c}
+            onClick={() => change({ ...setup, side: c })}
+          >
+            <span className={"stone c" + c} />
+            {c === 1 ? "Black" : "White"}
+          </button>
+        ))}
+      </div>
+      <label>
+        Handicap stones for Black
+        <select
+          value={setup.handicap}
+          onChange={(e) => {
+            const handicap = +e.target.value;
+            change({ ...setup, handicap, komi: handicap ? 0.5 : 6.5 });
+          }}
+        >
+          <option value={0}>None</option>
+          {[2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Komi (points added for White)
+        <select
+          value={setup.komi}
+          onChange={(e) => change({ ...setup, komi: +e.target.value })}
+        >
+          <option value={6.5}>6½ (usual)</option>
+          <option value={7.5}>7½</option>
+          <option value={0.5}>½</option>
+        </select>
+      </label>
+      {custom && (
+        <p>
+          {setup.handicap || setup.komi !== 6.5
+            ? "Handicap or changed komi games don’t move your rank. "
+            : ""}
+          {setup.handicap
+            ? `${size}×${size} with ${setup.handicap} stones: White moves first.`
+            : ""}
+        </p>
+      )}
+    </details>
+  );
+}
+
 export function NewGame({
+  setup,
+  change,
   size,
   pick,
   grade,
@@ -31,6 +117,8 @@ export function NewGame({
   invite,
   join,
 }: {
+  setup: Setup;
+  change: (s: Setup) => void;
   size: Size;
   pick: (n: Size) => void;
   grade: number;
@@ -48,33 +136,40 @@ export function NewGame({
             Play with Moku <RankBadge grade={grade} />
           </>
         }
-        sub="A teaching game. You play Black."
+        sub={`A teaching game. You play ${setup.side === 1 ? "Black" : "White"}.`}
         act={() => start("solo")}
       />
+      <Row
+        icon={Users}
+        label="Play a friend"
+        sub="They scan a code or open your link."
+        act={() => invite()}
+      />
+      <Row icon={Grid3x3} label="Join a game" act={() => join()} />
       <Row
         icon={ArrowRightLeft}
         label="Pass & Play"
         sub="Share this board with a friend."
         act={() => start("local")}
       />
-      <Row
-        icon={Users}
-        label="Invite a friend"
-        sub="Live or correspondence."
-        act={() => invite()}
-      />
-      <Row icon={Grid3x3} label="Join a game" act={() => join()} />
+      <Options setup={setup} change={change} size={size} />
       <p>Your current game stays in Games.</p>
     </>
   );
 }
 
 export function Invite({
+  setup,
+  change,
   size,
   pick,
   busy,
   connect,
+  join,
 }: {
+  setup: Setup;
+  change: (s: Setup) => void;
+  join: () => void;
   size: Size;
   pick: (n: Size) => void;
   busy: boolean;
@@ -84,8 +179,9 @@ export function Invite({
     <>
       <Sizes size={size} pick={pick} />
       <p>
-        Choose how long each turn lasts. Share your code with a friend on
-        another device or browser. You’ll play Black.
+        Choose how long each turn lasts, then show your friend the code to scan
+        or send them the link. You’ll play{" "}
+        {setup.side === 1 ? "Black" : "White"}.
       </p>
       <fieldset disabled={busy}>
         <Row
@@ -99,6 +195,8 @@ export function Invite({
           act={() => connect("correspondence")}
         />
       </fieldset>
+      <Options setup={setup} change={change} size={size} />
+      <Row icon={Grid3x3} label="Join a game instead" act={join} />
       <p>
         The clock starts when your friend joins. If time runs out, that player
         loses. Return in this browser, or sign in on another device, to keep
@@ -111,11 +209,13 @@ export function Invite({
 export function Join({
   busy,
   join,
+  invited = "",
 }: {
   busy: boolean;
   join: (code: string) => void;
+  invited?: string;
 }) {
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(invited);
   return (
     <form
       onSubmit={(e) => {
@@ -134,7 +234,7 @@ export function Join({
           placeholder="8 characters"
         />
       </label>
-      <p>You’ll play White. Joining starts the clock for Black.</p>
+      <p>You take the other colour. Joining starts the clock.</p>
       <button type="submit" className="primary" disabled={busy}>
         Join game
       </button>
@@ -204,8 +304,10 @@ export function Profile({
   level,
   placed,
   findRank,
+  knowRank,
   newGame,
 }: {
+  knowRank: () => void;
   rank: string;
   level: ReturnType<typeof progress>;
   /** Whether a rank check set the starting point. */
@@ -229,6 +331,7 @@ export function Profile({
         </div>
       </div>
       <Row icon={ScanEye} label={rankLabel} act={findRank} />
+      <Row icon={Check} label="I know my rank" act={knowRank} />
       {level.games > 0 && (
         <dl className="facts">
           <div>

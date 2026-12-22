@@ -71,7 +71,7 @@ export function Games({
         <p>No games with friends yet. Invite one, or join with their code.</p>
       )}
       <div className="actions">
-        <button onClick={() => open("invite")}>Invite a friend</button>
+        <button onClick={() => open("invite")}>Play a friend</button>
         <button onClick={() => open("join")}>Join by code</button>
       </div>
       {over.length > 0 && (

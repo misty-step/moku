@@ -2,6 +2,7 @@
 // readings and verdicts. Everything about Go strength comes from its answers.
 import { point as name, pointIndex } from "./geometry";
 import { clamp } from "./rank";
+import { handicapPoints, mover, type Rules } from "./go";
 import type { Color, Line, Read, Size, Verdict } from "./types";
 
 export const vertex = (i: number, size: number) =>
@@ -50,17 +51,31 @@ export function query(
     visits: number;
     grade?: number;
     ownership?: boolean;
+    rules?: Rules;
   },
 ) {
+  const { handicap, komi: points = 6.5 } = options.rules ?? {};
   const human = options.grade !== undefined;
   // From 1 dan up, also read the moves a player of that rank would consider,
   // so each of them has a real evaluation to be weighed by.
   const dan = human && clamp(options.grade!) <= 0;
   return {
-    moves: moves.map((m, i) => [i % 2 ? "W" : "B", vertex(m, size)]),
+    moves: moves.map((m, i) => [
+      mover(i, handicap) === 1 ? "B" : "W",
+      vertex(m, size),
+    ]),
+    ...(handicap
+      ? {
+          initialStones: handicapPoints(size as Size, handicap).map((i) => [
+            "B",
+            vertex(i, size),
+          ]),
+          initialPlayer: "W",
+        }
+      : {}),
     analyzeTurns: options.turns,
     rules,
-    komi: 6.5,
+    komi: points,
     boardXSize: size,
     boardYSize: size,
     maxVisits: options.visits,

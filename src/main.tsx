@@ -7,7 +7,7 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Copy,
+  QrCode,
   Lightbulb,
   LoaderCircle,
   Maximize,
@@ -36,7 +36,7 @@ import { coachState, playVoice } from "./coachState";
 import { Dock, EndActions, LookButton, PlayActions } from "./Dock";
 import { Games } from "./Games";
 import { point } from "./geometry";
-import { play, refusal, replay, score } from "./go";
+import { play, refusal, replay, rulesOf, score } from "./go";
 import { HabitReview } from "./HabitReview";
 import { Insight } from "./Insight";
 import { Learn } from "./Learn";
@@ -48,10 +48,21 @@ import { createGame, joinGame, sendMove } from "./online";
 import { Puzzles } from "./Puzzles";
 import { Rail, type Space } from "./Rail";
 import { opponent, rankName } from "./rank";
-import { RankCheck, rankLabel } from "./RankCheck";
+import { RankCheck } from "./RankCheck";
 import { ScoreSheet } from "./ScoreSheet";
 import { Scoring } from "./Scoring";
-import { Invite, Join, NewGame, Profile, Rules, VoiceSheet } from "./Sheets";
+import {
+  evenSetup,
+  Invite,
+  Join,
+  NewGame,
+  Profile,
+  Rules,
+  VoiceSheet,
+  type Setup,
+} from "./Sheets";
+import { Share } from "./Share";
+import { cue } from "./tactics";
 import { track } from "./signals";
 import { sound, unlock } from "./sound";
 import {
@@ -93,6 +104,7 @@ const panelTitle = {
   voice: "Moku’s voice",
   account: "Account",
   keys: "Personal API keys",
+  share: "Scan to play me",
 };
 type Panel = keyof typeof panelTitle;
 /** Where the Back button of a nested sheet leads. */
@@ -139,8 +151,10 @@ const arrived = (() => {
       : "";
   const pro = query.get("pro") || "";
   const sessionId = query.get("session_id") || "";
-  if (signIn || pro) history.replaceState(null, "", location.pathname);
-  return { signIn, pro, sessionId };
+  // A scanned or shared invite opens straight into the game.
+  const join = query.get("join") || "";
+  if (signIn || pro || join) history.replaceState(null, "", location.pathname);
+  return { signIn, pro, sessionId, join };
 })();
 const here = (): Space =>
   location.hash === "#learn"
@@ -186,6 +200,8 @@ function App() {
   const voice = playVoice(preference, coaching);
   const [full, setFull] = useState(false);
   const [size, setSize] = useState<Size>(g.pos.size);
+  const [setup, setSetup] = useState<Setup>(evenSetup);
+  const [knows, setKnows] = useState(false);
   const [review, setReview] = useState<{
     index: number;
     branch: number[];
@@ -205,18 +221,21 @@ function App() {
     if (lesson)
       return answer === null ? lesson.start : play(lesson.start, answer)!;
     if (review)
-      return replay(g.pos.size, [
-        ...g.pos.moves.slice(0, review.index),
-        ...review.branch,
-      ]);
+      return replay(
+        g.pos.size,
+        [...g.pos.moves.slice(0, review.index), ...review.branch],
+        g.pos,
+      );
     return g.pos;
   }, [lesson, answer, review, g.pos]);
   const done = finished(g);
   const end = !lesson && !review && done;
   const pending = g.online && !g.online.joined && !done;
   const solo = g.mode === "solo";
+  /** The player's colour against Moku. */
+  const side = g.side ?? 1;
   const engineThinking =
-    !review && !lesson && !done && !g.scoring && solo && g.pos.turn === 2;
+    !review && !lesson && !done && !g.scoring && solo && g.pos.turn !== side;
   const locked = !!(
     work.busy ||
     p.passes === 2 ||
@@ -284,6 +303,23 @@ function App() {
     setSize(game.pos.size);
     moku.settle();
   }
+  const newGame = (mode: "solo" | "local", size: Size, rules = setup) =>
+    start(
+      fresh(mode, size, {
+        handicap: rules.handicap,
+        komi: rules.komi,
+        side: rules.side,
+      }),
+    );
+  const invite = (mode: "live" | "correspondence", size: Size, rules = setup) =>
+    void work.run(async () => {
+      const game = await createGame(mode, size, {
+        ...rulesOf(rules),
+        color: rules.side,
+      });
+      start(game);
+      setPanel("share");
+    });
   function start(game: Game) {
     save(game);
     switchTo(game);
@@ -291,9 +327,14 @@ function App() {
     if (game.mode === "solo") void moku.rouse();
   }
   // The same opponent on the same board, at once.
+  const same: Setup = {
+    side: g.online?.me ?? side,
+    handicap: g.pos.handicap ?? 0,
+    komi: g.pos.komi ?? 6.5,
+  };
   const rematch = g.online
-    ? undefined
-    : () => start(fresh(solo ? "solo" : "local", g.pos.size));
+    ? () => invite(g.mode as "live" | "correspondence", g.pos.size, same)
+    : () => newGame(solo ? "solo" : "local", g.pos.size, same);
   /** Save a game, noting the moment it finishes. */
   function commit(game: Game) {
     if (!g.scoring && game.pos.passes === 2 && !game.online)
@@ -346,8 +387,8 @@ function App() {
     if (!after) {
       say(
         refusal(p, i) === "ko"
-          ? "Ko: that would repeat an earlier board. Play elsewhere first."
-          : "No liberties there. That stone would be captured at once.",
+          ? "Ko: you can’t take that stone back yet. Play somewhere else first."
+          : "No liberties: a stone there would have nowhere to breathe, so it can’t be played.",
       );
     } else if (lesson) {
       if (lesson.targets.includes(i)) {
@@ -362,7 +403,7 @@ function App() {
   }
   /** You give up against Moku whoever's turn it is; at a shared board, the
    * player to move does. */
-  const loser = solo ? 1 : (g.online?.me ?? g.pos.turn);
+  const loser = solo ? side : (g.online?.me ?? g.pos.turn);
   async function resign() {
     if (work.busy || done) return;
     open(null);
@@ -374,10 +415,10 @@ function App() {
     if (review) {
       setReview({ ...review, branch: review.branch.slice(0, -1) });
     } else {
-      const moves = p.moves.slice(0, solo && p.turn === 1 ? -2 : -1);
+      const moves = p.moves.slice(0, solo && p.turn === side ? -2 : -1);
       save({
         ...g,
-        pos: replay(p.size, moves),
+        pos: replay(p.size, moves, p),
         moments: g.moments?.filter((m) => m.ply < moves.length),
         updated: Date.now(),
       });
@@ -401,6 +442,21 @@ function App() {
     }
   }
 
+  useEffect(() => {
+    if (!arrived.join) return;
+    void work.run(async () => {
+      try {
+        start(await joinGame(arrived.join));
+      } catch (e) {
+        setPanel("join");
+        throw e;
+      }
+    });
+  }, []);
+  // The friend has arrived: put the code away and show the board.
+  useEffect(() => {
+    if (panel === "share" && g.online?.joined) setPanel(null);
+  }, [panel, g.online?.joined]);
   useEffect(() => {
     const back = () => {
       setSpace(here());
@@ -488,8 +544,17 @@ function App() {
               ? "Moku"
               : "Your turn";
   const thread = ask.dialogue.thread;
+  // Free, rule-based warnings about captures, atari and ko. Silent hides them.
+  const alert =
+    !lesson && !review && !end && p.passes < 2 && (!solo || voice !== "silent")
+      ? cue(p, solo ? side : null)
+      : null;
+  const passedBack = solo && p.moves.at(-2) === -1 && p.moves.at(-1)! >= 0;
+  const passedNow = solo && p.moves.at(-1) === -1 && p.turn !== side;
   const remark = moku.remark;
   const moment = review && g.moments?.find((m) => m.ply === review.index);
+  const best =
+    ask.asking && !thread.active ? ask.panel.read?.lines[0] : undefined;
   // Moku's own voice. Empty unless there is something to say.
   const speech =
     !solo || lesson || review || end
@@ -499,16 +564,20 @@ function App() {
         : engineThinking
           ? moku.stall === "waking"
             ? "Settling in at the board. One moment."
-            : ""
+            : passedNow
+              ? "You passed. Let me think about passing too."
+              : ""
           : remark
             ? remark.text
             : voice === "silent"
               ? ""
-              : !p.moves.length && !known
-                ? "You’re Black. Tap any point to begin."
-                : p.passes === 1
-                  ? "I pass. Pass too and we’ll count the board."
-                  : "";
+              : passedBack && p.turn === side
+                ? `You passed, and I played ${point(p.moves.at(-1)!, p.size)}. Pass again when you’re ready to count.`
+                : !known && p.moves.length === (side === 2 ? 1 : 0)
+                  ? `You’re ${color(side)}. Tap any point to begin.`
+                  : p.passes === 1
+                    ? "I pass. Pass too and we’ll count the board."
+                    : "";
   // Plain status for everything that isn't Moku talking.
   const status = thread.active
     ? "Practice · Game unchanged"
@@ -522,7 +591,12 @@ function App() {
             review.branch.length +
             (review.branch.length === 1 ? " move" : " moves")
           : moment && next !== undefined
-            ? `${point(next, p.size)} was ${about(moment.loss)} behind · KataGo’s choice: ${point(moment.best, p.size)}`
+            ? // Only the read on screen names a better move.
+              !best
+              ? `${point(next, p.size)} cost ${about(moment.loss)} · Ask Moku for a better move.`
+              : best.move === next
+                ? `${point(next, p.size)} is KataGo’s first choice here.`
+                : `${point(next, p.size)} cost ${about(moment.loss)} · KataGo’s choice: ${point(best.move, p.size)}`
             : p.passes === 2
               ? "Step back to explore another move."
               : "Place a stone to try a variation."
@@ -538,17 +612,17 @@ function App() {
                   points(tally.white)
             : g.online
               ? pending
-                ? "Send this code to your friend."
+                ? "Waiting for your friend to join."
                 : (p.passes ? "Passed · " : "") +
                   "You’re " +
                   color(g.online.me) +
                   " · " +
                   timeLeft(g)
               : solo
-                ? ""
+                ? (alert?.text ?? "")
                 : p.passes
                   ? color(3 - p.turn) + " passed. Pass again to count."
-                  : color(p.turn) + " to play.");
+                  : alert?.text || color(p.turn) + " to play.");
   const line = thread.active
     ? ""
     : (!panel && work.error) || notice || hint?.reason || speech;
@@ -577,20 +651,31 @@ function App() {
                 : "idle";
   const voiceName = voices.find((v) => v.id === voice)!.name;
   // Only a visible coach remark counts; the welcome and engine status do not.
-  const voiceState = coachState(
-    voice,
-    moku.weighing || ask.thinking,
-    ask.speaking || (!thread.active && !!remark && line === remark.text),
-  );
+  const voiceState =
+    reading && !ask.panel.read && !ask.panel.failed
+      ? "Reading…"
+      : coachState(
+          voice,
+          moku.weighing || ask.thinking,
+          ask.speaking || (!thread.active && !!remark && line === remark.text),
+        );
   const VoiceIcon =
-    voiceState === "Thinking…"
+    voiceState === "Thinking…" || voiceState === "Reading…"
       ? LoaderCircle
       : voiceState === "Coaching"
         ? MessageCircleMore
         : voice === "silent"
           ? MessageCircleOff
           : MessageCircleDashed;
-  const findRank = () => open("placement");
+  const findRank = () => {
+    setKnows(false);
+    open("placement");
+  };
+  const knowRank = () => {
+    setKnows(true);
+    open("placement");
+  };
+  const friend = () => open("invite");
   const habits = () => open("habits");
   const accountNote = synced
     ? "Signed in · your games follow you"
@@ -614,17 +699,8 @@ function App() {
     );
   else if (pending)
     across = (
-      <button
-        className="quiet copy"
-        onClick={() =>
-          navigator.clipboard
-            .writeText(g.id)
-            .then(() => say("Code copied."))
-            .catch(() => say("Select the code to copy it."))
-        }
-      >
-        {g.id}
-        <Copy />
+      <button className="quiet copy" onClick={() => open("share")}>
+        <QrCode /> Invite
       </button>
     );
   else if (solo && moku.stall === "failed")
@@ -692,22 +768,42 @@ function App() {
             )}
           </div>
           {line ? (
-            <span className="says" key={line}>
-              {line}
-            </span>
+            <>
+              <span className="says" key={line}>
+                {line}
+              </span>
+              {alert?.text && <span className="cue">{alert.text}</span>}
+            </>
           ) : status ? (
-            <span>{status}</span>
+            <span className={alert?.text === status ? "cue" : undefined}>
+              {status}
+            </span>
           ) : null}
           {solo &&
             !review &&
             !lesson &&
             !ask.asking &&
-            !p.moves.length &&
+            p.moves.length <= (side === 2 ? 1 : 0) &&
             !end && (
-              <button className="study-link" onClick={findRank}>
-                {rankLabel}
-                <ChevronRight />
-              </button>
+              <div className="starts">
+                {!known && (
+                  <>
+                    <button className="study-link" onClick={findRank}>
+                      Find my rank
+                      <span className="wide-label">&nbsp;(~20s)</span>
+                      <ChevronRight />
+                    </button>
+                    <button className="study-link" onClick={knowRank}>
+                      I know my rank
+                      <ChevronRight />
+                    </button>
+                  </>
+                )}
+                <button className="study-link" onClick={friend}>
+                  Play a friend · Join
+                  <ChevronRight />
+                </button>
+              </div>
             )}
           {(end || (done && review)) && !ask.asking && (
             <button className="study-link" onClick={habits}>
@@ -728,6 +824,7 @@ function App() {
         dead={finalDead}
         territory={p.passes === 2 ? tally.territory : undefined}
         hint={hint?.move}
+        atari={alert?.atari}
       />
       {review && (
         <div className="scrubber">
@@ -853,6 +950,7 @@ function App() {
               findRank={findRank}
               habits={habits}
               newGame={() => open("new")}
+              friend={friend}
               resign={work.busy || pending ? undefined : () => open("resign")}
             />
           </>
@@ -862,6 +960,7 @@ function App() {
         <Insight
           key={ask.key}
           {...ask.panel}
+          hinting={!review}
           onOpenAccount={() => open("account")}
         />
       )}
@@ -912,13 +1011,14 @@ function App() {
       </main>
       {panel === "placement" && (
         <RankCheck
+          known={knows}
           finish={look.finish}
           stones={look.stones}
           place={sync.place}
           close={() => open(null)}
           play={() => {
             if (solo && !done) visit("play");
-            else start(fresh("solo", size));
+            else newGame("solo", size);
           }}
         />
       )}
@@ -994,24 +1094,30 @@ function App() {
           )}
           {panel === "new" && (
             <NewGame
+              setup={setup}
+              change={setSetup}
               size={size}
               pick={setSize}
               grade={opponent(level.grade)}
-              start={(mode) => start(fresh(mode, size))}
+              start={(mode) => newGame(mode, size)}
               invite={() => open("invite")}
               join={() => open("join")}
             />
           )}
           {panel === "invite" && (
             <Invite
+              setup={setup}
+              change={setSetup}
+              join={() => open("join")}
               size={size}
               pick={setSize}
               busy={work.busy}
-              connect={(mode) => connect(() => createGame(mode, size))}
+              connect={(mode) => invite(mode, size)}
             />
           )}
           {panel === "join" && (
             <Join
+              invited={arrived.join}
               busy={work.busy}
               join={(code) => connect(() => joinGame(code))}
             />
@@ -1041,8 +1147,12 @@ function App() {
           )}
           {panel === "keys" && <Keys sync={sync} work={work} />}
           {work.error && <p role="alert">{work.error}</p>}
+          {panel === "share" && g.online && (
+            <Share code={g.id} yours={g.online.me} />
+          )}
           {panel === "profile" && (
             <Profile
+              knowRank={knowRank}
               rank={rank}
               level={level}
               placed={!!sync.seed}

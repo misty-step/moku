@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { readGame } from "./online";
 import { finished, fresh } from "./study";
 import { unpack } from "./record";
+import { rulesOf } from "./go";
 import type { Game } from "./types";
 
 /** A game as it is stored and synced: the move record, not the derived board. */
 export const pack = (g: Game) => ({
   ...g,
-  pos: { size: g.pos.size, moves: g.pos.moves },
+  pos: { size: g.pos.size, moves: g.pos.moves, ...rulesOf(g.pos) },
 });
 function load(): Game[] {
   try {

@@ -353,7 +353,7 @@ test("Only a signed-in player's newest valid placement follows them and later ga
   const seed = { grade: 12, updated: 1500 };
   assert.equal((await a.send(path, "PUT", seed)).status, 401);
   await a.signIn("ana@example.com");
-  for (const grade of [-1, 26, 0.5, "8"])
+  for (const grade of [-9, 31, 0.5, "8"])
     assert.equal((await a.send(path, "PUT", { ...seed, grade })).status, 400);
   await a.json(path, "PUT", seed);
   await a.json("/api/me/games", "PUT", { games: [game("old", 1000)] });

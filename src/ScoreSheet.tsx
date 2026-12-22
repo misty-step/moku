@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { History } from "lucide-react";
 import { point } from "./geometry";
-import { score } from "./go";
+import { komi, score } from "./go";
 import { rankName, type Checkpoint } from "./rank";
 import { counted, points, progress, result, sizeLabel, won } from "./study";
 import { about } from "./teacher";
@@ -75,11 +75,11 @@ export function ScoreSheet({
             <td />
             <th scope="col">
               <span className="stone c1" />
-              {solo ? "You" : "Black"}
+              {solo ? (g.side === 2 ? "Moku" : "You") : "Black"}
             </th>
             <th scope="col">
               <span className="stone c2" />
-              {solo ? "Moku" : "White"}
+              {solo ? (g.side === 2 ? "You" : "Moku") : "White"}
             </th>
           </tr>
         </thead>
@@ -99,7 +99,7 @@ export function ScoreSheet({
               Komi <small>For playing second</small>
             </th>
             <td>–</td>
-            <td>6½</td>
+            <td>{points(p.komi ?? komi)}</td>
           </tr>
         </tbody>
         <tfoot>
@@ -143,7 +143,7 @@ export function ScoreSheet({
               <Row
                 key={m.ply}
                 label={`Move ${m.ply + 1} · ${point(g.pos.moves[m.ply], p.size)}`}
-                sub={`Lost ${about(m.loss)} · KataGo’s choice: ${point(m.best, p.size)}`}
+                sub={`Lost ${about(m.loss)} · See the better move`}
                 act={() => review(m.ply, true)}
               />
             ))}

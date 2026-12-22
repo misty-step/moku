@@ -3,7 +3,7 @@ import { discussion, extend } from "./branch";
 import { exercises, habits } from "./habits";
 import { finished } from "./study";
 import { gameReview } from "./review";
-import { initial, play, replay, score } from "./go";
+import { initial, play, replay, score, validRules } from "./go";
 import { checkpoint, saveCheckpoint } from "./checkpoint";
 import * as accounts from "./accounts";
 import {
@@ -50,7 +50,7 @@ import { address, auth, scopes, signIn, type Auth, type AuthEnv } from "./auth";
 import { v1 } from "./api";
 import { unpack } from "./record";
 import { browserEvent, capture, failure, type Signals } from "./telemetry";
-import type { Color, Game, Position, Size } from "./types";
+import type { Color, Game, Position, Size, Stored } from "./types";
 export { Engine } from "./engine";
 
 interface Env extends Signals, Coach, AuthEnv, BillingEnv {
@@ -134,15 +134,21 @@ async function allowed(
 }
 
 function position(data: Record<string, unknown>): Position | null {
-  const { size, moves } = data as { size: Size; moves: number[] };
+  const { size, moves, handicap, komi } = data as {
+    size: Size;
+    moves: number[];
+    handicap?: number;
+    komi?: number;
+  };
   if (
     ![9, 13, 19].includes(size) ||
     !Array.isArray(moves) ||
-    moves.length > 800
+    moves.length > 800 ||
+    !validRules(handicap, komi)
   )
     return null;
   try {
-    return replay(size, moves);
+    return replay(size, moves, { handicap, komi });
   } catch {
     return null;
   }
@@ -194,6 +200,20 @@ async function moku(
   if (!pos) return error("That position can’t be read.");
   const { size, moves } = pos;
   const n = moves.length;
+  // The one reading of a position. The panel, the hint, review and the coach
+  // all send this same query, which the engine answers once and remembers, so
+  // they cannot name different best moves.
+  const canonical = async (line: number[]) => {
+    const [turn] = await analyze(
+      query(size, line, {
+        turns: [line.length],
+        visits: 80,
+        ownership: true,
+        rules: pos,
+      }),
+    );
+    return turn;
+  };
   // A remembered browser seat is not a paid entitlement.
   const signedInAccount = async () =>
     signIn(env).on
@@ -249,6 +269,7 @@ async function moku(
             turns: [n, n + 1],
             visits: 32,
             grade,
+            rules: pos,
           }),
         );
         const swing =
@@ -276,24 +297,23 @@ async function moku(
     const tools = {
       get_katago_reading: () =>
         (read ??= isHint
-          ? analyze(
-              query(size, moves, {
-                turns: [n],
-                visits: 80,
-                ownership: true,
-              }),
-            ).then((turns) => katagoHintReading(pos, turns[0]))
-          : analyze(
-              query(size, [...moves, played!], {
-                turns: [n, n + 1],
-                visits: 80,
-                ownership: true,
-              }),
-            ).then((turns) => katagoReading(pos, played!, turns[0], turns[1]))),
+          ? canonical(moves).then((turn) => katagoHintReading(pos, turn))
+          : Promise.all([
+              canonical(moves),
+              canonical([...moves, played!]),
+            ]).then(([before, after]) =>
+              katagoReading(pos, played!, before, after),
+            )),
       ...(isHint ? {} : historyTools(past)),
     };
+    // A saved lesson is reused only while the engine still recommends the
+    // move it was written about.
+    const basis = env.OPENROUTER_API_KEY
+      ? reading(await canonical(moves), size).lines[0]?.move
+      : undefined;
     let activePlan: "free" | "pro" | "master" = "free";
     const teachOptions = {
+      basis,
       identity,
       grade: typeof data.level === "number" ? data.level : undefined,
       access: async () => {
@@ -458,6 +478,7 @@ async function moku(
           turns: [n - 2],
           visits: 80,
           ownership: true,
+          rules: pos,
         }),
       );
       if (turn?.turnNumber !== n - 2 || !turn.ownership)
@@ -576,6 +597,7 @@ async function moku(
       const dialogue = review
         ? null
         : discussion(pos, question, recommended, played, selected, analyze);
+      const readAt = (ply: number) => canonical(moves.slice(0, ply));
       // A sequence entered without prose specifies the branch unambiguously.
       const direct = review
         ? undefined
@@ -614,6 +636,7 @@ async function moku(
                   )
                   ? data.dead
                   : undefined,
+                readAt,
               ),
             },
         {
@@ -696,7 +719,12 @@ async function moku(
     if (action === "move") {
       const grade = opponent(Number.isFinite(data.grade) ? +data.grade! : 25);
       const turns = await analyze(
-        query(size, moves, { turns: n ? [n - 1, n] : [0], visits: 32, grade }),
+        query(size, moves, {
+          turns: n ? [n - 1, n] : [0],
+          visits: 32,
+          grade,
+          rules: pos,
+        }),
       );
       const now = turns[turns.length - 1];
       let move = choose(now, size, pos.turn, grade, pos.passes);
@@ -720,13 +748,10 @@ async function moku(
       Number.isInteger(data.next) && play(pos, data.next as number)
         ? (data.next as number)
         : undefined;
-    const turns = await analyze(
-      query(size, next === undefined ? moves : [...moves, next], {
-        turns: next === undefined ? [n] : [n, n + 1],
-        visits: 80,
-        ownership: true,
-      }),
-    );
+    const turns = await Promise.all([
+      canonical(moves),
+      ...(next === undefined ? [] : [canonical([...moves, next])]),
+    ]);
     capture(env, ctx, "moku_read", {
       runtime: "worker",
       size,
@@ -835,9 +860,11 @@ async function me(
       .bind(user.id, anchor.id, anchor.updated)
       .first<{ record: string }>();
     if (!row) return error("Your games changed. Open your habits again.", 409);
+    const saved = JSON.parse(row.record) as Stored;
     const pos = replay(
       anchor.size,
-      JSON.parse(row.record).pos.moves.slice(0, anchor.move - 1),
+      saved.pos.moves.slice(0, anchor.move - 1),
+      saved.pos,
     );
     const identity = {
       account: user.id,
@@ -1197,7 +1224,7 @@ export default {
 
 interface SavedMatch {
   game: Omit<Game, "online">;
-  black: string;
+  black?: string;
   white?: string;
   deadline: number | null;
   timeout?: Color;
@@ -1210,6 +1237,9 @@ interface Command {
   data: {
     mode: Game["mode"];
     size: Size;
+    handicap?: number;
+    komi?: number;
+    color?: Color; // the host's choice
     move: number | "resign";
     ply: number;
   };
@@ -1242,17 +1272,19 @@ export class Match {
       if (row) return error("That code is in use. Create a new invite.", 409);
       if (
         !["live", "correspondence"].includes(data.mode) ||
-        ![9, 13, 19].includes(data.size)
+        ![9, 13, 19].includes(data.size) ||
+        !validRules(data.handicap, data.komi) ||
+        ![undefined, 1, 2].includes(data.color)
       ) {
         return error("Choose a board size and a time limit.");
       }
       saved = {
-        black: seats[0],
+        ...(data.color === 2 ? { white: seats[0] } : { black: seats[0] }),
         deadline: null,
         game: {
           id,
           mode: data.mode,
-          pos: initial(data.size),
+          pos: initial(data.size, data),
           started: now,
           updated: now,
         },
@@ -1263,22 +1295,20 @@ export class Match {
     }
 
     const game = saved.game;
+    const holds = (seat?: string) => !!seat && seats.includes(seat);
     if (
       action === "join" &&
-      !seats.includes(saved.black) &&
-      !saved.white &&
+      !holds(saved.black) &&
+      !holds(saved.white) &&
+      !(saved.black && saved.white) &&
       !game.resigned
     ) {
-      saved.white = seats[0];
+      saved[saved.black ? "white" : "black"] = seats[0];
       game.updated = now;
       saved.deadline = deadline(game);
     }
 
-    const me = seats.includes(saved.black)
-      ? 1
-      : saved.white && seats.includes(saved.white)
-        ? 2
-        : null;
+    const me = holds(saved.black) ? 1 : holds(saved.white) ? 2 : null;
     if (!me) return error("This game is private or the seat is taken.", 403);
 
     // Expiration is determined by the server clock even when neither player is online.
@@ -1295,7 +1325,8 @@ export class Match {
       if (data.move === "resign") {
         game.resigned = me;
       } else {
-        if (!saved.white) return error("Wait for your friend to join.", 409);
+        if (!saved.black || !saved.white)
+          return error("Wait for your friend to join.", 409);
         if (game.pos.turn !== me) return error("It’s your friend’s turn.", 409);
         if (
           !Number.isInteger(data.move) ||
@@ -1318,7 +1349,7 @@ export class Match {
       this.sql.exec("INSERT OR REPLACE INTO match_state VALUES (1, ?)", value);
     const online: Game["online"] = {
       me,
-      joined: Boolean(saved.white),
+      joined: Boolean(saved.black && saved.white),
       deadline: saved.deadline,
       timeout: saved.timeout,
     };

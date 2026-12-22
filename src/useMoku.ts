@@ -121,7 +121,7 @@ export function useMoku({
     const request = passive.current.start();
     const timer = setTimeout(() => request.current() && setWeighing(true), 250);
     void gloss(
-      replay(g.pos.size, g.pos.moves.slice(0, verdict.ply)),
+      replay(g.pos.size, g.pos.moves.slice(0, verdict.ply), g.pos),
       verdict.played,
       { voice, game: g.id, grade, level },
       request.signal,

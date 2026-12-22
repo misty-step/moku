@@ -66,3 +66,12 @@ Nothing is played until the finger lifts. While it rests, a red crosshair marks
 the lines, and a round magnifier above the thumb shows the stone in place and
 names the point. Sliding off the board cancels. With a mouse the stone's ghost
 is always on the point a click would play, right up to the corners.
+
+## Club table
+
+On a wide screen (1000px up, at least 7:5) play, reading, review and counting
+use one board size with everything else beside it, so the position never moves.
+An invite is a QR code on white in every theme, then a link and the code. A hint
+is one point and one reason; other candidates wait behind a disclosure.
+Imagined variation stones carry a dashed ring so they never pass for real ones.
+Atari is a ring and a plain sentence, shown in every voice but Silent.

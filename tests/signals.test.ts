@@ -267,12 +267,16 @@ test("engine calls need a browser key, a readable position and stay within the r
     (await s.call("/moku/ask", { size: 9, moves: [40], next: 20 })).status,
     200,
   );
-  assert.deepEqual(s.queries[0].analyzeTurns, [1, 2]);
+  // One query per position, so the same position is always the same search.
+  assert.deepEqual(
+    s.queries.map((q) => q.analyzeTurns),
+    [[1], [2]],
+  );
   assert.equal(s.queries[0].overrideSettings, undefined);
   s.limit(0);
   const limited = await s.call("/moku/ask", { size: 9, moves: [40] });
   assert.equal(limited.status, 429);
-  assert.equal(s.queries.length, 1);
+  assert.equal(s.queries.length, 2);
 });
 
 /** A stand-in for the model: it calls the tools named, then says `words`. */
@@ -372,7 +376,10 @@ test("the coach is given KataGo's reading, and its words are checked against it"
     first.messages.at(-1).content.replace(/^KataGo's reading: /, ""),
   );
   assert.equal(s.queries.at(-1).maxVisits, 80);
-  assert.deepEqual(s.queries.at(-1).analyzeTurns, [2, 3]);
+  assert.deepEqual(
+    s.queries.slice(-2).map((q) => q.analyzeTurns),
+    [[2], [3]],
+  );
   assert.equal(reading.to_play, "Black");
   assert.equal(reading.black_stones, "E5");
   assert.equal(reading.white_stones, "C7");

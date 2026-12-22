@@ -88,8 +88,12 @@ async function gameRequest(path: string, data?: object): Promise<Game> {
   return game;
 }
 
-export function createGame(mode: "live" | "correspondence", size: Size) {
-  return gameRequest("", { mode, size });
+export function createGame(
+  mode: "live" | "correspondence",
+  size: Size,
+  setup: { handicap?: number; komi?: number; color?: 1 | 2 } = {},
+) {
+  return gameRequest("", { mode, size, ...setup });
 }
 
 export async function joinGame(code: string) {

@@ -9,6 +9,8 @@ import { rankName, opponent } from "./rank";
 import "./study-tools.css";
 
 export const rankLabel = "Find my rank (~20s)";
+/** 30 kyu to 9 dan, weakest first. */
+const ranks = Array.from({ length: 39 }, (_, i) => 30 - i);
 
 export function RankCheck({
   finish,
@@ -16,7 +18,10 @@ export function RankCheck({
   place,
   close,
   play,
+  known = false,
 }: {
+  /** Open straight on the picker for a player who knows their rank. */
+  known?: boolean;
   finish: Finish;
   stones: StoneStyle;
   place: (grade: number) => void;
@@ -31,7 +36,11 @@ export function RankCheck({
   }, []);
   const [answers, setAnswers] = useState<number[]>([]);
   const [review, setReview] = useState(0);
-  const { grade } = placement(answers);
+  const [picking, setPicking] = useState(known);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [draft, setDraft] = useState(10);
+  const { grade: quizzed } = placement(answers);
+  const grade = chosen ?? quizzed;
   const index = grade === null ? answers.length : review;
   const question = placement(answers.slice(0, index));
   if (!question.pos) return null;
@@ -69,7 +78,44 @@ export function RankCheck({
           onlyMarks
         />
         <section aria-live="polite">
-          {grade === null ? (
+          {picking && chosen === null ? (
+            <form
+              className="rank-pick"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setChosen(draft);
+                place(draft);
+                setPicking(false);
+              }}
+            >
+              <small>I know my rank</small>
+              <h2>What is your rank?</h2>
+              <label>
+                Rank
+                <select
+                  value={draft}
+                  onChange={(e) => setDraft(+e.target.value)}
+                >
+                  {ranks.map((g) => (
+                    <option key={g} value={g}>
+                      {rankName(g)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p>Moku plays one step stronger. Your games fine-tune it.</p>
+              <button className="primary" type="submit">
+                Use this rank
+              </button>
+              <button
+                type="button"
+                className="plain"
+                onClick={() => setPicking(false)}
+              >
+                Check it with five positions instead
+              </button>
+            </form>
+          ) : grade === null ? (
             <>
               <div className="rank-steps" aria-hidden>
                 {[0, 1, 2, 3, 4].map((i) => (
@@ -90,6 +136,9 @@ export function RankCheck({
               <button className="plain" onClick={() => answer(-1)}>
                 Not sure
               </button>
+              <button className="plain" onClick={() => setPicking(true)}>
+                I know my rank
+              </button>
               <p className="rank-fine">
                 Finish all five to set your rank and Moku’s strength. No time
                 limit.
@@ -97,7 +146,9 @@ export function RankCheck({
             </>
           ) : (
             <>
-              <small>Your starting rank</small>
+              <small>
+                {chosen === null ? "Your starting rank" : "Your rank"}
+              </small>
               <h2>{rankName(grade)}</h2>
               <p>
                 Moku now plays at {rankName(opponent(grade))}, one step
@@ -106,28 +157,41 @@ export function RankCheck({
               <button className="primary" onClick={play}>
                 Play with Moku
               </button>
-              <div className="rank-review">
-                <strong>Compare your moves</strong>
-                <div className="choices">
-                  {answers.map((a, i) => (
-                    <button
-                      key={i}
-                      aria-pressed={i === index}
-                      onClick={() => setReview(i)}
-                    >
-                      {i + 1}
-                    </button>
-                  ))}
+              {chosen === null && (
+                <button
+                  className="plain"
+                  onClick={() => {
+                    setDraft(grade);
+                    setPicking(true);
+                  }}
+                >
+                  Not right? Choose my rank
+                </button>
+              )}
+              {!!answers.length && chosen === null && (
+                <div className="rank-review">
+                  <strong>Compare your moves</strong>
+                  <div className="choices">
+                    {answers.map((a, i) => (
+                      <button
+                        key={i}
+                        aria-pressed={i === index}
+                        onClick={() => setReview(i)}
+                      >
+                        {i + 1}
+                      </button>
+                    ))}
+                  </div>
+                  <p>{prompt}</p>
+                  <b>
+                    You:{" "}
+                    {answers[index] === -1
+                      ? "Not sure"
+                      : marks.get(answers[index])}{" "}
+                    · KataGo: {marks.get(best)} ({point(best, pos.size)})
+                  </b>
                 </div>
-                <p>{prompt}</p>
-                <b>
-                  You:{" "}
-                  {answers[index] === -1
-                    ? "Not sure"
-                    : marks.get(answers[index])}{" "}
-                  · KataGo: {marks.get(best)} ({point(best, pos.size)})
-                </b>
-              </div>
+              )}
             </>
           )}
         </section>

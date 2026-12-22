@@ -1,3 +1,4 @@
+import { mover } from "./go";
 // The personal API: a player's own rank, games and KataGo analysis, read-only,
 // for whatever agent they hand a key to. Documented in public/agents.md.
 import { checkpoint } from "./checkpoint";
@@ -153,10 +154,10 @@ export async function v1(
   const { size, moves } = g.pos;
   return json({
     ...summary(g, book.steps),
-    rules: "Area scoring, positional superko, no suicide, komi 6.5",
+    rules: `Area scoring, positional superko, no suicide, komi ${g.pos.komi ?? 6.5}${g.pos.handicap ? `, handicap ${g.pos.handicap}` : ""}`,
     moves: moves.map((m, i) => ({
       number: i + 1,
-      colour: i % 2 ? "White" : "Black",
+      colour: mover(i, g.pos.handicap) === 2 ? "White" : "Black",
       point: vertex(m, size),
     })),
     sgf: sgf(g),
@@ -169,7 +170,7 @@ export async function v1(
             .filter((m) => m.ply < moves.length)
             .map((m) => ({
               move_number: m.ply + 1,
-              colour: m.ply % 2 ? "White" : "Black",
+              colour: mover(m.ply, g.pos.handicap) === 2 ? "White" : "Black",
               played: vertex(moves[m.ply], size),
               engine_choice: vertex(m.best, size),
               points_lost: Number(m.loss.toFixed(1)),

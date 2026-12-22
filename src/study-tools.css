@@ -223,3 +223,149 @@ dialog:has(.habit) .budget {
     font-size: 15px;
   }
 }
+
+.starts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
+}
+.speech .cue {
+  display: block;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.rank-pick {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.rank-pick select,
+.setup select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--layer);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+}
+.setup {
+  margin: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.setup summary {
+  display: grid;
+  min-height: 48px;
+  align-content: center;
+  cursor: pointer;
+}
+.setup summary small {
+  color: var(--muted);
+}
+.setup .choices {
+  margin: 6px 0 10px;
+}
+.setup .choices .stone {
+  display: inline-block;
+  width: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  outline: 1px solid light-dark(#0000, #eee8);
+  outline-offset: -1px;
+}
+.setup label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+.share {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.share .qr {
+  width: min(248px, 70vw);
+  border-radius: 12px;
+}
+.share .actions {
+  justify-content: center;
+}
+.share .actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.share p {
+  margin: 0;
+}
+.share [role="status"]:empty {
+  display: none;
+}
+.share-link {
+  width: 100%;
+  font: 500 13px var(--mb-mono);
+  color: var(--muted);
+  background: var(--tint);
+  border: 0;
+  border-radius: 8px;
+  padding: 10px;
+  text-align: center;
+}
+.share-code {
+  color: var(--muted);
+  font-size: 13px;
+}
+.share-code b {
+  font-family: var(--mb-mono);
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.hint-first .lead {
+  font-size: 20px;
+  margin-bottom: 2px;
+}
+.hint-first .why {
+  font-size: 15px;
+}
+.other-moves > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Under a remark the header is a grid; these rows take its full width. */
+.across:has(.says) > .speech > :is(.starts, .cue, .study-link) {
+  grid-column: 2 / 4;
+}
+@media (max-width: 639px) {
+  .starts {
+    column-gap: 10px;
+  }
+  .starts .study-link {
+    font-size: 13px;
+    min-height: 28px;
+  }
+}
+@media (max-width: 639px) {
+  .across:has(.says) > .speech > .starts {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+  .starts .study-link {
+    padding: 0;
+    white-space: nowrap;
+  }
+  .starts .study-link svg.lucide,
+  .starts .wide-label {
+    display: none;
+  }
+}

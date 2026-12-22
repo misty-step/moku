@@ -1,5 +1,5 @@
 import type { Cell, Game, Position, Size } from "./types";
-import { initial, play, group, score } from "./go";
+import { initial, play, group, score, type Rules } from "./go";
 import { standing, type Checkpoint } from "./rank";
 
 export const color = (c: number) => (c === 1 ? "Black" : "White");
@@ -21,11 +21,16 @@ export function result(g: Game) {
     points(Math.abs(s.black - s.white))
   );
 }
-export function fresh(mode: "local" | "solo", size: Size): Game {
+export function fresh(
+  mode: "local" | "solo",
+  size: Size,
+  rules: Rules & { side?: 1 | 2 } = {},
+): Game {
   return {
     id: crypto.randomUUID(),
     mode,
-    pos: initial(size),
+    pos: initial(size, rules),
+    ...(mode === "solo" && rules.side === 2 ? { side: 2 as const } : {}),
     started: Date.now(),
     updated: Date.now(),
   };
@@ -57,15 +62,21 @@ export function timeLeft(g: Game) {
         String(seconds % 60).padStart(2, "0") +
         " left";
 }
-/** Only real games with Moku count toward rank: finished, and long enough to
- * mean something (two board widths of moves). */
+/** An even game: no handicap and the usual komi. */
+export const even = (g: Game) => !g.pos.handicap && g.pos.komi === undefined;
+/** Only real games with Moku count toward rank: even, finished, and long
+ * enough to mean something (two board widths of moves). */
 export const counted = (g: Game) =>
-  g.mode === "solo" && finished(g) && g.pos.moves.length >= g.pos.size * 2;
-/** You play Black against Moku. */
+  g.mode === "solo" &&
+  even(g) &&
+  finished(g) &&
+  g.pos.moves.length >= g.pos.size * 2;
+/** Whether the player beat Moku. */
 export function won(g: Game) {
-  if (g.resigned) return g.resigned === 2;
+  const me = g.side ?? 1;
+  if (g.resigned) return g.resigned !== me;
   const s = score(g.pos, g.dead);
-  return s.black > s.white;
+  return s.black > s.white === (me === 1);
 }
 /** Your standing, folded from your finished games, oldest first. */
 export function progress(games: Game[], seed?: Checkpoint | null) {
@@ -141,12 +152,12 @@ export const starters: Puzzle[] = [
 // Derive the exercise from an actual position, accepting every best immediate capture.
 export function fromGame(g: Game): Puzzle | null {
   const { size, moves } = g.pos;
-  let start = initial(size);
+  let start = initial(size, g.pos);
   let exercise: Puzzle | null = null;
   for (const [i, move] of moves.entries()) {
     if (
       i > 1 &&
-      (g.mode !== "solo" || start.turn === 1) &&
+      (g.mode !== "solo" || start.turn === (g.side ?? 1)) &&
       (!g.online || start.turn === g.online.me)
     ) {
       const seen = new Set<number>(),

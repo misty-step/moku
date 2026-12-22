@@ -409,3 +409,13 @@
     scale: 0.9;
   }
 }
+/* Imagined stones must never pass for real ones, on light or dark boards. */
+.stone.read:not(.current) {
+  outline: 2px dashed var(--mb-accent);
+  outline-offset: 1px;
+}
+/* One liberty left. */
+.stone.atari {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 1px;
+}

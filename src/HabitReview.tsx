@@ -141,7 +141,7 @@ export function HabitReview({
                           }),
                           `${e.size}×${e.size}`,
                           e.best &&
-                            `Instead: ${e.best} · ~${e.loss} points better`,
+                            `A better move was worth about ${e.loss} points`,
                         ]
                           .filter(Boolean)
                           .join(" · ");

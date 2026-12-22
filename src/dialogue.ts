@@ -4,6 +4,7 @@ import type { Comparison } from "./branch";
 import type { Position, Read } from "./types";
 import { ApiError, api } from "./online";
 import { point } from "./geometry";
+import { rulesOf } from "./go";
 
 export type Exchange = Comparison & { question: string };
 export type Thread = {
@@ -92,10 +93,17 @@ export function useDiscussion(
         "/moku/follow",
         {
           data: review
-            ? { gameSoFar: true, dead, size: game.size, moves: game.moves }
+            ? {
+                gameSoFar: true,
+                dead,
+                size: game.size,
+                moves: game.moves,
+                ...rulesOf(game),
+              }
             : {
                 size: p.size,
                 moves: p.moves,
+                ...rulesOf(p),
                 played: base.game?.move,
                 recommended: base.lines[0].move,
                 selected: (read.lines[pick] ?? read.lines[0]).pv.slice(0, 8),

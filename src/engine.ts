@@ -8,6 +8,8 @@ export class Engine {
   // Recent answers by query. Asking again about the same position returns the
   // same reading, so Ask Moku and the coach quote one set of numbers.
   private answers = new Map<string, string>();
+  // Two askers at once share one search, so they also share its answer.
+  private searching = new Map<string, Promise<Response>>();
 
   constructor(private state: DurableObjectState) {
     const container = state.container;
@@ -55,6 +57,41 @@ export class Engine {
     return this.starting;
   }
 
+  /** The reading of a position outlives the sleeping container, so reviewing
+   * it tomorrow names the same move. */
+  private async search(query: string) {
+    const lasting = query.includes('"includeOwnership":true');
+    const key = lasting
+      ? "read:" +
+        btoa(
+          String.fromCharCode(
+            ...new Uint8Array(
+              await crypto.subtle.digest(
+                "SHA-256",
+                new TextEncoder().encode(query),
+              ),
+            ),
+          ),
+        )
+      : "";
+    let text = lasting ? await this.state.storage.get<string>(key) : undefined;
+    if (!text) {
+      await this.ready();
+      const response = await this.port.fetch("http://engine/analyze", {
+        method: "POST",
+        body: query,
+        signal: AbortSignal.timeout(50_000),
+      });
+      if (!response.ok) return response;
+      text = await response.text();
+      if (lasting) await this.state.storage.put(key, text);
+    }
+    this.answers.set(query, text);
+    if (this.answers.size > 64)
+      this.answers.delete(this.answers.keys().next().value!);
+    return new Response(text);
+  }
+
   /** POST /wake begins starting the engine without waiting for it.
    * POST /analyze waits until it is ready, then passes one query to KataGo. */
   async fetch(request: Request) {
@@ -68,18 +105,12 @@ export class Engine {
       const query = await request.text();
       const known = this.answers.get(query);
       if (known) return new Response(known);
-      await this.ready();
-      const response = await this.port.fetch("http://engine/analyze", {
-        method: "POST",
-        body: query,
-        signal: AbortSignal.timeout(50_000),
-      });
-      if (!response.ok) return response;
-      const text = await response.text();
-      this.answers.set(query, text);
-      if (this.answers.size > 64)
-        this.answers.delete(this.answers.keys().next().value!);
-      return new Response(text);
+      let search = this.searching.get(query);
+      if (!search) {
+        search = this.search(query).finally(() => this.searching.delete(query));
+        this.searching.set(query, search);
+      }
+      return (await search).clone();
     } catch {
       return answer({ error: "The engine is not answering." }, 503);
     }

@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.14.0
+
+Ready for Go club. Show a friend the “Scan to play me” code, or send them a
+link, and they are at your board with no account. Moku now names one better
+move everywhere, and its coach is told what was captured, put in atari or
+locked by ko. Free warnings point out atari, captures and ko. A hint is one
+move and one reason. Choose your colour, handicap and komi, or state your rank
+up to 9 dan. On wide screens the board is bigger and stays put from the first
+stone to the count.
+
+- Invite sheet with QR, direct `?join=` link, share and copy; link preview tags.
+- One canonical 80-visit KataGo query per position, remembered by the engine,
+  shared by Ask Moku, hints, review and the coach. Saved coach lessons are keyed
+  by the recommended move. Score sheet and habits no longer name a move from a
+  different search.
+- `src/tactics.ts`: captures, saves, atari, ko and real contact from the rules,
+  sent to the coach and used for free cues and the hint's reason.
+- Handicap 2–9, komi ½/6½/7½ and colour against Moku or a friend. Handicap and
+  changed-komi games are unranked. D1 migration 0010 widens stated ranks.
+- Pass asks for a second tap on phones and says what Moku did about it. No ghost
+  stone on an illegal point. Friend games have Rematch.
+- Short phones keep Accept score above the navigation; no sideways scroll; the
+  review badge says Reading while the engine reads.
+
 ## 2.13.0
 
 Put the stone where you meant it. On a phone, rest a finger on the board, slide

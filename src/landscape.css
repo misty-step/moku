@@ -119,3 +119,94 @@
     height: 100dvh;
   }
 }
+
+/* A wide screen keeps the board tall, with everything else beside it. Play,
+   reading, review and counting share one board size, so it never moves. */
+@media (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 7/5) {
+  :root .table:is(.table, .with-insight):not(.puzzle, .counting) {
+    --side: clamp(324px, 33vw, 388px);
+    --side-gap: clamp(20px, 3vw, 48px);
+    --board-col: min(
+      100dvh - 48px,
+      820px,
+      calc(100vw - var(--rail) - var(--side) - var(--side-gap) - 48px)
+    );
+    display: grid;
+    width: auto;
+    max-width: none;
+    height: var(--board-col);
+    grid-template-columns: var(--board-col) var(--side);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    column-gap: var(--side-gap);
+  }
+  :root .table:not(.puzzle, .counting) > .board {
+    grid-area: 1 / 1 / -1 / 2;
+    width: 100%;
+  }
+  :root .table:not(.puzzle, .counting) > :is(.across, .scrubber, .dock) {
+    grid-column: 2;
+  }
+  :root .table:not(.puzzle, .counting) > .across {
+    grid-row: 1;
+    --says: 4;
+  }
+  :root .table:not(.puzzle, .counting) > .scrubber {
+    grid-row: 3;
+    margin: 0;
+  }
+  :root .table:not(.puzzle, .counting) > .dock {
+    grid-row: 4;
+    flex-wrap: wrap;
+    min-height: 0;
+  }
+  :root .table:not(.puzzle, .counting) > .dock .state {
+    flex-basis: 100%;
+  }
+  :root .table.with-insight:not(.puzzle, .counting) > .insight {
+    grid-area: 2 / 2 / 3 / 3;
+    align-self: start;
+    max-height: 100%;
+    min-height: 0;
+  }
+  .counting .board {
+    width: 100%;
+  }
+}
+
+/* Short upright phones: the two choices stay above the navigation. */
+@media (max-width: 639px) and (max-height: 760px) {
+  .counting .count-heading {
+    height: 42px;
+  }
+  .counting .count-details {
+    display: flex;
+    flex-direction: column;
+    padding-top: 6px;
+  }
+  .counting .count-actions {
+    order: 1;
+    position: sticky;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 3;
+    margin: 4px 0;
+    padding: 2px 0;
+    background: var(--bg);
+  }
+  .counting .removed-stones {
+    order: 2;
+  }
+  .counting .count-details [role="status"] {
+    min-height: 40px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+/* Nothing on an upright phone scrolls sideways. */
+@media (max-width: 639px) {
+  :root,
+  body,
+  main {
+    overflow-x: clip;
+  }
+}

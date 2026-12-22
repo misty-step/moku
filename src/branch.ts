@@ -1,6 +1,7 @@
 import { group, play, score } from "./go";
 import { point, vertex, query, reading, type KataTurn } from "./kata";
 import { layout } from "./record";
+import { boardFacts, moveFacts } from "./tactics";
 import type { Position, Line } from "./types";
 
 export type Comparison = {
@@ -52,7 +53,11 @@ export async function searchLine(
     };
   }
   const [turn] = await search(
-    query(p.size, p.moves, { turns: [p.moves.length], visits: 80 }),
+    query(p.size, p.moves, {
+      turns: [p.moves.length],
+      visits: 80,
+      rules: p,
+    }),
   );
   if (turn.turnNumber !== p.moves.length || !turn.moveInfos.length)
     throw new Error("Missing branch");
@@ -74,7 +79,9 @@ function describe(root: Position, line: Line, forced: number[]) {
     const captured = p.board.flatMap((s, j) =>
       s && !after.board[j] ? [vertex(j, p.size)] : [],
     );
+    const facts = i < forced.length ? moveFacts(p, m) : undefined;
     const move = {
+      ...(facts ? { facts } : {}),
       color: p.turn === 1 ? "Black" : "White",
       move: vertex(m, p.size),
       forced: i < forced.length,
@@ -113,6 +120,8 @@ export function discussion(
   });
   const context = {
     ...layout(root),
+    tactics: boardFacts(root),
+    recommended_move_facts: moveFacts(root, recommended),
     threatened,
     recommended: name(recommended),
     played: played === undefined ? undefined : name(played),

@@ -36,7 +36,11 @@ try {
         const button = (name: string | RegExp) =>
           page.getByRole("button", { name, exact: typeof name === "string" });
         const click = async (...names: (string | RegExp)[]) => {
-          for (const n of names) await button(n).click();
+          for (const n of names) {
+            await button(n).click();
+            // Narrow screens ask for a second tap before passing.
+            if (n === "Pass" && width < 640) await button("Confirm").click();
+          }
         };
         const shot = async (name: string) => {
           await page.mouse.move(0, 0);

@@ -1,7 +1,7 @@
 // What a stored game record says on its own: who won, how the rank moved, its
 // SGF, and the plain facts around each mistake the engine marked. The coach's
 // tools and the personal API both read games through here.
-import { komi, replay, score } from "./go";
+import { komi, mover, handicapPoints, replay, score } from "./go";
 import { vertex } from "./kata";
 import { rankName, standing, type Checkpoint } from "./rank";
 import { color, counted, finished, result, won } from "./study";
@@ -13,7 +13,7 @@ const round = (n: number, places = 1) => Number(n.toFixed(places));
 /** The record with its board rebuilt, or null when it can't be replayed. */
 export function unpack(g: Stored): Game | null {
   try {
-    return { ...g, pos: replay(g.pos.size, g.pos.moves) };
+    return { ...g, pos: replay(g.pos.size, g.pos.moves, g.pos) };
   } catch {
     return null;
   }
@@ -21,7 +21,7 @@ export function unpack(g: Stored): Game | null {
 
 /** Which colour the account's owner held. Both, on a shared board. */
 const seat = (g: Game): Color | null =>
-  g.mode === "solo" ? 1 : (g.online?.me ?? null);
+  g.mode === "solo" ? (g.side ?? 1) : (g.online?.me ?? null);
 
 export function outcome(g: Game) {
   if (!finished(g)) return null;
@@ -108,16 +108,25 @@ export function sgf(g: Game) {
       "+" +
       (end.by === "resignation" ? "R" : end.by === "time" ? "T" : end.margin);
   const players =
-    g.mode === "solo" ? ["You", "Moku (KataGo)"] : ["Black", "White"];
+    g.mode !== "solo"
+      ? ["Black", "White"]
+      : g.side === 2
+        ? ["Moku (KataGo)", "You"]
+        : ["You", "Moku (KataGo)"];
   const head = [
     "GM[1]FF[4]CA[UTF-8]AP[Moku]",
-    `SZ[${g.pos.size}]KM[${komi}]RU[Chinese]`,
+    `SZ[${g.pos.size}]KM[${g.pos.komi ?? komi}]RU[Chinese]`,
+    g.pos.handicap &&
+      `HA[${g.pos.handicap}]AB${handicapPoints(g.pos.size, g.pos.handicap)
+        .map((i) => `[${sgfPoint(i, g.pos.size)}]`)
+        .join("")}`,
     `PB[${players[0]}]PW[${players[1]}]`,
     `DT[${new Date(g.started ?? g.updated).toISOString().slice(0, 10)}]`,
     re && `RE[${re}]`,
   ];
   const moves = g.pos.moves.map(
-    (m, i) => `;${i % 2 ? "W" : "B"}[${sgfPoint(m, g.pos.size)}]`,
+    (m, i) =>
+      `;${mover(i, g.pos.handicap) === 2 ? "W" : "B"}[${sgfPoint(m, g.pos.size)}]`,
   );
   return `(;${head.filter(Boolean).join("")}${moves.join("")})`;
 }
@@ -148,12 +157,14 @@ function owned(games: Game[]) {
         g,
         marked: (g.moments ?? [])
           .filter(
-            (m) => m.ply < moves.length && (!mine || (m.ply % 2) + 1 === mine),
+            (m) =>
+              m.ply < moves.length &&
+              (!mine || mover(m.ply, g.pos.handicap) === mine),
           )
           .map((m) => ({
             ply: m.ply,
             move_number: m.ply + 1,
-            colour: color(((m.ply % 2) + 1) as Color),
+            colour: color(mover(m.ply, g.pos.handicap)),
             played: vertex(moves[m.ply], size),
             engine_choice: vertex(m.best, size),
             points_lost: round(m.loss),
@@ -211,7 +222,7 @@ export function blunders(games: Game[], limit = 6) {
             .slice(Math.max(0, ply - 4), ply)
             .map((v) => vertex(v, size))
             .join(" "),
-          ...layout(replay(size, moves.slice(0, ply))),
+          ...layout(replay(size, moves.slice(0, ply), g.pos)),
         };
       }),
   };

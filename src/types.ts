@@ -9,6 +9,8 @@ export interface Position {
   moves: number[]; // zero-based row major; -1 pass
   hashes: string[]; // positional superko
   passes: number; // consecutive; 2 ends
+  handicap?: number; // Black stones set out before play; White then moves first
+  komi?: number; // White's compensation; 6.5 when absent
 }
 /** A turning point the engine found in one of your moves. */
 export interface Moment {
@@ -21,6 +23,7 @@ export interface Game {
   id: string; // online = code
   mode: "solo" | "local" | "live" | "correspondence";
   pos: Position;
+  side?: Color; // the player's colour against Moku; Black when absent
   updated: number; // epoch ms
   started?: number; // epoch ms; absent on games begun before it was kept
   resigned?: Color;
@@ -36,7 +39,7 @@ export interface Game {
 }
 /** A game as it is stored and synced: the move record, not the derived board. */
 export type Stored = Omit<Game, "pos"> & {
-  pos: { size: Size; moves: number[] };
+  pos: { size: Size; moves: number[]; handicap?: number; komi?: number };
 };
 
 /** One candidate the engine read: its move, the line it expects and where that leaves Black. */

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Icon, Moku } from "./ui";
 import { point, pointIndex } from "./geometry";
+import { reason } from "./tactics";
 import type { AskMoku } from "./useAsk";
 
 const letters = "ABC";
@@ -104,7 +105,9 @@ export function Insight({
   onSelectPoint,
   retry,
   close,
-}: AskMoku["panel"] & { onOpenAccount: () => void }) {
+  position,
+  hinting,
+}: AskMoku["panel"] & { onOpenAccount: () => void; hinting: boolean }) {
   const {
     thread: { active, pending, error, errorCode, history },
     base,
@@ -146,6 +149,10 @@ export function Insight({
   const chosen = read?.lines[pick] ?? best;
   const prefix = active?.forced[pick] ?? (chosen ? [chosen.move] : []);
   const sign = mover === 1 ? 1 : -1;
+  // A hint is one move and one reason; everything else is a tap away.
+  const hint = hinting && !active;
+  const ahead =
+    best && read?.lines[1] ? sign * (best.score - read.lines[1].score) : 0;
   const behind = read?.game && best ? sign * (best.score - read.game.score) : 0;
   const winner = (lead: number) => (lead > 0 ? "Black" : "White");
   const totalSteps = steps.length;
@@ -220,6 +227,15 @@ export function Insight({
                 )}
               </p>
             </div>
+          ) : hint && best ? (
+            <div className="hint-first">
+              <p className="lead">
+                Try <b>{point(best.move, size)}</b>
+              </p>
+              {!gloss && !considering && (
+                <p className="why">{reason(position, best.move, ahead)}</p>
+              )}
+            </div>
           ) : (
             <p className="lead">
               {Math.abs(read.score) < 0.25
@@ -227,6 +243,33 @@ export function Insight({
                 : `${read.score > 0 ? "Black" : "White"} leads by about ${amount(read.score)}.`}
             </p>
           )}
+          {!active &&
+            !dialogue.summary &&
+            !dialogue.reviewing &&
+            (gloss ? (
+              <p
+                className={"gloss" + (streaming ? " streaming" : "")}
+                aria-live="polite"
+              >
+                <LinkedProse
+                  text={gloss}
+                  size={size}
+                  activePoint={activePoint}
+                  onHover={onHoverPoint}
+                  onSelect={onSelectPoint}
+                />
+                {streaming && <span className="stream-caret" aria-hidden />}
+              </p>
+            ) : (
+              considering && (
+                <div className="gloss waiting" role="status" aria-live="polite">
+                  <Moku mood="thinking" />
+                  <span>
+                    {told?.status || "Moku is reading this position…"}
+                  </span>
+                </div>
+              )
+            ))}
           {coaching &&
             coaching.plan !== "free" &&
             (!fairUseReached || dialogue.summary) && (
@@ -262,119 +305,148 @@ export function Insight({
                 )}
               </div>
             )}
-          <ol className="reads">
-            {read.lines.map((l, i) => (
-              <li key={i}>
-                <button
-                  aria-pressed={i === pick}
-                  className={activePoint === l.move ? "synced-row" : undefined}
-                  onClick={() => choose(i)}
-                  onMouseEnter={() => l.move >= 0 && onHoverPoint(l.move)}
-                  onMouseLeave={() => onHoverPoint(null)}
-                  onFocus={() => l.move >= 0 && onHoverPoint(l.move)}
-                  onBlur={() => onHoverPoint(null)}
-                >
-                  <b>{letters[i]}</b>
-                  <strong>
-                    {active
-                      ? active.forced[i].map((m) => point(m, size)).join(" → ")
-                      : point(l.move, size)}
-                  </strong>
-                  <span>{margin(l.score)}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          {chosen && totalSteps > 0 && (
-            <div
-              className="variation-player"
-              role="region"
-              aria-label={`Path ${letters[read.lines.indexOf(chosen)]} playback`}
-            >
-              <div className="variation-bar">
-                <span className="variation-title">
-                  <b>Path {letters[read.lines.indexOf(chosen)]}</b>
-                  <small>
-                    {step === 0 ? "Start" : `${step} / ${totalSteps}`}
-                  </small>
-                </span>
-                <div className="variation-controls">
-                  <button
-                    type="button"
-                    className="step-btn"
-                    aria-label={playing ? "Pause variation" : "Play variation"}
-                    title={playing ? "Pause" : "Play"}
-                    onClick={onTogglePlay}
+          {(() => {
+            const lines = (
+              <>
+                <ol className="reads">
+                  {read.lines.map((l, i) => (
+                    <li key={i}>
+                      <button
+                        aria-pressed={i === pick}
+                        className={
+                          activePoint === l.move ? "synced-row" : undefined
+                        }
+                        onClick={() => choose(i)}
+                        onMouseEnter={() => l.move >= 0 && onHoverPoint(l.move)}
+                        onMouseLeave={() => onHoverPoint(null)}
+                        onFocus={() => l.move >= 0 && onHoverPoint(l.move)}
+                        onBlur={() => onHoverPoint(null)}
+                      >
+                        <b>{letters[i]}</b>
+                        <strong>
+                          {active
+                            ? active.forced[i]
+                                .map((m) => point(m, size))
+                                .join(" → ")
+                            : point(l.move, size)}
+                        </strong>
+                        <span>{margin(l.score)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                {chosen && totalSteps > 0 && (
+                  <div
+                    className="variation-player"
+                    role="region"
+                    aria-label={`Path ${letters[read.lines.indexOf(chosen)]} playback`}
                   >
-                    {playing ? <Pause /> : <Play />}
-                  </button>
-                  <button
-                    type="button"
-                    className="step-btn"
-                    aria-label="Previous variation move"
-                    title="Previous step"
-                    disabled={step <= 0}
-                    onClick={() => onStep(step - 1)}
-                  >
-                    <ChevronLeft />
-                  </button>
-                  <button
-                    type="button"
-                    className="step-btn"
-                    aria-label="Next variation move"
-                    title="Next step"
-                    disabled={step >= totalSteps}
-                    onClick={() => onStep(step + 1)}
-                  >
-                    <ChevronRight />
-                  </button>
-                  <button
-                    type="button"
-                    className="step-btn"
-                    aria-label="Reset variation"
-                    title="Reset"
-                    disabled={step === 0 && !playing}
-                    onClick={() => onStep(0)}
-                  >
-                    <RotateCcw />
-                  </button>
-                </div>
-              </div>
-              <div className="pv pv-steps" role="list">
-                {steps.map((s) => {
-                  const isCurrent = step === s.num;
-                  const isPlayed = s.num <= step;
-                  const isSynced = s.move >= 0 && activePoint === s.move;
-                  return (
-                    <button
-                      key={s.num}
-                      type="button"
-                      role="listitem"
-                      className={
-                        "pv-step" +
-                        (isCurrent ? " current" : isPlayed ? " played" : "") +
-                        (isSynced ? " synced" : "")
-                      }
-                      aria-current={isCurrent ? "step" : undefined}
-                      aria-label={`Step ${s.num}: ${s.color === 1 ? "Black" : "White"} ${point(s.move, size)}`}
-                      onClick={() => {
-                        onStep(s.num);
-                        if (s.move >= 0) onSelectPoint(s.move);
-                      }}
-                      onMouseEnter={() => s.move >= 0 && onHoverPoint(s.move)}
-                      onMouseLeave={() => onHoverPoint(null)}
-                      onFocus={() => s.move >= 0 && onHoverPoint(s.move)}
-                      onBlur={() => onHoverPoint(null)}
-                    >
-                      <i className={"stone-dot c" + s.color} aria-hidden />
-                      <span className="step-num">{s.num}</span>
-                      <span>{point(s.move, size)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                    <div className="variation-bar">
+                      <span className="variation-title">
+                        <b>Path {letters[read.lines.indexOf(chosen)]}</b>
+                        <small>
+                          {step === 0 ? "Start" : `${step} / ${totalSteps}`}
+                        </small>
+                      </span>
+                      <div className="variation-controls">
+                        <button
+                          type="button"
+                          className="step-btn"
+                          aria-label={
+                            playing ? "Pause variation" : "Play variation"
+                          }
+                          title={playing ? "Pause" : "Play"}
+                          onClick={onTogglePlay}
+                        >
+                          {playing ? <Pause /> : <Play />}
+                        </button>
+                        <button
+                          type="button"
+                          className="step-btn"
+                          aria-label="Previous variation move"
+                          title="Previous step"
+                          disabled={step <= 0}
+                          onClick={() => onStep(step - 1)}
+                        >
+                          <ChevronLeft />
+                        </button>
+                        <button
+                          type="button"
+                          className="step-btn"
+                          aria-label="Next variation move"
+                          title="Next step"
+                          disabled={step >= totalSteps}
+                          onClick={() => onStep(step + 1)}
+                        >
+                          <ChevronRight />
+                        </button>
+                        <button
+                          type="button"
+                          className="step-btn"
+                          aria-label="Reset variation"
+                          title="Reset"
+                          disabled={step === 0 && !playing}
+                          onClick={() => onStep(0)}
+                        >
+                          <RotateCcw />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="pv pv-steps" role="list">
+                      {steps.map((s) => {
+                        const isCurrent = step === s.num;
+                        const isPlayed = s.num <= step;
+                        const isSynced = s.move >= 0 && activePoint === s.move;
+                        return (
+                          <button
+                            key={s.num}
+                            type="button"
+                            role="listitem"
+                            className={
+                              "pv-step" +
+                              (isCurrent
+                                ? " current"
+                                : isPlayed
+                                  ? " played"
+                                  : "") +
+                              (isSynced ? " synced" : "")
+                            }
+                            aria-current={isCurrent ? "step" : undefined}
+                            aria-label={`Step ${s.num}: ${s.color === 1 ? "Black" : "White"} ${point(s.move, size)}`}
+                            onClick={() => {
+                              onStep(s.num);
+                              if (s.move >= 0) onSelectPoint(s.move);
+                            }}
+                            onMouseEnter={() =>
+                              s.move >= 0 && onHoverPoint(s.move)
+                            }
+                            onMouseLeave={() => onHoverPoint(null)}
+                            onFocus={() => s.move >= 0 && onHoverPoint(s.move)}
+                            onBlur={() => onHoverPoint(null)}
+                          >
+                            <i
+                              className={"stone-dot c" + s.color}
+                              aria-hidden
+                            />
+                            <span className="step-num">{s.num}</span>
+                            <span>{point(s.move, size)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+            return hint ? (
+              <details className="other-moves">
+                <summary>Other moves and what follows</summary>
+                {lines}
+              </details>
+            ) : (
+              lines
+            );
+          })()}
           {read.pass !== undefined && !read.game?.final && (
             <p className="played">
               With no stones marked dead after a pass: {winner(read.pass)} would
@@ -408,33 +480,6 @@ export function Insight({
               </p>
             )
           )}
-          {!active &&
-            !dialogue.summary &&
-            !dialogue.reviewing &&
-            (gloss ? (
-              <p
-                className={"gloss" + (streaming ? " streaming" : "")}
-                aria-live="polite"
-              >
-                <LinkedProse
-                  text={gloss}
-                  size={size}
-                  activePoint={activePoint}
-                  onHover={onHoverPoint}
-                  onSelect={onSelectPoint}
-                />
-                {streaming && <span className="stream-caret" aria-hidden />}
-              </p>
-            ) : (
-              considering && (
-                <div className="gloss waiting" role="status" aria-live="polite">
-                  <Moku mood="thinking" />
-                  <span>
-                    {told?.status || "Moku is reading this position…"}
-                  </span>
-                </div>
-              )
-            ))}
           {base?.lines.length && best ? (
             paywalled || fairUseReached ? null : (
               <form

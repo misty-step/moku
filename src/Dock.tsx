@@ -10,8 +10,9 @@ import {
   RotateCcw,
   ScanEye,
   Undo2,
+  Users,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CoordinatesIcon, PassIcon } from "./BoardIcons";
 import { Materials, type Look } from "./look";
 import { Surface } from "./materials";
@@ -118,8 +119,10 @@ export function PlayActions({
   findRank,
   habits,
   newGame,
+  friend,
   resign,
 }: {
+  friend: () => void;
   p: Position;
   locked: boolean;
   /** Absent in friend games, where a stone stays where it was played. */
@@ -133,6 +136,14 @@ export function PlayActions({
   newGame: () => void;
   resign?: () => void;
 }) {
+  // A thumb slips; a second tap confirms a pass on touch screens and phones.
+  const [sure, setSure] = useState(false);
+  useEffect(() => setSure(false), [p.moves.length]);
+  useEffect(() => {
+    if (!sure) return;
+    const timer = setTimeout(() => setSure(false), 4000);
+    return () => clearTimeout(timer);
+  }, [sure]);
   return (
     <>
       {undo && (
@@ -148,13 +159,21 @@ export function PlayActions({
         </button>
       )}
       <button
-        className="plain pass"
-        title="Pass turn"
+        className={"plain pass" + (sure ? " tinted" : "")}
+        title={sure ? "Tap again to pass" : "Pass turn"}
         disabled={locked}
-        onClick={pass}
+        onClick={() => {
+          if (
+            !sure &&
+            matchMedia("(pointer: coarse), (max-width: 639px)").matches
+          )
+            return setSure(true);
+          setSure(false);
+          pass();
+        }}
       >
         <PassIcon />
-        Pass
+        {sure ? "Confirm" : "Pass"}
       </button>
       <Popup
         className="more"
@@ -186,6 +205,10 @@ export function PlayActions({
             <button onClick={newGame}>
               <Plus />
               New game
+            </button>
+            <button onClick={friend}>
+              <Users />
+              Play a friend
             </button>
             <button disabled={!resign} onClick={resign}>
               <Flag />

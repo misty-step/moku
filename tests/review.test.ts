@@ -156,7 +156,8 @@ test("Game coaching requires a paid account, passes the guard first, and uses on
   };
   assert.equal(answer.text, draft);
   assert.equal(answer.coaching.proDailyUsed, 1);
-  assert.equal(h.engineCalls.length, 1);
+  // One batch for the whole game, then the board's own read of each turning point.
+  assert.equal(h.engineCalls.length, 4);
   assert.equal(prompts.length, 1);
   assert.equal(prompts[0].inflections.length, 3);
   assert.equal(prompts[0].inflections[0].played, "E5");

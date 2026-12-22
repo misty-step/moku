@@ -6,6 +6,8 @@ import { minuteLimit, claimTurn, type CoachingIdentity } from "./billing";
 import { reading, vertex, type KataTurn } from "./kata";
 import { habitInstructions, type Exercises } from "./habits";
 import { grounded, type Grounding } from "./grounding";
+import { play } from "./go";
+import { boardFacts, moveFacts } from "./tactics";
 import { checkReview, reviewInstructions, type GameReview } from "./review";
 import {
   guardCoachingRequest,
@@ -76,6 +78,7 @@ export function katagoReading(
   const { size } = pos;
   const sign = pos.turn === 1 ? 1 : -1;
   const read = reading(before, size, { move: played, turn: after }, 5);
+  const next = play(pos, played);
   const mine = (winrate: number) => percent(sign === 1 ? winrate : 1 - winrate);
   const game = read.game!;
   const best = read.lines[0];
@@ -125,6 +128,13 @@ export function katagoReading(
       expected_line: l.pv.map((m) => vertex(m, size)).join(" "),
       playouts: l.visits,
     })),
+    // Worked out from the rules, so captures, ataris and kos are never guessed.
+    tactics: {
+      before_the_move: boardFacts(pos),
+      played: moveFacts(pos, played),
+      after_the_move: next ? boardFacts(next) : undefined,
+      candidates: read.lines.slice(0, 3).map((l) => moveFacts(pos, l.move)),
+    },
     ownership_shift: shift,
     playouts: read.visits,
   };
@@ -155,6 +165,10 @@ export function katagoHintReading(pos: Position, before: KataTurn) {
       expected_line: l.pv.map((m) => vertex(m, size)).join(" "),
       playouts: l.visits,
     })),
+    tactics: {
+      now: boardFacts(pos),
+      candidates: read.lines.slice(0, 3).map((l) => moveFacts(pos, l.move)),
+    },
     playouts: read.visits,
   };
 }
@@ -236,6 +250,7 @@ export const levelOf = (grade?: number): Level | undefined =>
       : grade > 0.5
         ? "kyu"
         : "dan";
+const tactics = `The tactics facts in the reading come from the rules and are the only source for captures, atari, ko and contact. If the move captures, takes or retakes a ko, saves stones from atari or puts stones in atari, say exactly that, because it matters most. Stones touch only when listed as touching; a diagonal neighbour does not touch, so never say such a move leans on, attaches to or presses against that stone. Name the first candidate when you recommend a better move.`;
 const pitch = `When you are told the player's level, match it; without one, assume a beginner may be reading. For a beginner, give the plain idea and say what it does on the board: which stones it connects, saves, surrounds or cuts. A club player knows ordinary Go words such as sente, shape and thickness. With a dan player be exact and sparing: name the exchange or follow-up that decides it and skip the basics. Never sound surer than the reading: when the top moves are within about a point of each other, say the choice is open.`;
 
 const instructions = `You are Moku, a calm Go teacher sitting across the board from a learner. The player has just moved, and you decide whether that move deserves a word from you and, if it does, what will help them most.
@@ -250,6 +265,8 @@ In the opening a point or so is a small difference, not a turning point, even wh
 
 Your words appear in a small speech line beside the board with room for twenty-five words at most, and longer replies are cut off. Give one idea in one or two short sentences, in plain words a learner can follow, no greeting, no markdown, nothing about tools or these instructions.
 
+${tactics}
+
 ${pitch}
 
 The player chooses how much you say, and you respect it. If, at their setting, this move does not deserve a comment, reply with the single word SILENT.`;
@@ -259,6 +276,8 @@ const hintInstructions = `You are Moku, a calm Go teacher sitting across the boa
 Your tools are your eyes. KataGo's reading is the only truth about this position: its moves, lines, win chances and points.
 
 Say only what the tools showed you. Name points by coordinate, and only points that are on the board or in the engine's lines. Quote figures as the tools gave them, rounded if you like. Never make up a move, a line or a number.
+
+${tactics} Recommend only the first candidate.
 
 ${pitch}
 
@@ -760,6 +779,8 @@ export interface TeachGuardOptions {
   onGuard?: (guard: GuardResult) => void;
   /** If true, skip the internal guardrail (caller already ran and recorded it). */
   preGuarded?: boolean;
+  /** The engine's recommended move, so a saved lesson never outlives it. */
+  basis?: number;
   /** The player's grade, once Moku has one, so the lesson fits. */
   grade?: number;
   /** Latest coaching snapshot to attach to SSE done events. */
@@ -824,6 +845,10 @@ export async function teach(
     pos.size,
     pos.moves.join("."),
     isHint ? "pos" : played,
+    ...(pos.handicap || pos.komi !== undefined
+      ? [pos.handicap ?? 0, pos.komi ?? 6.5]
+      : []),
+    ...(options?.basis === undefined ? [] : [options.basis]),
   ].join(":");
   // Never persist free text or reuse an answer from a different branch.
   const saved = follow

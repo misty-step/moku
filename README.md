@@ -6,7 +6,9 @@ rest a finger on the board to see a magnified view and a crosshair, slide to
 the point you mean and lift; slide off the board to change your mind. Keyboard
 players can focus the board, move with the arrows and press Enter. After a
 game, **Rematch** starts the next one on the same board and **New game** lets
-you choose. **More**
+you choose, including your colour, handicap and komi. **Play a friend**
+shows a “Scan to play me” code and a link that opens the game directly.
+**More**
 holds a hint and review, **Games** your boards and new games, **Learn** a short book, **Puzzles** starter and personal positions,
 and the **Account** chip shows whether your rank and games live in this browser
 or in an account that follows you between devices.
@@ -25,7 +27,8 @@ about its play or its advice is hand-written.
   answer raises the difficulty of the next position. KataGo searched each
   offered continuation for 64 visits; the greatest Black lead wins. Replay
   the readings with `evals/placement.ts`. Zero through five matches start at
-  25, 24, 21, 15, 8 kyu and 1 dan. This is a starting estimate, not a
+  25, 24, 21, 15, 8 kyu and 1 dan. A player who knows their rank can state it
+  instead, from 30 kyu to 9 dan. This is a starting estimate, not a
   certified rank. The fifth choice sets a checkpoint without adding a game;
   only ranked results after that check adjust the new grade.
 - **Your habits.** In Account or after a game, open your recent patterns for
@@ -202,7 +205,9 @@ These browser and engine checks create real records, so point them at a local or
 
 ## Rules
 
-9, 13 and 19 lines. Positional superko, no suicide, area scoring, White +6½.
+9, 13 and 19 lines. Positional superko, no suicide, area scoring, White +6½
+unless the players choose ½ or 7½ komi, or 2–9 handicap stones. Those games
+don’t move a rank.
 Against Moku and in Pass & Play, two consecutive passes open Scoring. Tap a
 stone to mark its whole chain dead or alive. Crossed stones are removed for
 the count only. Squares show surrounded points. In both modes Moku asks KataGo for ownership

@@ -1,7 +1,7 @@
 // Moku the teacher, as the browser knows it: ask the engine for a move or a
 // reading, and ask the coach what it makes of a move.
 import type { CoachingStatus } from "./billing";
-import { play } from "./go";
+import { play, rulesOf } from "./go";
 import { api, browserKey } from "./online";
 import type { Cell, Position, Read, Verdict } from "./types";
 
@@ -29,7 +29,11 @@ export const voices: { id: Voice; name: string; about: string }[] = [
   },
 ];
 
-const position = (p: Position) => ({ size: p.size, moves: p.moves });
+const position = (p: Position) => ({
+  size: p.size,
+  moves: p.moves,
+  ...rulesOf(p),
+});
 
 /** Start the engine early so the first move doesn't wait for it. */
 export function wake() {

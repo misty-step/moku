@@ -2,6 +2,7 @@
 // A browser is known only by the hash of its key; remembering which player it
 // belongs to lets friend games follow them from one device to the next.
 import type { Stored } from "./types";
+import { rulesOf, validRules } from "./go";
 import { habitSummary } from "./habits";
 
 export const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -18,7 +19,7 @@ const color = (c: unknown) => c === 1 || c === 2;
 export function clean(input: unknown): Stored | null {
   const g = input as Stored;
   if (!g || typeof g !== "object" || !g.pos) return null;
-  const { size, moves } = g.pos;
+  const { size, moves, handicap, komi } = g.pos;
   if (
     typeof g.id !== "string" ||
     !/^[\w-]{1,64}$/.test(g.id) ||
@@ -28,15 +29,17 @@ export function clean(input: unknown): Stored | null {
     moves.length > 800 ||
     !moves.every((m) => Number.isInteger(m) && m >= -1 && m < size * size) ||
     !Number.isFinite(g.updated) ||
-    (g.resigned !== undefined && !color(g.resigned))
+    (g.resigned !== undefined && !color(g.resigned)) ||
+    !validRules(handicap, komi)
   )
     return null;
   const record: Stored = {
     id: g.id,
     mode: g.mode,
-    pos: { size, moves },
+    pos: { size, moves, ...rulesOf({ handicap, komi }) },
     updated: g.updated,
   };
+  if (g.mode === "solo" && g.side === 2) record.side = 2;
   if (Number.isFinite(g.started)) record.started = g.started;
   if (
     (g.mode === "solo" || g.mode === "local") &&

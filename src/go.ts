@@ -1,17 +1,56 @@
 import type { Cell, Color, Position, Size } from "./types";
 
 export const komi = 6.5;
+export const komiChoices = [6.5, 7.5, 0.5] as const;
 
-export function initial(size: Size): Position {
+/** The traditional handicap points, in the order stones are given. */
+export function handicapPoints(size: Size, count: number): number[] {
+  const near = size === 9 ? 2 : 3;
+  const far = size - 1 - near;
+  const mid = (size - 1) / 2;
+  const at = (x: number, y: number) => y * size + x;
+  const corners = [at(far, near), at(near, far), at(far, far), at(near, near)];
+  const sides = [at(near, mid), at(far, mid), at(mid, near), at(mid, far)];
+  if (count < 2) return [];
+  if (count <= 4) return corners.slice(0, count);
+  const even = count - (count % 2);
+  return [
+    ...corners,
+    ...sides.slice(0, even - 4),
+    ...(count % 2 ? [at(mid, mid)] : []),
+  ];
+}
+
+export const validRules = (handicap: unknown, points: unknown) =>
+  (handicap === undefined ||
+    (Number.isInteger(handicap) &&
+      (handicap === 0 || (Number(handicap) >= 2 && Number(handicap) <= 9)))) &&
+  (points === undefined ||
+    (komiChoices as readonly unknown[]).includes(points));
+
+/** Who played move number `ply` (0-based): White starts a handicap game. */
+export const mover = (ply: number, handicap?: number): Color =>
+  (ply + (handicap ? 1 : 0)) % 2 ? 2 : 1;
+
+/** Only the rules that differ from an even game, ready to spread into a record. */
+export const rulesOf = ({ handicap, komi: points }: Rules): Rules => ({
+  ...(handicap ? { handicap } : {}),
+  ...(points !== undefined && points !== komi ? { komi: points } : {}),
+});
+export type Rules = Pick<Position, "handicap" | "komi">;
+
+export function initial(size: Size, rules: Rules = {}): Position {
   const board: Cell[] = Array(size * size).fill(0);
+  for (const i of handicapPoints(size, rules.handicap ?? 0)) board[i] = 1;
   return {
     size,
     board,
-    turn: 1,
+    turn: rules.handicap ? 2 : 1,
     captures: [0, 0],
     moves: [],
     hashes: [board.join("")],
     passes: 0,
+    ...rulesOf(rules),
   };
 }
 
@@ -80,8 +119,12 @@ export function play(p: Position, i: number): Position | null {
 export const refusal = (p: Position, i: number) =>
   play({ ...p, hashes: [] }, i) ? "ko" : "liberties";
 
-export function replay(size: Size, moves: number[]): Position {
-  let position = initial(size);
+export function replay(
+  size: Size,
+  moves: number[],
+  rules: Rules = {},
+): Position {
+  let position = initial(size, rules);
   for (const i of moves) {
     const next = play(position, i);
     if (!next) throw new RangeError("Illegal move in game record");
@@ -99,7 +142,7 @@ export function score(p: Position, dead: number[] = []) {
   }
   const territory: Cell[] = Array(p.board.length).fill(0);
   const visited = new Set<number>();
-  const area = [0, 0, komi];
+  const area = [0, 0, p.komi ?? komi];
   p.board.forEach((stone, i) => {
     if (stone) {
       area[stone]++;

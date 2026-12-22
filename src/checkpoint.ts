@@ -1,4 +1,4 @@
-import type { Checkpoint } from "./rank";
+import { strongest, weakest, type Checkpoint } from "./rank";
 
 export function checkpoint(db: D1Database, account: string) {
   return db
@@ -16,8 +16,8 @@ export async function saveCheckpoint(
   if (
     !x ||
     !Number.isInteger(x.grade) ||
-    x.grade < 0 ||
-    x.grade > 25 ||
+    x.grade < strongest ||
+    x.grade > weakest ||
     !Number.isSafeInteger(x.updated) ||
     x.updated < 1 ||
     x.updated > Date.now() + 60000

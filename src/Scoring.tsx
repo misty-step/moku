@@ -140,7 +140,7 @@ export function Scoring({
               <th>Area</th>
               <th>Stones</th>
               <th>Territory</th>
-              <th title="Komi: White’s 6½ points for playing second">Komi</th>
+              <th title="Komi: White’s points for playing second">Komi</th>
               <th>Total</th>
             </tr>
           </thead>
@@ -153,7 +153,7 @@ export function Scoring({
                 </th>
                 <td>{shown(count(p.board, c) - lost(c))}</td>
                 <td>{shown(count(territory, c))}</td>
-                <td>{c === 1 ? "–" : "+6½"}</td>
+                <td>{c === 1 ? "–" : "+" + points(p.komi ?? 6.5)}</td>
                 <td>{shown(points(c === 1 ? black : white))}</td>
               </tr>
             ))}

@@ -72,10 +72,14 @@ export function habitSummary(g: Stored): string {
   )
     return "";
   const mine =
-    g.mode === "solo" ? 1 : g.mode === "local" ? null : (g.online?.me ?? null);
+    g.mode === "solo"
+      ? (g.side ?? 1)
+      : g.mode === "local"
+        ? null
+        : (g.online?.me ?? null);
   const notes: Summary["notes"] = {};
   const marks = new Map(g.moments?.map((m) => [m.ply, m]));
-  let pos = initial(size);
+  let pos = initial(size, g.pos);
   for (const [ply, i] of moves.entries()) {
     const next = play(pos, i);
     if (!next) return "";

@@ -1,6 +1,7 @@
-import { replay, score } from "./go";
+import { mover, replay, score } from "./go";
+import { moveFacts } from "./tactics";
 import { grounded } from "./grounding";
-import { query, verdict, vertex, type KataTurn } from "./kata";
+import { query, reading, verdict, vertex, type KataTurn } from "./kata";
 import { layout } from "./record";
 import type { Position } from "./types";
 
@@ -10,6 +11,8 @@ export async function gameReview(
   pos: Position,
   analyze: (q: object) => Promise<KataTurn[]>,
   dead?: number[],
+  /** The one reading of a position that the board's Ask Moku shows. */
+  canonical?: (ply: number) => Promise<KataTurn>,
 ) {
   const { size, moves } = pos;
   if (moves.length < 3)
@@ -24,7 +27,11 @@ export async function gameReview(
   // needed for a candidate, even in a very long game.
   for (let i = 0; i < turns.length; i += 384) {
     const batch = await analyze(
-      query(size, played, { turns: turns.slice(i, i + 384), visits }),
+      query(size, played, {
+        turns: turns.slice(i, i + 384),
+        visits,
+        rules: pos,
+      }),
     );
     readings.push(...batch);
   }
@@ -52,33 +59,42 @@ export async function gameReview(
         m.move === "pass" ? { ...m, ...after.rootInfo } : m,
       );
     }
-    const v = verdict(before, after, move, size, ply % 2 ? 2 : 1);
+    const v = verdict(before, after, move, size, mover(ply, pos.handicap));
     if (!v) throw new Error("Missing KataGo candidates");
     // Rank on the same scales as Key moments: five points or 15% win chance.
     const impact = Math.max(v.drop / 0.15, v.loss / 5);
     return { v, impact };
   });
-  const inflections = ranked
+  const top = ranked
     .sort((a, b) => b.impact - a.impact)
     .slice(0, 5)
-    .sort((a, b) => a.v.ply - b.v.ply)
-    .map(({ v }) => ({
+    .sort((a, b) => a.v.ply - b.v.ply);
+  const inflections = [];
+  for (const { v } of top) {
+    const before = replay(size, moves.slice(0, v.ply), pos);
+    // Name the same better move the board shows when this position is read.
+    const best = canonical
+      ? reading(await canonical(v.ply), size).lines[0]
+      : v.best;
+    inflections.push({
       move_number: v.ply + 1,
-      mover: v.ply % 2 ? "White" : "Black",
-      ...layout(replay(size, moves.slice(0, v.ply))),
+      mover: mover(v.ply, pos.handicap) === 2 ? "White" : "Black",
+      ...layout(before),
       played: vertex(v.played, size),
-      best: vertex(v.best.move, size),
-      best_line: v.best.pv.slice(0, 5).map((m) => vertex(m, size)),
+      tactics: moveFacts(before, v.played),
+      best: vertex(best.move, size),
+      best_line: best.pv.slice(0, 5).map((m) => vertex(m, size)),
       points_lost: +v.loss.toFixed(1),
       winrate_lost_percent: Math.round(v.drop * 100),
-    }));
+    });
+  }
   return { board_size: size, moves_played: moves.length, inflections };
 }
 
 export type GameReview = Awaited<ReturnType<typeof gameReview>>;
 
 export const reviewInstructions = `You are Moku, a calm Go teacher. Coach the learner on this game so far. KataGo has selected the largest changes in the game and supplied them in time order. Give one connected lesson, not a list. Contrast at least two of these moments; if the changes are small, say so. Explain a concrete habit to try. Name Black and White rather than guessing which side the player is.
-Use only these facts. Stones are shown before each move. Only played actually happened; best and best_line are KataGo alternatives, not moves played. Never invent tactics, captures or a result. Name relevant moves using only coordinates from played, best or best_line. Do not quote scores, odds or move numbers. Use plain English, at most 65 words, no heading or markdown.`;
+Use only these facts. Claim a capture, atari or ko only from a move’s tactics; diagonal stones do not touch. Stones are shown before each move. Only played actually happened; best and best_line are KataGo alternatives, not moves played. Never invent tactics, captures or a result. Name relevant moves using only coordinates from played, best or best_line. Do not quote scores, odds or move numbers. Use plain English, at most 65 words, no heading or markdown.`;
 
 /** Check even lowercase or off-board coordinates. Do not let arbitrary stones
  * from the board layouts serve as evidence of a move, or expose unverified

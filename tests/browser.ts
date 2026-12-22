@@ -30,7 +30,12 @@ const page = async (width: number, height: number, path = "") => {
 const btn = (p: Page, name: string | RegExp) =>
   p.getByRole("button", { name, exact: typeof name === "string" });
 const click = async (p: Page, ...names: (string | RegExp)[]) => {
-  for (const n of names) await btn(p, n).click();
+  for (const n of names) {
+    await btn(p, n).click();
+    // Narrow screens ask for a second tap before passing.
+    if (n === "Pass" && p.viewportSize()!.width < 640)
+      await btn(p, "Confirm").click();
+  }
 };
 const shot = async (p: Page, name: string) => {
   await p.mouse.move(1, 1);
@@ -409,7 +414,7 @@ try {
   await phone.getByText("Move 2", { exact: true }).waitFor();
   await shot(phone, "mobile-dark");
   await click(phone, "More", "Ask Moku for a hint");
-  await phone.locator(".insight .reads button").first().waitFor();
+  await phone.locator(".insight .hint-first").waitFor();
   // The whole line is readable on a phone, never cut short.
   assert(
     await phone
@@ -623,8 +628,8 @@ try {
     "PASS guest to account by emailed link, games on a second device, passkey, an account from a passkey alone, personal API key and tabs in step",
   );
 
-  await click(p, "Games", "Invite a friend", "9 × 9", /^Correspondence/);
-  const code = await p.locator(".copy").innerText();
+  await click(p, "Games", "Play a friend", "9 × 9", /^Correspondence/);
+  const code = await p.locator(".share-code b").innerText();
   // Both devices now belong to one player, so a friend joins from elsewhere.
   const friend = await page(390, 844);
   await click(friend, "Games", "Join by code");
@@ -648,8 +653,8 @@ try {
   await phone.getByText("Your turn", { exact: true }).waitFor();
   await click(p, "Games");
   await shot(p, "games");
-  await click(p, "Invite a friend", /^Live/);
-  const live = await p.locator(".copy").innerText();
+  await click(p, "Play a friend", /^Live/);
+  const live = await p.locator(".share-code b").innerText();
   await click(friend, "Games", "Join by code");
   await friend.getByLabel("Invite code").fill(live);
   await click(friend, "Join game");

@@ -18,7 +18,17 @@ export type Flag = "unsure" | "disputed";
 
 /** What a thumb covers: the lines and stones around the aimed point, enlarged
  * and lifted clear of the hand. */
-function Loupe({ p, at, beside }: { p: Position; at: number; beside: number }) {
+function Loupe({
+  p,
+  at,
+  beside,
+  playable,
+}: {
+  p: Position;
+  at: number;
+  beside: number;
+  playable: boolean;
+}) {
   const n = p.size;
   const x = at % n;
   const y = Math.floor(at / n);
@@ -56,7 +66,7 @@ function Loupe({ p, at, beside }: { p: Position; at: number; beside: number }) {
             r=".47"
           />
         ))}
-        {!p.board[at] && (
+        {playable && !p.board[at] && (
           <circle className={"next m" + p.turn} cx={x} cy={y} r=".47" />
         )}
       </svg>
@@ -83,7 +93,9 @@ export function Board({
   owner,
   focusPoint,
   onHoverPoint,
+  atari,
 }: {
+  atari?: number[]; // stones with one liberty left
   p: Position;
   finish: Finish;
   stones?: StoneStyle;
@@ -269,6 +281,7 @@ export function Board({
                 point(i, n) +
                 (cell === 1 ? ", Black" : cell === 2 ? ", White" : "") +
                 (removed ? ", marked dead" : "") +
+                (atari?.includes(i) ? ", in atari" : "") +
                 (flag === "unsure"
                   ? ", unsettled"
                   : flag
@@ -333,7 +346,10 @@ export function Board({
               ) : cell ? (
                 <span
                   className={
-                    "stone c" + cell + (p.moves.at(-1) === i ? " last" : "")
+                    "stone c" +
+                    cell +
+                    (p.moves.at(-1) === i ? " last" : "") +
+                    (atari?.includes(i) ? " atari" : "")
                   }
                 />
               ) : territory?.[i] ? (
@@ -377,7 +393,9 @@ export function Board({
               }
               aria-hidden
             />
-            {thumb.tight && <Loupe p={p} at={aim} beside={thumb.beside} />}
+            {thumb.tight && (
+              <Loupe p={p} at={aim} beside={thumb.beside} playable={legal} />
+            )}
           </>
         )}
       </div>

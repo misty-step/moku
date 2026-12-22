@@ -15,7 +15,7 @@ try {
     page.getByRole("button", { name, exact: true }).click();
   await click("More");
   await click("Ask Moku for a hint");
-  await page.locator(".reads button").first().waitFor();
+  await page.locator(".hint-first").waitFor();
   await page
     .locator(".voice-state", { hasText: "Thinking" })
     .waitFor({ state: "hidden", timeout: 90000 });

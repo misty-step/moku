@@ -228,7 +228,11 @@ export function useAsk({
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    if (reduced) {
+    // A hint names one move on a still board; the line plays when asked.
+    if (!reviewing && !dialogue.thread.active) {
+      setVarStep(0);
+      setVarPlaying(false);
+    } else if (reduced) {
       setVarStep(len);
       setVarPlaying(false);
     } else {
@@ -317,7 +321,16 @@ export function useAsk({
     board: asking
       ? {
           p: playback?.boardPos ?? p,
-          marks: overview && !varStep ? undefined : playback?.marks,
+          marks:
+            overview && !varStep
+              ? undefined
+              : !reviewing && !dialogue.thread.active && !varStep
+                ? new Map(
+                    [...(playback?.marks ?? [])].filter(
+                      ([, letter]) => letter === "ABC"[pick],
+                    ),
+                  )
+                : playback?.marks,
           line: playback?.line,
           owner: land ? read?.ownership : undefined,
           focusPoint: namedPoint ?? pinned,
@@ -330,6 +343,7 @@ export function useAsk({
       read: variation,
       failed: current === "failed",
       size: p.size,
+      position: p,
       mover: p.turn,
       pick,
       choose: setPick,
