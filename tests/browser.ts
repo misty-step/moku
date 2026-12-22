@@ -258,6 +258,7 @@ try {
 
   // A hint is the engine's read of the current position.
   await click(p, "More", "Ask Moku for a hint");
+  await p.locator(".other-moves summary").click();
   await reads.first().waitFor();
   await click(p, "Show territory");
   await p.locator(".board .land.est").nth(3).waitFor();
