@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.17.0
+
+Puzzles now holds 1,061 positions checked by KataGo, up from 238, with a rank ladder to
+climb: Beginner 17, 25 kyu 167, 15 kyu 281, 10 kyu 339, 5 kyu 179, 1 kyu 61 and 3 dan and
+up 17. Rank, board and theme work together, and the list turns in pages. When
+a tempting move costs points rather than the game, Moku says how many.
+
+- 1,044 puzzles come from the v5 file (9 × 9: 359, 13 × 13: 441, 19 × 19: 244) and
+  17 from `beginner.json`, which is now the ladder's first rung. The bank is still
+  a separate download, fetched when Puzzles opens.
+- A puzzle qualifies on winning chances or, on 13 × 13 and 19 × 19, on points.
+  `tests/bank.test.ts` checks every puzzle against both gates, and against the
+  rules, with positional superko.
+- Many puzzles kept from 0.16.0 have a new rank: the v5 file grades by how soon
+  KataGo settles on the answer. Solved badges are kept.
+
 ## 0.16.0
 
 On a phone, Moku's coaching is no longer cut off: the board stays in view and

@@ -161,6 +161,7 @@ export function PuzzleTable({
         {over && (step > 1 || running) && (
           <small>
             KataGo’s line · move {step} of {line.length}
+            {line[step - 1] < 0 && ` · ${color(steps[step - 1].color)} passes`}
           </small>
         )}
       </div>

@@ -17,17 +17,17 @@ import type { Game } from "./types";
 import { Mini, Moku } from "./ui";
 
 const facets = {
+  tier: {
+    label: "Rank",
+    of: (p: Puzzle) => p.verified!.tier,
+    name: tierName,
+    order: tierOrder,
+  },
   size: {
     label: "Board",
     of: (p: Puzzle) => String(p.start.size),
     name: (v: string) => sizeLabel(+v),
     order: (v: string) => +v,
-  },
-  tier: {
-    label: "Difficulty",
-    of: (p: Puzzle) => p.verified!.tier,
-    name: tierName,
-    order: tierOrder,
   },
   theme: {
     label: "Theme",
@@ -42,7 +42,8 @@ type Filter = Partial<Record<Facet, string>>;
 const fits = (p: Puzzle, f: Filter, except?: Facet) =>
   keys.every((k) => k === except || !f[k] || facets[k].of(p) === f[k]);
 
-const page = 24;
+const perPage = 24;
+const number = (n: number) => n.toLocaleString("en");
 const opened = () =>
   location.hash.startsWith("#puzzles/") ? location.hash.slice(9) : "";
 const go = (id = "") => {
@@ -95,9 +96,9 @@ function Card({
 export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
   const [bank, setBank] = useState<Puzzle[] | "failed">();
   const [open, setOpen] = useState(opened);
-  const [filter, setFilter] = useState(remembered);
+  const [kept, setFilter] = useState(remembered);
   const [mine, setMine] = useState(open.includes("game"));
-  const [shown, setShown] = useState(page);
+  const [page, setPage] = useState(0);
   const { solved, solve } = useSolved();
   const personal = useMemo(
     () =>
@@ -118,21 +119,32 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
     addEventListener("hashchange", heard);
     return () => removeEventListener("hashchange", heard);
   }, []);
-  // Back in the list, the puzzle you left is where your eye lands.
-  const [left, setLeft] = useState("");
-  useEffect(() => {
-    if (open) setLeft(open);
-    else document.getElementById(left)?.scrollIntoView({ block: "center" });
-  }, [open]);
 
   const all = Array.isArray(bank) ? bank : [];
+  // A filter kept from an older bank may name a rank that is gone: let it go.
+  const filter: Filter = Object.fromEntries(
+    keys
+      .filter((k) => all.some((p) => facets[k].of(p) === kept[k]))
+      .map((k) => [k, kept[k]]),
+  );
   const chosen = all.filter((p) => fits(p, filter));
   const count = (set: Puzzle[]) => set.filter((p) => solved.has(p.id)).length;
   function choose(next: Filter) {
     setFilter(next);
-    setShown(page);
+    setPage(0);
     localStorage.puzzleFilter = JSON.stringify(next);
   }
+  // Back in the list, the puzzle you left is where your eye lands.
+  const [left, setLeft] = useState("");
+  useEffect(() => {
+    if (!open) {
+      document.getElementById(left)?.scrollIntoView({ block: "center" });
+      return;
+    }
+    setLeft(open);
+    const at = chosen.findIndex((p) => p.id === open);
+    if (at >= 0) setPage(Math.floor(at / perPage));
+  }, [open, bank]);
 
   const current = [...personal, ...all].find((p) => p.id === open);
   if (open && !current && !bank) return <p role="status">Setting the board…</p>;
@@ -160,7 +172,6 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
           label: "Back to puzzles",
           act: () => {
             setMine(!current.verified);
-            setShown(Math.max(shown, Math.ceil((at + 1) / page) * page));
             go();
           },
         }}
@@ -199,6 +210,11 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
 
   const list = mine ? personal : chosen;
   const narrowed = keys.some((k) => filter[k]);
+  const pages = Math.ceil(chosen.length / perPage);
+  function turn(to: number) {
+    setPage(to);
+    document.querySelector(".puzzle-grid")?.scrollIntoView();
+  }
   return (
     <section className="library" data-calm="">
       <header className="library-head">
@@ -206,7 +222,7 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
         {all.length > 0 && (
           <div className="solved-count">
             <span>
-              <strong>{count(all)}</strong> of {all.length} solved
+              <strong>{number(count(all))}</strong> of {number(all.length)} solved
             </span>
             <progress
               value={count(all)}
@@ -227,8 +243,8 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
       {!mine && all.length > 0 && (
         <>
           <p>
-            Easiest first. Ranks are KataGo’s estimate of who would find the
-            move.
+            Easiest first. New to Go? Start with Beginner. The other ranks are
+            KataGo’s estimate of who would find the move.
           </p>
           <div className="filters">
             {keys.map((k) => {
@@ -237,6 +253,29 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
                 (a, b) => order(a) - order(b),
               );
               const pool = all.filter((p) => fits(p, filter, k));
+              if (k === "tier")
+                return (
+                  <div key={k} className="ladder" role="group" aria-label={label}>
+                    {["", ...options].map((v) => {
+                      const n = v
+                        ? pool.filter((p) => of(p) === v).length
+                        : pool.length;
+                      return (
+                        <button
+                          key={v}
+                          aria-pressed={(filter[k] ?? "") === v}
+                          disabled={!n && filter[k] !== v}
+                          onClick={() =>
+                            choose({ ...filter, [k]: v || undefined })
+                          }
+                        >
+                          {v ? name(v).replace(" and up", "+") : "All ranks"}{" "}
+                          <small>{number(n)}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
               return (
                 <label key={k}>
                   {label}
@@ -274,7 +313,10 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
       )}
       {list.length > 0 ? (
         <div className="puzzle-grid">
-          {list.slice(0, mine ? list.length : shown).map((p) => (
+          {(mine
+            ? list
+            : list.slice(page * perPage, (page + 1) * perPage)
+          ).map((p) => (
             <Card
               key={p.id}
               puzzle={p}
@@ -300,13 +342,26 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
       ) : (
         <p>No puzzles match. Clear the filters to see them all.</p>
       )}
-      {!mine && chosen.length > shown && (
-        <button
-          className="plain tinted more-puzzles"
-          onClick={() => setShown(shown + page)}
-        >
-          Show {Math.min(page, chosen.length - shown)} more
-        </button>
+      {!mine && pages > 1 && (
+        <nav className="pager" aria-label="Pages of puzzles">
+          <button
+            className="plain tinted"
+            disabled={!page}
+            onClick={() => turn(page - 1)}
+          >
+            Previous
+          </button>
+          <span role="status">
+            Page {page + 1} of {pages}
+          </span>
+          <button
+            className="plain tinted"
+            disabled={page + 1 >= pages}
+            onClick={() => turn(page + 1)}
+          >
+            Next
+          </button>
+        </nav>
       )}
     </section>
   );

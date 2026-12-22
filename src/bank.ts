@@ -19,15 +19,31 @@ interface Entry {
   solution_pv: string[];
   solution_policy: number;
   winrate_best: number;
+  winrate_second: number;
   score_lead_best: number;
   score_lead_second: number;
   rank_tier: string;
   tactical_tag: string;
-  traps: { move: string; winrate: number; refutation_pv: string[] }[];
+  /** A trap fails on winning chances or, on the larger boards, on points. */
+  traps: {
+    move: string;
+    winrate: number;
+    winrate_drop: number;
+    score_drop?: number | null;
+    refutation_pv: string[];
+  }[];
   /** Stones that live or die by the answer, from KataGo's ownership after it
    * and after the most tempting mistake. Written by scripts/puzzles.ts. */
   goal?: { saves: string[]; takes: string[] };
 }
+
+/** A search never proves certainty, so the ends stay open. */
+const chance = (n: number) =>
+  n < 0.01
+    ? "under 1%"
+    : n > 0.99
+      ? "over 99%"
+      : Math.round(n * 100) + "%";
 
 /** What the answer is for: the stones at stake, never the point to play. */
 function goal(start: Position, answer: number, e: Entry) {
@@ -49,9 +65,12 @@ function goal(start: Position, answer: number, e: Entry) {
   const taken = chain(e.goal?.takes);
   if (taken) return "Trap " + at(taken);
   if (now && now.connects > 1) return `Connect ${me}’s groups`;
-  if (e.score_lead_best > 0 && e.score_lead_second < 0)
+  if (e.score_lead_best >= 0.5 && e.score_lead_second < 0)
     return `Keep ${me} ${about(e.score_lead_best)} ahead`;
-  return `Win ${about(e.score_lead_best - e.score_lead_second)} for ${me}`;
+  const gain = e.score_lead_best - e.score_lead_second;
+  return gain < 0.5
+    ? `Keep ${me}’s winning chances at ${chance(e.winrate_best)}`
+    : `Win ${about(gain)} for ${me}`;
 }
 
 const themes: Record<string, string> = {
@@ -65,18 +84,26 @@ const themes: Record<string, string> = {
   ko: "Ko",
 };
 export const themeName = (tag: string) => themes[tag] ?? tag;
-/** "10 kyu" for 10k, "1 dan and up" for 1d+. */
+/** The first rung: the captures and rescues made for people new to Go. */
+const beginner = "beginner";
+/** "10 kyu" for 10k, "3 dan and up" for 3d+. */
 export const tierName = (tier: string) =>
-  tier.replace("k", " kyu").replace("d", " dan").replace("+", " and up");
-/** Weakest first: 25k, 10k, 1k, 1d+. */
+  tier === beginner
+    ? "Beginner"
+    : tier.replace("k", " kyu").replace("d", " dan").replace("+", " and up");
+/** Weakest first: beginner, 25k, 10k, 1k, 3d+. */
 export const tierOrder = (tier: string) =>
-  parseInt(tier) * (tier.includes("d") ? 1 : -1);
+  tier === beginner
+    ? -99
+    : parseInt(tier) * (tier.includes("d") ? 1 : -1);
 export const themeOrder = (tag: string) => {
   const i = Object.keys(themes).indexOf(tag);
   return i < 0 ? Infinity : i;
 };
 
-export function parse(file: { puzzles: unknown[] }): Puzzle[] {
+type File = { version?: string; puzzles: unknown[] };
+export function parse(file: File): Puzzle[] {
+  const easy = file.version?.startsWith("moku-beginner");
   return (file.puzzles as Entry[]).map((e) => {
     const at = (v: string) =>
       v.toLowerCase() === "pass" ? -1 : pointIndex(v, e.board_size)!;
@@ -90,16 +117,19 @@ export function parse(file: { puzzles: unknown[] }): Puzzle[] {
       targets: [at(e.solution_move)],
       task: goal(start, at(e.solution_move), e),
       verified: {
-        tier: e.rank_tier,
+        tier: easy ? beginner : e.rank_tier,
         theme: e.tactical_tag,
         line: e.solution_pv.map(at),
         chance: e.winrate_best,
         lead: e.score_lead_best,
         second: e.score_lead_second,
+        secondChance: e.winrate_second,
         obvious: e.solution_policy,
         traps: e.traps.map((t) => ({
           line: [t.move, ...t.refutation_pv].map(at),
           chance: t.winrate,
+          // Below the generator's bar for chances, the points are what it costs.
+          cost: t.winrate_drop < 0.2 ? t.score_drop! : undefined,
         })),
       },
     };
@@ -120,7 +150,7 @@ export function arrange(puzzles: Puzzle[]) {
 let bank: Promise<Puzzle[]> | undefined;
 /** Fetched the first time someone opens Puzzles, never with the board. */
 export function loadBank() {
-  const files = import.meta.glob<{ puzzles: unknown[] }>(
+  const files = import.meta.glob<File>(
     "../data/puzzles/*.json",
     { import: "default" },
   );
@@ -145,14 +175,6 @@ export function region(i: number, size: number) {
   if (x === 1) return y ? "along the bottom" : "along the top";
   return `in the ${y ? "lower" : "upper"} ${x ? "right" : "left"}`;
 }
-/** A search never proves certainty, so the ends stay open. */
-const chance = (n: number) =>
-  n < 0.01
-    ? "under 1%"
-    : n > 0.99
-      ? "over 99%"
-      : Math.round(n * 100) + "%";
-
 /** What Moku says: only the position, the rules and KataGo's figures. */
 export function words(
   puzzle: Puzzle,
@@ -188,11 +210,17 @@ export function words(
         : `A stone at ${name(at)} would have no liberties.`;
     case "trap": {
       const trap = v!.traps.find((t) => t.line[0] === at)!;
-      return `${name(at)} is tempting, but ${them} answers ${name(trap.line[1])} and ${me}’s winning chances fall from ${chance(v!.chance)} to ${chance(trap.chance)}.`;
+      const cost =
+        trap.cost === undefined
+          ? `${me}’s winning chances fall from ${chance(v!.chance)} to ${chance(trap.chance)}`
+          : `it costs ${me} ${about(trap.cost)}`;
+      return `${name(at)} is tempting, but ${them} answers ${name(trap.line[1])} and ${cost}.`;
     }
     case "solved":
-      return v
-        ? `${name(at)} is the move: ${leads(v.lead)}. With the next-best move, ${leads(v.second)}.`
-        : `${name(at)} does it. ${puzzle.lesson}`;
+      if (!v) return `${name(at)} does it. ${puzzle.lesson}`;
+      // Some answers win the game without changing the score by a point.
+      return leads(v.lead) === leads(v.second)
+        ? `${name(at)} is the move: it gives ${me} a ${chance(v.chance)} chance of winning. The next-best move gives ${chance(v.secondChance)}.`
+        : `${name(at)} is the move: ${leads(v.lead)}. With the next-best move, ${leads(v.second)}.`;
   }
 }

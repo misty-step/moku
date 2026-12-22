@@ -107,8 +107,11 @@ export type Puzzle = {
     chance: number; // winning chances after the answer, 0..1
     lead: number; // points ahead after the answer
     second: number; // and after the next-best move
+    secondChance: number;
     obvious: number; // how readily a strong network plays the answer, 0..1
-    traps: { line: number[]; chance: number }[]; // the wrong move, then its refutation
+    /** The wrong move, then its refutation. `cost` is the points it loses, set
+     * when the winning chances alone don't show the damage. */
+    traps: { line: number[]; chance: number; cost?: number }[];
   };
 };
 /** A 9 × 9 position drawn in text: x Black, o White, short rows left empty. */

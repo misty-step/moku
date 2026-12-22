@@ -77,8 +77,10 @@ heading names the state (Hint, Not that one, That's a trap, Solved) and the
 sentence under it uses only the position and KataGo's figures. A hint gives the
 theme and the part of the board; the answer is a second, separate ask. Each card
 has a number and a goal you can picture (capture, save, trap), never “best move”.
-A lesson board that looks playable is. Filters
-are three native selects with counts. Green is for solved and nothing else.
+A lesson board that looks playable is. Ranks
+are a ladder of buttons, weakest first, each with its count; board and theme are
+native selects with counts. The list turns in pages of 24. A trap says what it
+costs: winning chances when they fall, points when they don't. Green is for solved and nothing else.
 
 ## Leaving a game
 

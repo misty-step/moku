@@ -2001,9 +2001,38 @@ h3 {
 }
 .filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 8px;
   margin: 16px 0 8px;
+}
+/* One rung per rank, weakest first: eight across, or two rows of four. */
+.ladder {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 6px;
+}
+.ladder button {
+  display: grid;
+  justify-items: center;
+  min-height: 52px;
+  padding: 6px 2px;
+  background: var(--tint);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.ladder button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--reverse);
+}
+.ladder small {
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 .filters label {
   display: grid;
@@ -2032,10 +2061,18 @@ h3 {
 }
 .library > .puzzle-grid {
   margin-top: 12px;
+  scroll-margin-top: 72px;
 }
-.more-puzzles {
-  width: 100%;
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pager button {
+  min-width: 112px;
 }
 .set-end {
   display: grid;

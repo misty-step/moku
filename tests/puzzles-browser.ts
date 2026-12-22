@@ -13,8 +13,23 @@ const bank: any[] = (
   await Promise.all(
     files.map(async (f) => JSON.parse(await readFile("data/puzzles/" + f, "utf8"))),
   )
-).flatMap((f) => f.puzzles);
+).flatMap((f) =>
+  // The beginner file is the first rung, whatever its own ranks say.
+  f.puzzles.map((x: any) =>
+    f.version.startsWith("moku-beginner") ? { ...x, rank_tier: "beginner" } : x,
+  ),
+);
+const rungs: Record<string, string> = {
+  beginner: "Beginner",
+  "25k": "25 kyu",
+  "15k": "15 kyu",
+  "10k": "10 kyu",
+  "5k": "5 kyu",
+  "1k": "1 kyu",
+  "3d+": "3 dan+",
+};
 const total = bank.length;
+const spoken = total.toLocaleString("en");
 const values = (key: string) => [...new Set(bank.map((x) => String(x[key])))];
 const browser = await chromium.launch({ channel: "chrome", headless: false });
 const btn = (p: Page, name: string | RegExp) =>
@@ -87,9 +102,13 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
   const game = await saved();
   assert.equal(game[0], 40, "E5 opened the game");
 
-  // The list and its filters.
+  // The list and its filters, quickly, and whatever an older bank left behind.
+  await p.evaluate(() => (localStorage.puzzleFilter = '{"tier":"1d+"}'));
+  const asked = Date.now();
   await btn(p, "Puzzles").click();
-  await p.getByText(`0 of ${total} solved`).waitFor();
+  await p.getByText(`0 of ${spoken} solved`).waitFor();
+  assert(loaded.some((u) => /verified_puzzles/.test(u)), "The bank came now");
+  console.log(`${id}: the list took ${Date.now() - asked} ms`);
   const cards = p.locator(".puzzle-card");
   // A newcomer Moku meets at 24 kyu starts on puzzles for 25 kyu, each with its
   // own number and a goal you can picture.
@@ -97,15 +116,56 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
     const said = await cards.nth(i).innerText();
     assert.match(said, new RegExp(`Puzzle ${i + 1}\\n`));
     assert.match(said, /(Capture|Save|Trap|Connect|Keep|Win) /);
-    assert.match(said, /25 kyu/);
+    assert.match(said, /Beginner/);
     assert.doesNotMatch(said, /best move/i);
   }
   const pick = async (label: string, value: string) =>
     p.getByLabel(label, { exact: true }).selectOption(value);
   const matching = p.locator(".matching");
+  const rung = (v: string) =>
+    p.locator(".ladder button").filter({ hasText: new RegExp("^" + v.replace("+", "\\+") + " ") });
+  assert.deepEqual(
+    await p.locator(".ladder button").evaluateAll((all) =>
+      all.map((b) => b.textContent),
+    ),
+    ["All ranks " + spoken].concat(
+      Object.entries(rungs).map(
+        ([k, name]) => `${name} ${bank.filter((x) => x.rank_tier === k).length}`,
+      ),
+    ),
+  );
+  for (const [k, name] of Object.entries(rungs)) {
+    await rung(name).click();
+    const n = bank.filter((x) => x.rank_tier === k).length;
+    await matching.getByText(new RegExp(`^${n} puzzles? · 0 solved`)).waitFor();
+  }
+  // Rank, board and theme together, and the same again after a reload.
+  await rung("10 kyu").click();
+  await pick("Board", "13");
+  await pick("Theme", "semeai");
+  const both = bank.filter(
+    (x) => x.rank_tier === "10k" && x.board_size === 13 && x.tactical_tag === "semeai",
+  ).length;
+  await matching.getByText(`${both} puzzles · 0 solved`).waitFor();
+  await p.reload();
+  await matching.getByText(`${both} puzzles · 0 solved`).waitFor();
+  assert.equal(await rung("10 kyu").getAttribute("aria-pressed"), "true");
+  await shot("filtered");
+  await btn(p, "Clear filters").click();
+  // Pages, never one long scroll.
+  await p.getByText(`Page 1 of ${Math.ceil(total / 24)}`).waitFor();
+  await btn(p, "Next").click();
+  await cards.first().getByText("Puzzle 25", { exact: true }).waitFor();
+  assert.equal(await cards.count(), 24);
+  const second = cards.nth(3);
+  const kept = await second.innerText();
+  await second.click();
+  await p.locator(".verdict").waitFor();
+  await p.goBack();
+  assert.equal(await second.innerText(), kept, "Back to the page you left");
+  await btn(p, "Previous").click();
   for (const [label, key] of [
     ["Board", "board_size"],
-    ["Difficulty", "rank_tier"],
     ["Theme", "tactical_tag"],
   ] as const) {
     for (const v of values(key)) {
@@ -119,7 +179,7 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
 
   // A 19 × 19 trap plays its exact refutation.
   await pick("Board", "19");
-  assert.equal(await cards.count(), 6);
+  assert.equal(await cards.count(), 24);
   await noScroll("Puzzles");
   const open = async (card: any) => {
     await card.click();
@@ -134,6 +194,22 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
     assert(!seen.has(said), "Repeated: " + said);
     seen.add(said);
   };
+  // One that fails on points: winning chances hardly move.
+  const points = bank.find(
+    (x) => x.board_size === 13 && x.traps[0].winrate_drop < 0.01,
+  );
+  await p.goto(`${url}/#puzzles/${points.id}`);
+  await p.locator(".verdict").waitFor();
+  await press(points.traps[0].move);
+  await words("That’s a trap");
+  assert.match(
+    await p.locator(".verdict p").innerText(),
+    new RegExp(`costs (Black|White) about ${Math.round(points.traps[0].score_drop)} points`),
+  );
+  const count = points.traps[0].refutation_pv.length + 1;
+  await p.getByText(`move ${count} of ${count}`).waitFor({ timeout: 12_000 });
+  await shot("trap-points");
+  await btn(p, "Back to puzzles").click();
   const board19 = await open(cards.first());
   const still = (await p.locator(".board").boundingBox())!;
   const steady = async (when: string) =>
@@ -185,15 +261,15 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
   await p.reload();
   await p.locator(".across .solved-badge").waitFor();
   await btn(p, "Back to puzzles").click();
-  await p.getByText(`1 of ${total} solved`).waitFor();
+  await p.getByText(`1 of ${spoken} solved`).waitFor();
   await cards.first().locator(".solved-badge").waitFor();
   assert.equal(await p.locator(".solved-badge").count(), 1);
   assert(p.url().endsWith("#puzzles"));
 
   // The end of a small set says so, and the way back is the list.
   await btn(p, "Clear filters").click();
-  await pick("Theme", "ladder-net");
-  const few = bank.filter((x) => x.tactical_tag === "ladder-net").length;
+  await pick("Theme", "ko");
+  const few = bank.filter((x) => x.tactical_tag === "ko").length;
   for (let i = 0; i < few; i++) {
     const now = i
       ? bank.find((x: any) => p.url().endsWith(x.id))
@@ -208,9 +284,9 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
   await p.getByText(`You’ve solved all ${few} puzzles in this set.`).waitFor();
   await shot("complete");
   await btn(p, "Back to puzzles").click();
-  await p.getByText(`${few + 1} of ${total} solved`).waitFor();
+  await p.getByText(`${few + 1} of ${spoken} solved`).waitFor();
   await p.reload();
-  await p.getByText(`${few + 1} of ${total} solved`).waitFor();
+  await p.getByText(`${few + 1} of ${spoken} solved`).waitFor();
   // The browser's own Back also leaves a puzzle for the list.
   await cards.first().click();
   await p.locator(".verdict").waitFor();

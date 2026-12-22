@@ -32,19 +32,22 @@ about its play or its advice is hand-written.
   certified rank. The fifth choice sets a checkpoint without adding a game;
   only ranked results after that check adjust the new grade.
 - **Puzzles.** Every position in `data/puzzles/` has one answer that KataGo rates
-  clearly above every other move, and up to three tempting wrong moves with the
-  line that refutes each. Filter by board, rank and theme. A listed wrong move
-  plays its refutation on the board. Solved puzzles are kept in this browser,
+  clearly above every other move, by winning chances or, on 13 × 13 and 19 × 19,
+  by points, and up to three tempting wrong moves with the line that refutes
+  each. Climb the ranks, or filter by board and theme. A listed wrong move plays
+  its refutation on the board and says what it costs. Solved puzzles are kept in this browser,
   separately for each account. `scripts/generate_moku_puzzles_katago.py` makes
   more on a Colab GPU: put its JSON file in `data/puzzles/` and run `npm test`,
   which replays every line. The list loads when Puzzles opens, not with the board.
-  A puzzle's rank is the weakest one whose players find the answer at least half
-  the time, by KataGo's human-style network. That network knows nobody weaker than
-  20 kyu, so 25 kyu is graded with the same flattened choice Moku plays with at
-  that rank. Goals such as “Save 4 black stones at C3” come from the rules and from
-  KataGo's ownership after the answer and after the most tempting mistake. Run
-  `npx tsx scripts/puzzles.ts label` over a new file (the script's first lines say
-  how to start the engine); `… beginner` makes the easy ones.
+  The Colab script ranks a puzzle by how soon KataGo settles on the answer.
+  `beginner.json` is the ladder's first rung. `scripts/puzzles.ts label` ranks
+  another way: the weakest rank whose players find the answer at least half the
+  time, by KataGo's human-style network (which knows nobody weaker than 20 kyu,
+  so 25 kyu is graded with the flattened choice Moku plays with there). Goals such as “Save 4 black stones at C3” come from the rules and from
+  KataGo's ownership after the answer and after the most tempting mistake. That
+  script writes them (its first lines say how to start the engine), replacing the
+  file's ranks as it goes; a file without them works too. `… beginner` makes the
+  easy ones.
 - **Your habits.** In Account or after a game, open your recent patterns for
   free. The first three finished games against Moku or friends unlock the
   comparison. A shared board has no single owner of the moves. D1 stores a
