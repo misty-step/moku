@@ -148,14 +148,21 @@ export function arrange(puzzles: Puzzle[]) {
 }
 
 let bank: Promise<Puzzle[]> | undefined;
-/** Fetched the first time someone opens Puzzles, never with the board. */
+/** Fetched the first time someone opens Puzzles, never with the board. Plain
+ * JSON, not a module: a browser never asks twice for a module that failed. */
 export function loadBank() {
-  const files = import.meta.glob<File>(
-    "../data/puzzles/*.json",
-    { import: "default" },
-  );
-  bank ??= Promise.all(Object.values(files).map((load) => load())).then(
-    (all) => arrange(all.flatMap(parse)),
+  const files = import.meta.glob<string>("../data/puzzles/*.json", {
+    query: "?url",
+    import: "default",
+    eager: true,
+  });
+  const load = async (url: string) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Puzzles: " + response.status);
+    return parse(await response.json());
+  };
+  bank ??= Promise.all(Object.values(files).map(load)).then(
+    (all) => arrange(all.flat()),
     (e) => {
       bank = undefined;
       throw e;

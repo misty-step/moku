@@ -9,7 +9,8 @@ a tempting move costs points rather than the game, Moku says how many.
 
 - 1,044 puzzles come from the v5 file (9 × 9: 359, 13 × 13: 441, 19 × 19: 244) and
   17 from `beginner.json`, which is now the ladder's first rung. The bank is still
-  a separate download, fetched when Puzzles opens.
+  a separate download, fetched when Puzzles opens, and **Try again** fetches it
+  again after a dropped connection.
 - A puzzle qualifies on winning chances or, on 13 × 13 and 19 × 19, on points.
   `tests/bank.test.ts` checks every puzzle against both gates, and against the
   rules, with positional superko.

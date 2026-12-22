@@ -104,8 +104,15 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
 
   // The list and its filters, quickly, and whatever an older bank left behind.
   await p.evaluate(() => (localStorage.puzzleFilter = '{"tier":"1d+"}'));
-  const asked = Date.now();
+  // A dropped connection says so, and Try again really asks again.
+  await p.route(/verified_puzzles/, (r) => r.abort());
   await btn(p, "Puzzles").click();
+  await p.getByText("The puzzles didn’t load.").waitFor();
+  await btn(p, "Try again").click();
+  await p.getByText("The puzzles didn’t load.").waitFor();
+  await p.unroute(/verified_puzzles/);
+  const asked = Date.now();
+  await btn(p, "Try again").click();
   await p.getByText(`0 of ${spoken} solved`).waitFor();
   assert(loaded.some((u) => /verified_puzzles/.test(u)), "The bank came now");
   console.log(`${id}: the list took ${Date.now() - asked} ms`);
