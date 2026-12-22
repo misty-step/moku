@@ -77,12 +77,14 @@ console.log(
 const strong = -3;
 const weak = 26;
 const names = `${rankName(strong - 1)} against ${rankName(weak - 1)}`;
-const first = await game(strong, weak);
+const [first, second] = await Promise.all([
+  game(strong, weak),
+  game(weak, strong),
+]);
 console.log(
   `${names}, stronger as Black: ${first.moves.length} moves, Black ${first.black} · White ${first.white}`,
 );
 assert(first.black > first.white);
-const second = await game(weak, strong);
 console.log(
   `${names}, stronger as White: ${second.moves.length} moves, Black ${second.black} · White ${second.white}`,
 );

@@ -199,6 +199,9 @@ With the local Worker running:
 - `npx tsx tests/laptop.ts` resizes an open board read and checks live system themes.
 - `npx tsx tests/scoring-browser.ts` checks live ownership, agreement and
   manual fallback on desktop and phone, in both themes. It needs no account.
+  Name widths (`390 1280`) to run only those.
+- `npx tsx tests/puzzles-browser.ts` solves, fails and finishes real puzzles,
+  checks pass wording and New game, on desktop and phone in both themes.
 - `npm run test:engine` has Moku play itself at two ranks and checks the games
   are legal, end by two passes and go to the stronger rank.
 - `npm run test:evals` runs deterministic unit tests for the eval statistical

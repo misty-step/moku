@@ -152,7 +152,7 @@
     --says: 4;
   }
   /* A verdict and what to do about it belong together. */
-  :root .table.puzzle {
+  :root .table.puzzle:is(.table):not(.counting) {
     --verdict: 136px;
     grid-template-rows: auto auto 1fr;
   }

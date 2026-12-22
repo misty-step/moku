@@ -37,7 +37,8 @@ const click = async (p: Page, ...names: (string | RegExp)[]) => {
       await btn(p, "Confirm").click();
   }
 };
-const shot = async (p: Page, name: string) => {
+/** `long`: a list that may run down the page, though never across it. */
+const shot = async (p: Page, name: string, long = false) => {
   await p.mouse.move(1, 1);
   await p.waitForTimeout(460);
   const overflow = await p.evaluate(() => [
@@ -46,7 +47,7 @@ const shot = async (p: Page, name: string) => {
   ]);
   console.log(name, "overflow", overflow);
   await p.screenshot({ path: dir + "/" + name + ".png" });
-  assert(overflow.every((x) => x <= 0));
+  assert(overflow[0] <= 0 && (long || overflow[1] <= 0));
 };
 async function checkActions(p: Page) {
   const toggle = btn(p, "Board coordinates");
@@ -148,7 +149,7 @@ try {
   await click(p, "Puzzles");
   await p.reload();
   await p.locator(".puzzle-card").first().waitFor();
-  await shot(p, "puzzles");
+  await shot(p, "puzzles", true);
   await click(p, "Play");
   await click(p, /^Board and room/, "Manaburn");
   assert.equal(await btn(p, "Bamboo").count(), 0);

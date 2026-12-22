@@ -111,6 +111,8 @@ test("no move of the opponent's is ever offered to the player", () => {
     "Black E7, White F7, Black E6: your group lives.",
     "When they block at F7, you gain E6.",
     "E7 stops White from cutting at F7.",
+    "White is predicted to answer Black's E7 with F7.",
+    "After your E7, White can answer with F7.",
   ])
     assert.deepEqual(wrong(faithful), [], faithful);
   for (const [reply, points] of [

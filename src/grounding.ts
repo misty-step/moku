@@ -114,7 +114,7 @@ const order = new RegExp(
 const people =
   /\b(black|white|you|we|they|opponent|moku|your|their)\b(['’]s)?/gi;
 const turnOf =
-  /^\s*(?:[\w-]+\s+){0,3}(?:reply|answer|response|move|follow-up|cut|block|push|play|choice|continuation)\b/i;
+  /^\s*$|^\s*(?:[\w-]+\s+){0,3}(?:reply|answer|response|move|follow-up|cut|block|push|play|choice|continuation)\b/i;
 const belongings =
   /^\s+(?:stones?|groups?|chains?|walls?|corners?|sides?|territory|shape|liberties|position|area)\b/i;
 const stopped =
@@ -199,6 +199,11 @@ export function wrongSides(
           ),
         );
         who = recited && !/and|or/.test(before) ? "nobody" : last.who;
+      }
+      // "White answers Black's E7 with F7."
+      if (!who && /^\s*with\s*$/i.test(before) && last) {
+        const said = sentence.slice(0, m.index);
+        if (/\b(?:answer|repl|respon|meet)/i.test(said)) who = "nobody";
       }
       last = { point, who };
       if (who === "nobody") return;

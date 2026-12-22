@@ -11,6 +11,8 @@ const moves = [
   13, 19, 10, 4, 66, 3, 5, 9, 1, 27, 46, 37, 47, 45, 61, -1,
 ];
 const browser = await chromium.launch({ channel: "chrome", headless: false });
+// Name widths to run some of them: npx tsx tests/scoring-browser.ts 390 1280
+const only = process.argv.slice(2).map(Number);
 try {
   for (const [width, height] of [
     [1280, 844],
@@ -22,7 +24,7 @@ try {
     [1440, 900],
     [720, 800],
     [844, 390],
-  ])
+  ].filter(([width]) => !only.length || only.includes(width)))
     // Both themes share the engine, so they run side by side.
     await Promise.all(
       (["light", "dark"] as const).map(async (colorScheme) => {

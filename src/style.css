@@ -2014,7 +2014,8 @@ h3 {
   justify-items: center;
   align-content: center;
   gap: 16px;
-  min-height: calc(100dvh - var(--bars));
+  min-height: calc(100dvh - var(--bars) - 10px);
+  padding-block: 0;
   text-align: center;
 }
 .set-end .moku {
@@ -2297,6 +2298,9 @@ h3 {
   .table:has(.insight) .across {
     min-height: 64px;
     padding: 4px 0;
+  }
+  .table:has(.insight) .chrome {
+    margin-bottom: -8px;
   }
   .table:has(.insight) .dock {
     min-height: 54px;
