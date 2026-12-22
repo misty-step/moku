@@ -71,9 +71,17 @@ async function finger() {
     if (size === 19) await page.screenshot({ path: dir + "/aim-phone.png" });
     await touch("touchEnd");
     assert.deepEqual(await moves(page), [6 * size + 5]);
-    // A plain tap on the wood outside the last line plays the corner.
+    // A plain tap on the wood outside the last line plays the corner. The
+    // tight 19 × 19 grid marks it first and plays on the second tap.
+    const before = (await moves(page)).length;
     await touch("touchStart", grid.x - 8, grid.y + grid.height + 8);
     await touch("touchEnd");
+    if (size === 19) {
+      assert.equal((await moves(page)).length, before, "First tap only marks");
+      await page.screenshot({ path: dir + "/tap-again.png" });
+      await touch("touchStart", grid.x - 8, grid.y + grid.height + 8);
+      await touch("touchEnd");
+    }
     assert.equal((await moves(page)).at(-1), (size - 1) * size);
     // A tap on a stone means that stone, not the free point beside it.
     for (const [x, y] of [

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -124,7 +125,17 @@ export function Board({
   const [thumb, setThumb] = useState<{ tight: boolean; beside: number } | null>(
     null,
   );
-  const touch = useRef({ finger: false, down: false, lifted: -1e4 });
+  const touch = useRef({
+    finger: false,
+    down: false,
+    lifted: -1e4,
+    since: 0,
+    from: null as number | null,
+    slid: false,
+  });
+  // On a tight grid a quick tap only marks the point; a second tap plays it.
+  const [pending, setPending] = useState<number | null>(null);
+  useEffect(() => setPending(null), [p.moves.length, p.size, locked]);
   const entry = Math.min(focus ?? (n * n - 1) / 2, n * n - 1);
 
   const open = (i: number) =>
@@ -133,8 +144,13 @@ export function Board({
     (!onlyMarks || !!marks?.has(i));
   // A finger can slide to correct itself wherever a stone may be placed.
   const slides = !locked && !onlyMarks && !marking;
+  /** The point under the finger, or the one waiting for its second tap. */
+  const shown = aim ?? pending;
   const legal =
-    aim !== null && open(aim) && !marking && (onlyMarks || !!play(p, aim));
+    shown !== null &&
+    open(shown) &&
+    !marking &&
+    (onlyMarks || !!play(p, shown));
 
   /** The point an event means, free or not. */
   function under(e: PointerEvent | MouseEvent) {
@@ -190,18 +206,36 @@ export function Board({
         touch.current.finger = e.pointerType === "touch";
         if (!touch.current.finger || !slides || !e.isPrimary) return;
         touch.current.down = true;
+        touch.current.since = e.timeStamp;
+        touch.current.from = under(e);
+        touch.current.slid = false;
         e.currentTarget.setPointerCapture(e.pointerId);
         reach(e);
       }}
       onPointerMove={(e) => {
         if (e.pointerType !== "touch") pointAt(under(e));
-        else if (touch.current.down && e.isPrimary) reach(e);
+        else if (touch.current.down && e.isPrimary) {
+          if (under(e) !== touch.current.from) touch.current.slid = true;
+          reach(e);
+        }
       }}
       onPointerUp={(e) => {
         if (!touch.current.down || !e.isPrimary) return;
         touch.current.lifted = e.timeStamp;
         const i = under(e);
+        const tight =
+          lines.current!.getBoundingClientRect().width / (n - 1) < 24;
+        const quick =
+          !touch.current.slid && e.timeStamp - touch.current.since < 400;
         lift();
+        // Sliding or resting a finger is already aiming; a quick tap on a
+        // tight grid is not, unless it repeats the marked point.
+        if (tight && quick && i !== pending && i !== null && open(i)) {
+          setPending(i);
+          breath();
+          return;
+        }
+        setPending(null);
         place(i);
       }}
       onPointerCancel={lift}
@@ -355,7 +389,7 @@ export function Board({
               ) : territory?.[i] ? (
                 <span className={"land c" + territory[i]} />
               ) : (
-                aim === i &&
+                shown === i &&
                 legal &&
                 !marks?.has(i) && <span className={"stone ghost c" + p.turn} />
               )}
@@ -381,6 +415,27 @@ export function Board({
             </button>
           );
         })}
+        {!thumb && pending !== null && (
+          <>
+            <i
+              className="crosshair"
+              style={
+                {
+                  "--x": (pending % n) * step + "%",
+                  "--y": Math.floor(pending / n) * step + "%",
+                } as CSSProperties
+              }
+              aria-hidden
+            />
+            <b
+              className="tap-again"
+              data-low={pending < (n * n) / 2 || undefined}
+              role="status"
+            >
+              Tap {point(pending, n)} again to play
+            </b>
+          </>
+        )}
         {thumb && aim !== null && (
           <>
             <i

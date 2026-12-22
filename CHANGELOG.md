@@ -21,6 +21,7 @@ stone to the count.
   changed-komi games are unranked. D1 migration 0010 widens stated ranks.
 - Pass asks for a second tap on phones and says what Moku did about it. No ghost
   stone on an illegal point. Friend games have Rematch.
+- On a 19×19 phone board a quick tap marks the point; a second tap plays it.
 - Short phones keep Accept score above the navigation; no sideways scroll; the
   review badge says Reading while the engine reads.
 

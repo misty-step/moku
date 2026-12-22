@@ -64,7 +64,9 @@ A thumb is wider than three lines of a 19 × 19 board on a phone. The whole
 goban, wood included, takes the finger and answers with the nearest point.
 Nothing is played until the finger lifts. While it rests, a red crosshair marks
 the lines, and a round magnifier above the thumb shows the stone in place and
-names the point. Sliding off the board cancels. With a mouse the stone's ghost
+names the point. Sliding off the board cancels. Where points are under 24px
+apart (19 × 19 on a phone) a quick tap only marks the point and says so; a
+second tap plays it. With a mouse the stone's ghost
 is always on the point a click would play, right up to the corners.
 
 ## Club table

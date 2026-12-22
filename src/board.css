@@ -419,3 +419,25 @@
   outline: 2px solid var(--mb-accent);
   outline-offset: 1px;
 }
+.tap-again {
+  position: absolute;
+  left: 50%;
+  top: 8%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #1b1a17e6;
+  color: #fff;
+  font: 600 14px/1.2 var(--mb-sans);
+  pointer-events: none;
+  z-index: 6;
+}
+/* Stay on the far side of the board from the marked point. */
+.tap-again[data-low] {
+  top: auto;
+  bottom: 8%;
+}
+.board {
+  -webkit-tap-highlight-color: transparent;
+}
