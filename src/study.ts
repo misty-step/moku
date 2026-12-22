@@ -90,11 +90,24 @@ export function progress(games: Game[], seed?: Checkpoint | null) {
 }
 
 export type Puzzle = {
-  name: string;
-  task: string;
-  lesson: string;
+  id: string;
   start: Position;
   targets: number[];
+  /** Named exercises: from Learn or the player's own games. */
+  name?: string;
+  task?: string;
+  lesson?: string;
+  /** What KataGo proved about a puzzle from the bank, in the solver's terms. */
+  verified?: {
+    tier: string;
+    theme: string;
+    line: number[]; // the answer and what follows
+    chance: number; // winning chances after the answer, 0..1
+    lead: number; // points ahead after the answer
+    second: number; // and after the next-best move
+    obvious: number; // how readily a strong network plays the answer, 0..1
+    traps: { line: number[]; chance: number }[]; // the wrong move, then its refutation
+  };
 };
 /** A 9 × 9 position drawn in text: x Black, o White, short rows left empty. */
 export function diagram(rows: string[]) {
@@ -107,8 +120,10 @@ export function diagram(rows: string[]) {
   p.hashes = [p.board.join("")];
   return p;
 }
-export const starters: Puzzle[] = [
+/** The positions Learn lets a player try. */
+export const exercises: Puzzle[] = [
   {
+    id: "learn-liberty",
     name: "One last liberty",
     task: "Capture the white stone.",
     lesson: "Surround a stone on all four sides to capture it.",
@@ -122,6 +137,7 @@ export const starters: Puzzle[] = [
     targets: [49],
   },
   {
+    id: "learn-edge",
     name: "Along the edge",
     task: "Capture both white stones.",
     lesson: "The edge closes one side for you.",
@@ -129,24 +145,12 @@ export const starters: Puzzle[] = [
     targets: [5],
   },
   {
+    id: "learn-eyes",
     name: "Two eyes",
     task: "Make two separate eyes to live.",
     lesson: "White cannot take both eyes in one move.",
     start: diagram(["x...xo...", "xxxxxo...", "oooooo..."]),
     targets: [2],
-  },
-  {
-    name: "Cut off escape",
-    task: "Capture the three white stones.",
-    lesson: "Connected stones share all their liberties.",
-    start: diagram([
-      ".........",
-      "...xx....",
-      "..xoox...",
-      "...ox....",
-      "...x.....",
-    ]),
-    targets: [29],
   },
 ];
 // Derive the exercise from an actual position, accepting every best immediate capture.
@@ -176,6 +180,7 @@ export function fromGame(g: Game): Puzzle | null {
       if (best) {
         const targets = legal.filter(([, n]) => n === best).map(([k]) => k);
         exercise = {
+          id: "game-" + g.id + "-" + i,
           start,
           targets,
           name: gameName(g) + " · Move " + (i + 1),

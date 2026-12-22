@@ -1,6 +1,6 @@
 import { mover, replay, score } from "./go";
 import { moveFacts } from "./tactics";
-import { grounded } from "./grounding";
+import { grounded, plies, wrongSides, type Side } from "./grounding";
 import { query, reading, verdict, vertex, type KataTurn } from "./kata";
 import { layout } from "./record";
 import type { Position } from "./types";
@@ -83,7 +83,13 @@ export async function gameReview(
       played: vertex(v.played, size),
       tactics: moveFacts(before, v.played),
       best: vertex(best.move, size),
-      best_line: best.pv.slice(0, 5).map((m) => vertex(m, size)),
+      best_line: best.pv
+        .slice(0, 5)
+        .map(
+          (m, i) =>
+            (mover(v.ply + i, pos.handicap) === 2 ? "White " : "Black ") +
+            vertex(m, size),
+        ),
       points_lost: +v.loss.toFixed(1),
       winrate_lost_percent: Math.round(v.drop * 100),
     });
@@ -94,14 +100,27 @@ export async function gameReview(
 export type GameReview = Awaited<ReturnType<typeof gameReview>>;
 
 export const reviewInstructions = `You are Moku, a calm Go teacher. Coach the learner on this game so far. KataGo has selected the largest changes in the game and supplied them in time order. Give one connected lesson, not a list. Contrast at least two of these moments; if the changes are small, say so. Explain a concrete habit to try. Name Black and White rather than guessing which side the player is.
-Use only these facts. Claim a capture, atari or ko only from a move’s tactics; diagonal stones do not touch. Stones are shown before each move. Only played actually happened; best and best_line are KataGo alternatives, not moves played. Never invent tactics, captures or a result. Name relevant moves using only coordinates from played, best or best_line. Do not quote scores, odds or move numbers. Use plain English, at most 65 words, no heading or markdown.`;
+Use only these facts. Claim a capture, atari or ko only from a move’s tactics; diagonal stones do not touch. Stones are shown before each move. Only played actually happened; best and best_line are KataGo alternatives, not moves played, each marked with the colour that would play it. Give every move to its own colour. Never invent tactics, captures or a result. Name relevant moves using only coordinates from played, best or best_line. Do not quote scores, odds or move numbers. Use plain English, at most 65 words, no heading or markdown.`;
 
 /** Check even lowercase or off-board coordinates. Do not let arbitrary stones
  * from the board layouts serve as evidence of a move, or expose unverified
  * figures or move numbers. No repair call, and no streaming before this check. */
 export function checkReview(text: string, review: GameReview) {
   const moves = new Set(
-    review.inflections.flatMap((m) => [m.played, m.best, ...m.best_line]),
+    review.inflections.flatMap((m) => [
+      m.played,
+      m.best,
+      ...m.best_line.map((v) => v.split(" ").at(-1)!),
+    ]),
+  );
+  // Each moment is seen from the side that moved.
+  const sides = wrongSides(
+    text,
+    review.inflections.flatMap((m) => {
+      const me = m.mover as Side;
+      return [plies(m.played, me, me), plies(m.best_line.join(", "), me, me)];
+    }),
+    new Set(),
   );
   const named = text.match(/\b[a-z]\d+\b/gi) ?? [];
   const unknown = named.filter((point) => !moves.has(point.toUpperCase()));
@@ -110,6 +129,11 @@ export function checkReview(text: string, review: GameReview) {
   return {
     moves: unknown,
     numbers,
-    ok: !unknown.length && !numbers.length && named.length > 0,
+    sides,
+    ok:
+      !unknown.length &&
+      !numbers.length &&
+      !sides.length &&
+      named.length > 0,
   };
 }

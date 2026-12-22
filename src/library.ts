@@ -28,13 +28,46 @@ export function switchLibrary(account: string) {
   const prior = localStorage.libraryOwner;
   if (prior === account) return false;
   if (prior) {
-    localStorage["library:" + prior] = localStorage.games || "[]";
-    localStorage.games = localStorage["library:" + account] || "[]";
-    localStorage.removeItem("library:" + account);
+    for (const [kept, shelf] of [
+      ["games", "library:"],
+      ["solved", "solved:"],
+    ]) {
+      localStorage[shelf + prior] = localStorage[kept] || "[]";
+      localStorage[kept] = localStorage[shelf + account] || "[]";
+      localStorage.removeItem(shelf + account);
+    }
     localStorage.removeItem("current");
   }
   localStorage.libraryOwner = account;
   return !!prior;
+}
+
+const solvedHere = () => {
+  try {
+    return new Set<string>(JSON.parse(localStorage.solved || "[]"));
+  } catch {
+    return new Set<string>();
+  }
+};
+/** The puzzles this player has solved, by id, kept with their games. */
+export function useSolved() {
+  const [solved, set] = useState(solvedHere);
+  useEffect(() => {
+    const heard = (e: StorageEvent) => e.key === "solved" && set(solvedHere());
+    addEventListener("storage", heard);
+    return () => removeEventListener("storage", heard);
+  }, []);
+  function solve(id: string) {
+    // Read again first: another tab may have solved some since.
+    const all = solvedHere().add(id);
+    set(all);
+    try {
+      localStorage.solved = JSON.stringify([...all]);
+    } catch {
+      /* Storage is full or off: the badge lasts until the page closes. */
+    }
+  }
+  return { solved, solve };
 }
 
 export function useLibrary() {

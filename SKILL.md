@@ -11,7 +11,8 @@ next legal action and the reason for a result visible before offering advice.
 - **Where things live.** `src/main.tsx` holds the current game and nothing it
   can hand on. `geometry.ts` owns points, stars, margins and nearest-point
   aiming; `scoring.ts` owns dead, unsettled and disputed chains; `useMoku.ts`
-  Moku's replies; `useAsk.ts` reads and questions. One place each: extend it,
+  Moku's replies; `useAsk.ts` reads and questions; `bank.ts` the verified
+  puzzles (add JSON to `data/puzzles/`, not code). One place each: extend it,
   don't recompute it in a view. `landscape.css` is imported last on purpose.
 - **Rules and engine.** Cloudflare routes in `src/worker.ts`. Replay move lists through `go.ts` (9/13/19, positional
   superko, no suicide, −1 passes). `kata.ts` builds queries and chooses moves.
@@ -30,6 +31,9 @@ next legal action and the reason for a result visible before offering advice.
   640px, the count from 820px, both on a phone turned on its side; stack on
   upright phones. Check 390, 640–720 (split view), 960–1180, 1280–1440 and
   844×390. System follows live OS light/dark changes.
+- **Coach truth.** Lines go to the model marked Black or White. `grounding.ts`
+  refuses unknown points, figures and any move given to the wrong player; show
+  nothing before the whole reply passes. A follow-up reuses the line on screen.
 - **Cost boundary.** Play, scoring and KataGo reads stay free. Only uncached
   coaching goes through the decision guard before Helium. Check D1 under a
   browser/account claim through consumption; release on error. Six requests

@@ -596,7 +596,15 @@ async function moku(
 
       const dialogue = review
         ? null
-        : discussion(pos, question, recommended, played, selected, analyze);
+        : discussion(
+            pos,
+            question,
+            recommended,
+            played,
+            selected,
+            analyze,
+            reading(await canonical(moves), size).lines,
+          );
       const readAt = (ply: number) => canonical(moves.slice(0, ply));
       // A sequence entered without prose specifies the branch unambiguously.
       const direct = review

@@ -235,6 +235,20 @@ export function Insight({
               {!gloss && !considering && (
                 <p className="why">{reason(position, best.move, ahead)}</p>
               )}
+              {glossNotice?.code === "unverified" && steps.length > 1 && (
+                <p className="why">
+                  KataGo’s line:{" "}
+                  {steps
+                    .slice(0, 5)
+                    .map(
+                      (s) =>
+                        (s.color === 1 ? "Black " : "White ") +
+                        point(s.move, size),
+                    )
+                    .join(", ")}
+                  .
+                </p>
+              )}
             </div>
           ) : (
             <p className="lead">

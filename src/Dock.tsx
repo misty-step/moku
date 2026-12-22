@@ -6,7 +6,6 @@ import {
   Flag,
   History,
   Lightbulb,
-  Plus,
   RotateCcw,
   ScanEye,
   Undo2,
@@ -118,7 +117,6 @@ export function PlayActions({
   review,
   findRank,
   habits,
-  newGame,
   friend,
   resign,
 }: {
@@ -133,7 +131,6 @@ export function PlayActions({
   review: () => void;
   findRank: () => void;
   habits: () => void;
-  newGame: () => void;
   resign?: () => void;
 }) {
   // A thumb slips; a second tap confirms a pass on touch screens and phones.
@@ -201,10 +198,6 @@ export function PlayActions({
             <button onClick={habits}>
               <BookOpen />
               Your habits
-            </button>
-            <button onClick={newGame}>
-              <Plus />
-              New game
             </button>
             <button onClick={friend}>
               <Users />

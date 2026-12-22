@@ -391,7 +391,7 @@ test("the coach is given KataGo's reading, and its words are checked against it"
     winrate_lost_percent: 0,
   });
   assert.equal(reading.candidates[0].move, "E7");
-  assert.equal(reading.candidates[0].expected_line, "E7");
+  assert.equal(reading.candidates[0].expected_line, "Black E7");
   assert.equal(reading.ownership_shift.length, 8);
 
   // A reply naming a point or a figure the tools never gave is dropped.
@@ -600,92 +600,60 @@ test("a pass that ends the game is judged by the result it got, not by an estima
   assert.equal(early.game.move, -1);
 });
 
-test("Ask Moku explain streams SSE progress and text deltas for live hints and suppresses ungrounded text", async (t) => {
+test("a hint is checked before a word of it is shown: no draft that hands over the opponent's move ever reaches the player", async (t) => {
   const s = station({ OPENROUTER_API_KEY: "sk-test" }, engine);
-  const sseBody = (chunks: unknown[]) =>
-    new Response(
-      new ReadableStream({
-        start(controller) {
-          const enc = new TextEncoder();
-          for (const c of chunks)
-            controller.enqueue(
-              enc.encode(`data: ${JSON.stringify(c)}\n\n`),
-            );
-          controller.enqueue(enc.encode("data: [DONE]\n\n"));
-          controller.close();
-        },
-      }),
-      { headers: { "content-type": "text/event-stream" } },
-    );
-
+  let answers: string[] = [];
   let step = 0;
   t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) => {
     if (String(url).includes("/api/alpha/decisions")) return guardPass();
-    const body = JSON.parse(init.body as string);
-    assert.equal(body.stream, true);
-    const called = body.messages.some((m: any) => m.role === "tool");
-    step++;
-    if (!called) {
-      return sseBody([
-        {
-          choices: [
-            {
-              delta: {
-                tool_calls: [
-                  {
-                    index: 0,
-                    id: "call_0",
-                    type: "function",
-                    function: { name: "get_katago_reading", arguments: "{}" },
-                  },
-                ],
-              },
-            },
-          ],
-          usage: { prompt_tokens: 200, completion_tokens: 10, cost: 0.0005 },
-        },
-      ]);
-    }
-    return sseBody([
-      { choices: [{ delta: { content: "Playing E7 " } }] },
-      { choices: [{ delta: { content: "claims the " } }] },
-      {
-        choices: [{ delta: { content: "vital point over G3." } }],
-        usage: { prompt_tokens: 300, completion_tokens: 12, cost: 0.0005 },
-      },
-    ]);
-  });
-
-  const response = await s.call("/moku/explain", {
-    size: 9,
-    moves: [40, 20],
-    voice: "coach",
-    stream: true,
-  });
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type") ?? "", /text\/event-stream/);
-  const raw = await response.text();
-  const events = raw
-    .trim()
-    .split("\n\n")
-    .map((block) => {
-      const dataLine = block.split("\n").find((l) => l.startsWith("data:"))!;
-      return JSON.parse(dataLine.slice(5).trim());
+    assert.equal(JSON.parse(init.body as string).stream, undefined);
+    return Response.json({
+      choices: [{ message: { content: answers[step++] } }],
+      usage: { prompt_tokens: 200, completion_tokens: 10, cost: 0.0005 },
     });
-  assert(events.some((e) => e.type === "status" && e.phase === "reading"));
-  assert(events.some((e) => e.type === "delta"));
-  const doneEvent = events.find((e) => e.type === "done");
-  assert.equal(doneEvent.text, "Playing E7 claims the vital point over G3.");
-  assert.equal(step, 2);
-
-  // Second request for the same live hint position serves from cache as SSE without hitting OpenRouter again.
-  const cachedRes = await s.call("/moku/explain", {
-    size: 9,
-    moves: [40, 20],
-    voice: "coach",
-    stream: true,
   });
-  const cachedRaw = await cachedRes.text();
-  assert.match(cachedRaw, /Playing E7 claims the vital point over G3\./);
+  const hint = async (moves: number[]) => {
+    const response = await s.call("/moku/explain", {
+      size: 9,
+      moves,
+      voice: "coach",
+      stream: true,
+    });
+    assert.match(
+      response.headers.get("content-type") ?? "",
+      /text\/event-stream/,
+    );
+    return (await response.text())
+      .trim()
+      .split("\n\n")
+      .map((block) =>
+        JSON.parse(
+          block
+            .split("\n")
+            .find((l) => l.startsWith("data:"))!
+            .slice(5),
+        ),
+      );
+  };
+  // The first draft gives White a move that is Black's; the second is right.
+  answers = ["White answers E7 here.", "Playing E7 claims the vital point."];
+  const events = await hint([40, 20]);
+  assert(events.some((e) => e.type === "status" && e.phase === "reading"));
+  const shown = events
+    .filter((e) => e.type === "delta")
+    .map((e) => e.text)
+    .join("");
+  assert.equal(shown, "Playing E7 claims the vital point.");
+  assert.equal(events.at(-1).text, shown);
   assert.equal(step, 2);
+  // The same position is served from the saved lesson.
+  assert.equal((await hint([40, 20])).at(-1).text, shown);
+  assert.equal(step, 2);
+  // Wrong twice: no words at all, and the browser is told why.
+  step = 0;
+  answers = ["White answers E7 here.", "White takes E7 next."];
+  const dropped = await hint([40, 21]);
+  assert.equal(dropped.some((e) => e.type === "delta"), false);
+  assert.equal(dropped.at(-1).text, null);
+  assert.equal(dropped.at(-1).why, "ungrounded");
 });

@@ -2,7 +2,9 @@ import { rankLabel } from "./RankCheck";
 import { LegalLinks } from "./LegalLinks";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
-import { diagram, starters, type Puzzle } from "./study";
+import { useSolved } from "./library";
+import { PuzzleTable, type Table } from "./PuzzleTable";
+import { diagram, exercises } from "./study";
 import type { Position } from "./types";
 import { Mini } from "./ui";
 
@@ -77,7 +79,7 @@ const chapters = [
     title: "Knowing when to pass",
     text: [
       "When you can’t see a way to gain space or protect a group, you can pass. That ends your turn, not the game. Your opponent can keep playing.",
-      "After two passes, tap trapped groups to mark them dead or resume play. In online friend games, capture them before passing.",
+      "When both players pass in a row, tap trapped groups to mark them dead or resume play. In online friend games, capture them before passing.",
       "Count one point for each stone and each empty crossing your colour alone surrounds. Shared space counts for neither side. White gets 6½ extra points for going second. The higher total wins.",
     ],
   },
@@ -85,23 +87,36 @@ const chapters = [
 
 export function Learn({
   findRank,
-  practice,
   play,
-  finish,
+  table,
 }: {
   findRank: () => void;
-  practice: (l: Puzzle) => void;
   play: () => void;
-  finish?: string;
+  table: Table;
 }) {
   const [page, set] = useState(() => Number(localStorage.chapter) || 0);
   const chapter = chapters[page] ?? chapters[0];
+  const [practising, practise] = useState(false);
+  const { solved, solve } = useSolved();
   function turn(i: number) {
     set(i);
     localStorage.chapter = String(i);
   }
-  const l = chapter.example === undefined ? null : starters[chapter.example];
+  const l = chapter.example === undefined ? null : exercises[chapter.example];
   const boardPos = l ? l.start : (illustrations[page] ?? illustrations[0]);
+  if (l && practising) {
+    const back = { label: "Back to the lesson", act: () => practise(false) };
+    return (
+      <PuzzleTable
+        puzzle={l}
+        solved={solved.has(l.id)}
+        solve={solve}
+        next={back}
+        close={back}
+        table={table}
+      />
+    );
+  }
   return (
     <div className="book" data-calm="">
       <section className="book-index">
@@ -129,14 +144,14 @@ export function Learn({
             <h2>{chapter.title}</h2>
             <div className="chapter-cta">
               {l && (
-                <button className="plain tinted" onClick={() => practice(l)}>
-                  Try this puzzle <ArrowRight />
+                <button className="plain tinted" onClick={() => practise(true)}>
+                  Try it on the board <ArrowRight />
                 </button>
               )}
             </div>
           </div>
           <div className="chapter-board">
-            <Mini pos={boardPos} finish={finish} large />
+            <Mini pos={boardPos} finish={table.finish} large />
           </div>
         </div>
         <div className="chapter-body" key={page}>

@@ -64,6 +64,7 @@
   .table > .across,
   .table > .scrubber,
   .table > .dock,
+  .table > .verdict,
   .table > .count-heading,
   .table > .count-details {
     grid-column: 2;
@@ -71,7 +72,7 @@
   .table > .across {
     --says: 8;
   }
-  .table > .across:has(.says) > .quiet {
+  .table > .across:has(.says) > :is(.quiet, .chrome) {
     align-self: start;
   }
   .table > .dock {
@@ -123,7 +124,7 @@
 /* A wide screen keeps the board tall, with everything else beside it. Play,
    reading, review and counting share one board size, so it never moves. */
 @media (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 7/5) {
-  :root .table:is(.table, .with-insight):not(.puzzle, .counting) {
+  :root .table:is(.table, .with-insight):not(.counting) {
     --side: clamp(324px, 33vw, 388px);
     --side-gap: clamp(20px, 3vw, 48px);
     --board-col: min(
@@ -139,30 +140,42 @@
     grid-template-rows: auto minmax(0, 1fr) auto auto;
     column-gap: var(--side-gap);
   }
-  :root .table:not(.puzzle, .counting) > .board {
+  :root .table:not(.counting) > .board {
     grid-area: 1 / 1 / -1 / 2;
     width: 100%;
   }
-  :root .table:not(.puzzle, .counting) > :is(.across, .scrubber, .dock) {
+  :root .table:not(.counting) > :is(.across, .scrubber, .dock) {
     grid-column: 2;
   }
-  :root .table:not(.puzzle, .counting) > .across {
+  :root .table:not(.counting) > .across {
     grid-row: 1;
     --says: 4;
   }
-  :root .table:not(.puzzle, .counting) > .scrubber {
+  /* A verdict and what to do about it belong together. */
+  :root .table.puzzle {
+    --verdict: 136px;
+    grid-template-rows: auto auto 1fr;
+  }
+  :root .table.puzzle > .verdict {
+    grid-area: 2 / 2;
+  }
+  :root .table.puzzle:not(.counting) > .dock {
+    grid-row: 3;
+    align-self: start;
+  }
+  :root .table:not(.counting) > .scrubber {
     grid-row: 3;
     margin: 0;
   }
-  :root .table:not(.puzzle, .counting) > .dock {
+  :root .table:not(.counting) > .dock {
     grid-row: 4;
     flex-wrap: wrap;
     min-height: 0;
   }
-  :root .table:not(.puzzle, .counting) > .dock .state {
+  :root .table:not(.counting) > .dock .state {
     flex-basis: 100%;
   }
-  :root .table.with-insight:not(.puzzle, .counting) > .insight {
+  :root .table.with-insight:not(.counting) > .insight {
     grid-area: 2 / 2 / 3 / 3;
     align-self: start;
     max-height: 100%;

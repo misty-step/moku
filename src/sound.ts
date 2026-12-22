@@ -1,4 +1,6 @@
 // Quiet Woodblock Minimal. A tap excites short, inharmonic wooden resonances.
+import type { Position } from "./types";
+
 let ctx: AudioContext | undefined;
 let muted = localStorage.muted === "yes";
 export const silent = () => muted;
@@ -68,4 +70,27 @@ export function sound(
     for (let i = 0; i < Math.min(11, captured); i++)
       strike(560 + ((i * 91) % 243), 0.055, 0.092, 0.084 + i * 0.043);
   }
+}
+
+/** The last move of a position, heard: a stone, what it captured, or a pass. */
+export function announce(p: Position) {
+  if (!p.moves.length) return;
+  const i = p.moves.at(-1)!;
+  let taken = 0;
+  if (i >= 0) {
+    const before = p.hashes.at(-2);
+    if (before)
+      for (const [j, c] of p.board.entries())
+        if (!c && before[j] !== "0") taken++;
+  }
+  sound(
+    p.passes === 2
+      ? "count"
+      : i === -1
+        ? "pass"
+        : p.turn === 2
+          ? "black"
+          : "white",
+    taken,
+  );
 }

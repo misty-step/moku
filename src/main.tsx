@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BookOpen,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -30,6 +29,7 @@ import "./scoring.css";
 import "./dialogue.css";
 import "./budget.css";
 import "./landscape.css";
+import { version } from "../package.json";
 import { Account, Keys } from "./Account";
 import { Board } from "./Board";
 import { coachState, playVoice } from "./coachState";
@@ -64,7 +64,7 @@ import {
 import { Share } from "./Share";
 import { cue } from "./tactics";
 import { track } from "./signals";
-import { sound, unlock } from "./sound";
+import { announce, unlock } from "./sound";
 import {
   color,
   counted,
@@ -75,11 +75,9 @@ import {
   progress,
   result,
   sizeLabel,
-  starters,
   timeLeft,
   won,
   yours,
-  type Puzzle,
 } from "./study";
 import { useSync } from "./sync";
 import { about, voices, type Voice } from "./teacher";
@@ -118,28 +116,6 @@ const parent: Partial<Record<Panel, Panel>> = {
   account: "settings",
 };
 
-function announce(p: Position) {
-  if (!p.moves.length) return;
-  const i = p.moves.at(-1)!;
-  let taken = 0;
-  if (i >= 0) {
-    const before = p.hashes.at(-2);
-    if (before)
-      for (const [j, c] of p.board.entries())
-        if (!c && before[j] !== "0") taken++;
-  }
-  sound(
-    p.passes === 2
-      ? "count"
-      : i === -1
-        ? "pass"
-        : p.turn === 2
-          ? "black"
-          : "white",
-    taken,
-  );
-}
-
 // An emailed sign-in link or Stripe Checkout redirect lands back here: on
 // Account, saying how it went. Read once, then removed from the address bar.
 const arrived = (() => {
@@ -159,7 +135,7 @@ const arrived = (() => {
 const here = (): Space =>
   location.hash === "#learn"
     ? "learn"
-    : location.hash === "#puzzles"
+    : location.hash.startsWith("#puzzles")
       ? "puzzles"
       : "play";
 
@@ -206,8 +182,6 @@ function App() {
     index: number;
     branch: number[];
   } | null>(null);
-  const [lesson, setLesson] = useState<Puzzle | null>(null);
-  const [answer, setAnswer] = useState<number | null>(null);
   const [hint, setHint] = useState<{ move: number; reason: string } | null>(
     null,
   );
@@ -216,10 +190,8 @@ function App() {
   const known = level.games > 0 || !!sync.seed;
   const rank = known ? rankName(level.grade) : "Unranked";
 
-  // The position on the board: a puzzle, a point in the review, or the game.
+  // The position on the board: a point in the review, or the game.
   const p = useMemo(() => {
-    if (lesson)
-      return answer === null ? lesson.start : play(lesson.start, answer)!;
     if (review)
       return replay(
         g.pos.size,
@@ -227,21 +199,19 @@ function App() {
         g.pos,
       );
     return g.pos;
-  }, [lesson, answer, review, g.pos]);
+  }, [review, g.pos]);
   const done = finished(g);
-  const end = !lesson && !review && done;
+  const end = !review && done;
   const pending = g.online && !g.online.joined && !done;
   const solo = g.mode === "solo";
   /** The player's colour against Moku. */
   const side = g.side ?? 1;
   const engineThinking =
-    !review && !lesson && !done && !g.scoring && solo && g.pos.turn !== side;
+    !review && !done && !g.scoring && solo && g.pos.turn !== side;
   const locked = !!(
     work.busy ||
     p.passes === 2 ||
-    (lesson
-      ? answer !== null
-      : !review && (done || engineThinking || (g.online && !yours(g))))
+    (!review && (done || engineThinking || (g.online && !yours(g))))
   );
   const mainLine = !!review && !review.branch.length;
   // The move the game itself continued with, when reviewing the main line.
@@ -256,7 +226,6 @@ function App() {
     next,
     reviewing: !!review,
     mainLine,
-    puzzle: !!lesson,
     voice,
     level: known ? level.grade : undefined,
     who: synced ? "account" : "guest",
@@ -264,12 +233,12 @@ function App() {
     coaching,
     onCoaching: sync.setCoaching,
   });
-  const reading = ask.asking && !lesson && p.passes < 2;
+  const reading = ask.asking && p.passes < 2;
   const moku = useMoku({
     game: g,
     thinking: engineThinking,
     paused: panel === "placement",
-    listening: !review && !lesson && !ask.asking && space === "play",
+    listening: !review && !ask.asking && space === "play",
     grade: level.grade,
     level: known ? level.grade : undefined,
     voice,
@@ -284,8 +253,6 @@ function App() {
   }
   /** Clear the table: back to the game as it stands. */
   function reset() {
-    setLesson(null);
-    setAnswer(null);
     setHint(null);
     setReview(null);
     ask.close();
@@ -293,7 +260,8 @@ function App() {
   }
   function visit(next: Space) {
     reset();
-    if (here() !== next) location.hash = next;
+    // An open puzzle has its own address; Puzzles in the rail leads to the list.
+    if (here() !== next || location.hash.includes("/")) location.hash = next;
     setSpace(next);
     window.scrollTo(0, 0);
   }
@@ -363,14 +331,10 @@ function App() {
     setReview({ index, branch: [] });
     ask.keep(keep);
   }
-  function puzzle(l: Puzzle) {
-    visit("play");
-    setLesson(l);
-  }
   const connect = (table: () => Promise<Game>) =>
     void work.run(async () => start(await table()));
 
-  /** Play in the game itself; puzzles and variations never reach it. */
+  /** Play in the game itself; variations never reach it. */
   async function playOn(after: Position, i: number) {
     if (g.online) {
       await work.run(async () => commit(await sendMove(g, i)));
@@ -390,12 +354,6 @@ function App() {
           ? "Ko: you can’t take that stone back yet. Play somewhere else first."
           : "No liberties: a stone there would have nowhere to breathe, so it can’t be played.",
       );
-    } else if (lesson) {
-      if (lesson.targets.includes(i)) {
-        setAnswer(i);
-        announce(after);
-        track("puzzle_solved", { personal: !starters.includes(lesson) });
-      } else say("Not quite. " + lesson.lesson);
     } else if (review) {
       setReview({ ...review, branch: [...review.branch, i] });
       announce(after);
@@ -513,8 +471,7 @@ function App() {
     if (
       prev.current.id === g.id &&
       g.pos.moves.length > prev.current.pos.moves.length &&
-      !review &&
-      !lesson
+      !review
     ) {
       announce(g.pos);
       setHint(null);
@@ -523,16 +480,14 @@ function App() {
   }, [g]);
 
   const finalDead =
-    !lesson && p.passes === 2 && (!review || mainLine) ? g.dead : undefined;
+    p.passes === 2 && (!review || mainLine) ? g.dead : undefined;
   const tally = score(p, finalDead);
   const turnText =
-    lesson && answer !== null
-      ? "Solved"
-      : lesson || review || g.mode === "local"
-        ? end
-          ? "Final"
-          : color(p.turn)
-        : end
+    review || g.mode === "local"
+      ? end
+        ? "Final"
+        : color(p.turn)
+      : end
           ? "Final"
           : g.online
             ? yours(g)
@@ -546,7 +501,7 @@ function App() {
   const thread = ask.dialogue.thread;
   // Free, rule-based warnings about captures, atari and ko. Silent hides them.
   const alert =
-    !lesson && !review && !end && p.passes < 2 && (!solo || voice !== "silent")
+    !review && !end && p.passes < 2 && (!solo || voice !== "silent")
       ? cue(p, solo ? side : null)
       : null;
   const passedBack = solo && p.moves.at(-2) === -1 && p.moves.at(-1)! >= 0;
@@ -557,7 +512,7 @@ function App() {
     ask.asking && !thread.active ? ask.panel.read?.lines[0] : undefined;
   // Moku's own voice. Empty unless there is something to say.
   const speech =
-    !solo || lesson || review || end
+    !solo || review || end
       ? ""
       : moku.stall === "failed"
         ? "I can’t reach my engine right now."
@@ -565,27 +520,23 @@ function App() {
           ? moku.stall === "waking"
             ? "Settling in at the board. One moment."
             : passedNow
-              ? "You passed. Let me think about passing too."
+              ? "You passed. I’m deciding whether to pass too."
               : ""
           : remark
             ? remark.text
             : voice === "silent"
               ? ""
               : passedBack && p.turn === side
-                ? `You passed, and I played ${point(p.moves.at(-1)!, p.size)}. Pass again when you’re ready to count.`
+                ? `You passed. I played ${point(p.moves.at(-1)!, p.size)}, so the game goes on. We count once we both pass in a row.`
                 : !known && p.moves.length === (side === 2 ? 1 : 0)
                   ? `You’re ${color(side)}. Tap any point to begin.`
                   : p.passes === 1
-                    ? "I pass. Pass too and we’ll count the board."
+                    ? "I pass. If you pass too, we count the board."
                     : "";
   // Plain status for everything that isn't Moku talking.
   const status = thread.active
     ? "Practice · Game unchanged"
-    : lesson
-      ? answer === null
-        ? lesson.task
-        : "Solved. " + lesson.lesson
-      : review
+    : review
         ? review.branch.length
           ? "Variation · " +
             review.branch.length +
@@ -613,7 +564,11 @@ function App() {
             : g.online
               ? pending
                 ? "Waiting for your friend to join."
-                : (p.passes ? "Passed · " : "") +
+                : (!p.passes
+                    ? ""
+                    : yours(g)
+                      ? "Your friend passed. Pass too to end the game · "
+                      : "You passed · ") +
                   "You’re " +
                   color(g.online.me) +
                   " · " +
@@ -621,14 +576,12 @@ function App() {
               : solo
                 ? (alert?.text ?? "")
                 : p.passes
-                  ? color(3 - p.turn) + " passed. Pass again to count."
+                  ? `${color(3 - p.turn)} passed. If ${color(p.turn)} passes too, counting starts.`
                   : alert?.text || color(p.turn) + " to play.");
   const line = thread.active
     ? ""
     : (!panel && work.error) || notice || hint?.reason || speech;
-  const title = lesson
-    ? lesson.name
-    : review
+  const title = review
       ? "Review"
       : end
         ? result(g).split(" · ")[0]
@@ -642,11 +595,7 @@ function App() {
           ? won(g)
             ? "rueful"
             : "pleased"
-          : lesson && answer !== null
-            ? "pleased"
-            : lesson && notice.startsWith("Not quite.")
-              ? "rueful"
-              : voice === "silent"
+          : voice === "silent"
                 ? "asleep"
                 : "idle";
   const voiceName = voices.find((v) => v.id === voice)!.name;
@@ -683,16 +632,16 @@ function App() {
 
   // The one action opposite the title.
   let across: ReactNode;
-  if (done && !lesson)
+  if (done)
     across = (
       <button className="primary next-game" onClick={() => open("new")}>
         <Plus /> New game
       </button>
     );
-  else if (lesson || review)
+  else if (review)
     across = (
       <Icon
-        label={review ? "Close review" : "Exit puzzle"}
+        label="Close review"
         icon={X}
         act={reset}
       />
@@ -718,26 +667,39 @@ function App() {
         See why <ChevronRight />
       </button>
     );
-  else
+  // Leaving a game is always one tap away while it is being played.
+  if (!done && !review)
     across = (
-      <button
-        className="quiet"
-        aria-label={"New game, " + sizeLabel(p.size) + " board"}
-        onClick={() => open("new")}
-      >
-        {sizeLabel(p.size)} <ChevronDown />
-      </button>
+      <div className="chrome">
+        <button className="new-game" onClick={() => open("new")}>
+          <Plus />
+          <span>
+            New game
+            <small>{sizeLabel(p.size)}</small>
+          </span>
+        </button>
+        {across}
+      </div>
     );
 
+  const settings = {
+    finish: look.finish,
+    stones: look.stones,
+    coordinates,
+    toggleCoordinates() {
+      localStorage.coords = coordinates ? "off" : "on";
+      showCoordinates(!coordinates);
+    },
+  };
   const table = (
     <section
       className={
-        "table" + (lesson ? " puzzle" : "") + (reading ? " with-insight" : "")
+        "table" + (reading ? " with-insight" : "")
       }
       data-calm=""
     >
       <div className="across">
-        {solo || lesson || review ? (
+        {solo || review ? (
           <button
             className="companion"
             aria-label={"Moku’s voice: " + voiceName}
@@ -752,7 +714,7 @@ function App() {
         <div className="speech" aria-live="polite" aria-atomic="true">
           <div className="byline">
             <strong>{title}</strong>
-            {!end && !lesson && (ask.asking || (solo && !review)) && (
+            {!end && (ask.asking || (solo && !review)) && (
               <>
                 {solo && !review && <RankBadge grade={opponent(level.grade)} />}
                 <small
@@ -781,7 +743,6 @@ function App() {
           ) : null}
           {solo &&
             !review &&
-            !lesson &&
             !ask.asking &&
             p.moves.length <= (side === 2 ? 1 : 0) &&
             !end && (
@@ -873,43 +834,16 @@ function App() {
         p={p}
         turn={turnText}
         note={
-          lesson
-            ? undefined
-            : solo && !review && !end && p.passes === 1 && !engineThinking
+          solo && !review && !end && p.passes === 1 && !engineThinking
               ? "Moku passed"
               : "Move " + p.moves.length
         }
         over={end}
-        captures={!lesson && !review}
+        captures={!review}
         coordinates={coordinates}
-        toggleCoordinates={() => {
-          localStorage.coords = coordinates ? "off" : "on";
-          showCoordinates(!coordinates);
-        }}
+        toggleCoordinates={settings.toggleCoordinates}
       >
-        {lesson ? (
-          answer === null ? (
-            <Icon
-              icon={Lightbulb}
-              label="Hint"
-              act={() => {
-                work.clear();
-                setHint({ move: lesson.targets[0], reason: lesson.lesson });
-              }}
-            />
-          ) : (
-            <button
-              className="primary"
-              onClick={() =>
-                puzzle(
-                  starters[(starters.indexOf(lesson) + 1) % starters.length],
-                )
-              }
-            >
-              Next
-            </button>
-          )
-        ) : review ? (
+        {review ? (
           <>
             {review.branch.length > 0 && (
               <button className="plain" onClick={() => analyze(review.index)}>
@@ -949,7 +883,6 @@ function App() {
               review={() => analyze()}
               findRank={findRank}
               habits={habits}
-              newGame={() => open("new")}
               friend={friend}
               resign={work.busy || pending ? undefined : () => open("resign")}
             />
@@ -976,7 +909,7 @@ function App() {
         themePref={look.theme}
       />
       <Rail
-        at={sheet ? panel : lesson ? "puzzles" : space}
+        at={sheet ? panel : space}
         visit={visit}
         toggleSheet={(which) => open(panel === which ? null : which)}
         waiting={games.filter(yours).length}
@@ -992,12 +925,11 @@ function App() {
           <Learn
             findRank={findRank}
             play={() => visit("play")}
-            practice={puzzle}
-            finish={look.finish}
+            table={settings}
           />
         ) : space === "puzzles" ? (
-          <Puzzles games={games} finish={look.finish} open={puzzle} />
-        ) : g.scoring && !lesson && !review ? (
+          <Puzzles games={games} table={settings} />
+        ) : g.scoring && !review ? (
           <Scoring
             key={g.id + ":" + g.updated}
             game={g}
@@ -1082,6 +1014,7 @@ function App() {
                 Go coach evaluation
               </a>
               <LegalLinks />
+              <p className="version">Moku {version}</p>
             </>
           )}
           {panel === "games" && (

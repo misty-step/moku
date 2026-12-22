@@ -8,7 +8,7 @@
 - **Boards, stones, and rooms:** Eight boards (`Kaya`, `Hinoki`, `Walnut`, `Archival Paper`, `Celadon`, `Basalt`, `Indigo`, `Manaburn`), each a procedural grain with its own line colour (`Manaburn` adds vermilion star points and adapts cleanly between archival paper in Light and volcanic sumi in Dark); three stone finishes (`Classic` Slate & Clamshell, `Matte` Obsidian & Alabaster, `Manaburn` Vermilion Accent) previewed as paired Black/White swatches; and six rooms behind them (`Paper`, `Tatami`, `Clay wall`, `Indigo cloth`, `Ink wash`, `Manaburn`). The `Manaburn` room runs the slow organic ordered-dithered Manaburn field in both themes (with automatic quiet-zone feathering around play, Learn, Puzzles, and open drawers, pausing during analysis, and freezing on a calm still frame under reduced-motion).
 - **Voice:** Moku says nothing unless the engine measured a cost and the coach judges it worth a word, and then two short sentences at most, naming the points it means. `Silent`, `Quiet` (default), `Key moments`, `Every move`. No greetings, no stock lines; when the coach has nothing to say, or cannot be reached, the line stays empty.
 - **Moku's read:** The engine's candidates sit beside the board on desktop and intermediate laptop viewports (from `640px`, so also in half a laptop screen, and on a phone turned on its side) and cleanly under the board and review scrubber on an upright phone, never over the goban. While reading, Moku shows a calm live-thinking state and streams coach commentary progressively. Candidates are lettered on the board in the accent colour; the chosen variation plays back interactively move by move (`1 → 2 → 3`) with play/pause/step controls, unmistakable full-contrast Black and White stones, and bidirectional hover/tap highlighting between the coach's coordinates, variation steps, and board intersections. Lead with the score in points. A slim two-tone win-chance bar and figures are available inside the optional KataGo explanation. The number of continuations tried is always shown, in those words. Free players and guests see their remaining free coaching replies calmly near the composer and a quiet Moku Pro invite once the 3 free replies are used, while KataGo's board read and variation playback stay completely unlocked.
-- **Navigation Discipline:** Use the Takenoma rail with labelled controls and a fixed table. Left sheets never resize play. On phones navigation moves below the thumb. Play, Puzzles and Learn are separate spaces. Signed-in rail chrome uses the checkmark profile icon alone (no redundant caption) and Games leads directly with active and finished boards without sign-in banners. Ranks read cleanly without hedging words (`27 kyu`). Active Puzzles reclaim vertical chrome for larger gobans on desktop and 390px phone; Learn anchors header, board slot, and chapter controls with zero layout shift across all six chapters. Show turn, move and captures together; coordinates toggle without changing grid pitch. A typographic **A1** toggles coordinates in a fixed 44px square. Pass pairs a stone and arrow with the same plain treatment as Undo; only resign uses a flag.
+- **Navigation Discipline:** Use the Takenoma rail with labelled controls and a fixed table. Left sheets never resize play. On phones navigation moves below the thumb. Play, Puzzles and Learn are separate spaces. Signed-in rail chrome uses the checkmark profile icon alone (no redundant caption) and Games leads directly with active and finished boards without sign-in banners. Ranks read cleanly without hedging words (`27 kyu`). Puzzles share the club table on wide screens and fill the width of a 390px phone, with a fixed place for Moku’s words so the board never shifts; Learn anchors header, board slot, and chapter controls with zero layout shift across all six chapters. Show turn, move and captures together; coordinates toggle without changing grid pitch. A typographic **A1** toggles coordinates in a fixed 44px square. Pass pairs a stone and arrow with the same plain treatment as Undo; only resign uses a flag.
 - **Reading:** Keep Moku’s name above the lesson. Explain small opening differences as choices of shape and space rather than alarming percentages. The continuation count opens an explanation of the estimate.
 - **Account:** One drawer. A guest sees what is at stake, their remaining free AI coaching replies, one email field and one button, then two quieter rows for passkeys (make an account with one, or sign in with one); a signed-in player sees their address, rank, games, and coaching plan (free replies, Pro or Master with current usage, and a single Stripe portal for subscription changes), then three rows: add a passkey, personal API keys, sign out. A new API key is shown once, in mono, with two copy buttons (the key, and ready-made instructions for an agent).
 - **Score:** A verdict in the serif face, a balance bar, then the sum as a table (stones, territory, the 6½ for playing second, total), the rank change and up to three turning points that open in review.
@@ -68,6 +68,22 @@ names the point. Sliding off the board cancels. Where points are under 24px
 apart (19 × 19 on a phone) a quick tap only marks the point and says so; a
 second tap plays it. With a mouse the stone's ghost
 is always on the point a click would play, right up to the corners.
+
+## Puzzles
+
+A solver wants to know why the tempting move fails, so show it: the wrong stone
+stays down and KataGo's refutation follows, numbered, one stone at a time. The
+heading names the state (Hint, Not that one, That's a trap, Solved) and the
+sentence under it uses only the position and KataGo's figures. A hint gives the
+theme and the part of the board; the answer is a second, separate ask. Filters
+are three native selects with counts. Green is for solved and nothing else.
+
+## Leaving a game
+
+**New game** sits opposite Moku's name in every unfinished game, with the board
+size under it, on every screen. Other actions (See why, Invite, Try again) go
+beside it, never instead of it. Say what a pass does now: the count starts when
+both players pass in a row, never “next time”.
 
 ## Club table
 

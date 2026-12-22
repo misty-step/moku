@@ -214,7 +214,35 @@ export interface VariationStep {
   color: Cell;
 }
 
-/** Extract the clean playable sequence of moves in a candidate's PV (capped for legibility). */
+/** A sequence from `p`, numbered and coloured in turn. */
+export const numbered = (p: Position, moves: number[]): VariationStep[] =>
+  moves.map((move, i) => ({
+    move,
+    num: i + 1,
+    color: (i % 2 ? 3 - p.turn : p.turn) as Cell,
+  }));
+
+/** The board after the first `count` moves of a sequence, played legally so
+ * captures come off, and the numbered stones still standing on it. */
+export function playLine(p: Position, steps: VariationStep[], count: number) {
+  let pos = p;
+  const line = new Map<number, LineStone>();
+  for (const s of steps.slice(0, count)) {
+    const next = play(pos, s.move);
+    if (!next) break;
+    pos = next;
+    if (s.move >= 0)
+      line.set(s.move, {
+        num: s.num,
+        color: s.color,
+        current: s.num === count,
+      });
+  }
+  for (const i of line.keys()) if (!pos.board[i]) line.delete(i);
+  return { pos, line };
+}
+
+/** The playable sequence of a candidate, capped for legibility. */
 export function variationSteps(
   read: Read,
   pick: number,
@@ -224,20 +252,11 @@ export function variationSteps(
   const chosen = read.lines[pick] ?? read.lines[0];
   if (!chosen) return [];
   const raw = chosen.pv.length ? chosen.pv : [chosen.move];
-  const steps: VariationStep[] = [];
-  let turn: Cell = p.turn;
-  for (const m of raw.slice(0, limit)) {
-    steps.push({ move: m, num: steps.length + 1, color: turn });
-    turn = (3 - turn) as Cell;
-  }
-  return steps;
+  return numbered(p, raw.slice(0, limit));
 }
 
-/** Step-by-step interactive variation overlay for Ask Moku:
- * replays moves `1..step` legally (so captures remove stones cleanly), marks
- * every played variation stone with unmistakable Black/White color + step number
- * (including move 1), highlights move `step` as current, and shows candidate
- * letters for unplayed options. */
+/** What Ask Moku draws: the chosen variation up to `step`, and letters on the
+ * candidates not yet played. */
 export function stepOverlay(
   read: Read,
   pick: number,
@@ -252,30 +271,11 @@ export function stepOverlay(
 } {
   const steps = variationSteps(read, pick, p, limit);
   const clamped = Math.max(0, Math.min(step, steps.length));
-  let cur = p;
-  const line = new Map<number, LineStone>();
-  for (let i = 0; i < clamped; i++) {
-    const s = steps[i];
-    const next = play(cur, s.move);
-    if (!next) break;
-    cur = next;
-    if (s.move >= 0) {
-      line.set(s.move, {
-        num: s.num,
-        color: s.color,
-        current: i === clamped - 1,
-      });
-    }
-  }
-  // Remove any earlier variation stone that was subsequently captured during playback.
-  for (const idx of [...line.keys()]) {
-    if (cur.board[idx] === 0) line.delete(idx);
-  }
+  const { pos, line } = playLine(p, steps, clamped);
   const marks = new Map<number, string>();
   read.lines.forEach((l, i) => {
-    if (l.move >= 0 && !line.has(l.move) && !cur.board[l.move]) {
+    if (l.move >= 0 && !line.has(l.move) && !pos.board[l.move])
       marks.set(l.move, "ABC"[i]);
-    }
   });
-  return { boardPos: cur, marks, line, steps };
+  return { boardPos: pos, marks, line, steps };
 }

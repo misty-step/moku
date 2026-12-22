@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.15.0
+
+Puzzles are now 221 positions checked by KataGo, on 9 × 9, 13 × 13 and 19 × 19.
+Pick a size, a rank and a theme. Play a tempting wrong move and Moku plays out
+the reply that punishes it. Solved puzzles keep their badge, and a finished set
+says so. New game is always on the board. Moku no longer promises a count that
+hasn’t started, and its hints never offer you the other side’s move.
+
+- **Version numbers start again at 0.** Releases up to 2.14.0 were numbered as if
+  Moku were a settled, stable product. It isn’t yet, so 2.14 is now read as 0.14
+  and this release is 0.15.0. Moku stays on 0.x until it earns 1.0. Old tags stay
+  where they are.
+- `src/bank.ts` loads every file in `data/puzzles/` on demand; new drops from
+  `scripts/generate_moku_puzzles_katago.py` need no code. Tests replay every line.
+- Puzzles left the game shell: `Puzzles.tsx` is the list, `PuzzleTable.tsx` one
+  puzzle. Each has an address, and closing it returns to the list.
+- Coach: lines are marked Black or White for the model, `wrongSides` refuses any
+  reply that gives a move to the wrong player, and nothing is shown before the
+  whole reply has passed. When it fails twice, only KataGo’s line is shown.
+- “Best reply?” reuses the line already on screen instead of searching again.
+
 ## 2.14.0
 
 Ready for Go club. Show a friend the “Scan to play me” code, or send them a

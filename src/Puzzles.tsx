@@ -1,38 +1,104 @@
-import { useMemo } from "react";
+// The puzzle list: the verified bank, filtered, and positions from your games.
+// The open puzzle lives in the address (#puzzles/<id>), so Back returns here.
+import { useEffect, useMemo, useState } from "react";
+import { Check } from "lucide-react";
+import {
+  loadBank,
+  themeName,
+  themeOrder,
+  tierName,
+  tierOrder,
+} from "./bank";
+import { useSolved } from "./library";
 import type { Finish } from "./materials";
-import { finished, fromGame, starters, type Puzzle } from "./study";
+import { PuzzleTable, type Table } from "./PuzzleTable";
+import { color, finished, fromGame, sizeLabel, type Puzzle } from "./study";
 import type { Game } from "./types";
-import { Mini } from "./ui";
+import { Mini, Moku } from "./ui";
+
+const facets = {
+  size: {
+    label: "Board",
+    of: (p: Puzzle) => String(p.start.size),
+    name: (v: string) => sizeLabel(+v),
+    order: (v: string) => +v,
+  },
+  tier: {
+    label: "Difficulty",
+    of: (p: Puzzle) => p.verified!.tier,
+    name: tierName,
+    order: tierOrder,
+  },
+  theme: {
+    label: "Theme",
+    of: (p: Puzzle) => p.verified!.theme,
+    name: themeName,
+    order: themeOrder,
+  },
+};
+type Facet = keyof typeof facets;
+const keys = Object.keys(facets) as Facet[];
+type Filter = Partial<Record<Facet, string>>;
+const fits = (p: Puzzle, f: Filter, except?: Facet) =>
+  keys.every((k) => k === except || !f[k] || facets[k].of(p) === f[k]);
+
+const page = 24;
+const opened = () =>
+  location.hash.startsWith("#puzzles/") ? location.hash.slice(9) : "";
+const go = (id = "") => {
+  location.hash = id ? "puzzles/" + id : "puzzles";
+  window.scrollTo(0, 0);
+};
+function remembered(): Filter {
+  try {
+    return JSON.parse(localStorage.puzzleFilter || "{}");
+  } catch {
+    return {};
+  }
+}
 
 function Card({
   puzzle,
   finish,
-  open,
+  solved,
 }: {
   puzzle: Puzzle;
   finish: Finish;
-  open: (l: Puzzle) => void;
+  solved: boolean;
 }) {
+  const v = puzzle.verified;
   return (
-    <button className="puzzle-card" onClick={() => open(puzzle)}>
+    <button
+      id={puzzle.id}
+      className="puzzle-card"
+      onClick={() => go(puzzle.id)}
+    >
       <Mini pos={puzzle.start} finish={finish} large />
       <span>
-        <strong>{puzzle.name}</strong>
-        <small>{puzzle.task}</small>
+        <strong>{puzzle.name ?? color(puzzle.start.turn) + " to play"}</strong>
+        <small>{v ? themeName(v.theme) : puzzle.task}</small>
+        {v && (
+          <small>
+            {sizeLabel(puzzle.start.size)} · {tierName(v.tier)}
+          </small>
+        )}
+        {solved && (
+          <span className="solved-badge">
+            <Check /> Solved
+          </span>
+        )}
       </span>
     </button>
   );
 }
 
-export function Puzzles({
-  games,
-  finish,
-  open,
-}: {
-  games: Game[];
-  finish: Finish;
-  open: (l: Puzzle) => void;
-}) {
+export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
+  const [bank, setBank] = useState<Puzzle[] | "failed">();
+  const [open, setOpen] = useState(opened);
+  const [filter, setFilter] = useState(remembered);
+  const [mine, setMine] = useState(open.includes("game"));
+  const [shown, setShown] = useState(page);
+  const { solved, solve } = useSolved();
   const personal = useMemo(
     () =>
       games
@@ -42,27 +108,201 @@ export function Puzzles({
         .filter((it): it is Puzzle => !!it),
     [games],
   );
+  const load = () => {
+    setBank(undefined);
+    loadBank().then(setBank, () => setBank("failed"));
+  };
+  useEffect(load, []);
+  useEffect(() => {
+    const heard = () => setOpen(opened());
+    addEventListener("hashchange", heard);
+    return () => removeEventListener("hashchange", heard);
+  }, []);
+  // Back in the list, the puzzle you left is where your eye lands.
+  const [left, setLeft] = useState("");
+  useEffect(() => {
+    if (open) setLeft(open);
+    else document.getElementById(left)?.scrollIntoView({ block: "center" });
+  }, [open]);
+
+  const all = Array.isArray(bank) ? bank : [];
+  const chosen = all.filter((p) => fits(p, filter));
+  const count = (set: Puzzle[]) => set.filter((p) => solved.has(p.id)).length;
+  function choose(next: Filter) {
+    setFilter(next);
+    setShown(page);
+    localStorage.puzzleFilter = JSON.stringify(next);
+  }
+
+  const current = [...personal, ...all].find((p) => p.id === open);
+  if (open && !current && !bank) return <p role="status">Setting the board…</p>;
+  const set = (current ? !current.verified : open === "end-games")
+    ? personal
+    : !current || chosen.includes(current)
+      ? chosen
+      : all;
+  if (current) {
+    const at = set.indexOf(current);
+    const following = set[at + 1];
+    return (
+      <PuzzleTable
+        key={current.id}
+        puzzle={current}
+        place={`${at + 1} of ${set.length}`}
+        solved={solved.has(current.id)}
+        solve={solve}
+        next={{
+          label: following ? "Next" : "Finish",
+          act: () =>
+            go(following?.id ?? (current.verified ? "end" : "end-games")),
+        }}
+        close={{
+          label: "Back to puzzles",
+          act: () => {
+            setMine(!current.verified);
+            setShown(Math.max(shown, Math.ceil((at + 1) / page) * page));
+            go();
+          },
+        }}
+        table={table}
+      />
+    );
+  }
+  if (open.startsWith("end") && set.length) {
+    const done = count(set);
+    const rest = set.find((p) => !solved.has(p.id));
+    return (
+      <section className="library set-end" data-calm="">
+        <Moku mood={rest ? "idle" : "pleased"} />
+        <h1>{rest ? "End of this set" : "Set complete"}</h1>
+        <p>
+          {rest
+            ? `You’ve solved ${done} of these ${set.length} puzzles.`
+            : `You’ve solved ${set.length === 1 ? "the only puzzle" : `all ${set.length} puzzles`} in this set.`}
+        </p>
+        <div className="actions">
+          {rest && (
+            <button className="primary" onClick={() => go(rest.id)}>
+              Try an unsolved one
+            </button>
+          )}
+          <button
+            className={rest ? "plain tinted" : "primary"}
+            onClick={() => go()}
+          >
+            Back to puzzles
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const list = mine ? personal : chosen;
+  const narrowed = keys.some((k) => filter[k]);
   return (
     <section className="library" data-calm="">
-      <h1>Puzzles</h1>
-      <h3>Starter puzzles</h3>
-      <div className="puzzle-grid">
-        {starters.map((l) => (
-          <Card key={l.name} puzzle={l} finish={finish} open={open} />
-        ))}
+      <header className="library-head">
+        <h1>Puzzles</h1>
+        {all.length > 0 && (
+          <div className="solved-count">
+            <span>
+              <strong>{count(all)}</strong> of {all.length} solved
+            </span>
+            <progress
+              value={count(all)}
+              max={all.length}
+              aria-label="Puzzles solved"
+            />
+          </div>
+        )}
+      </header>
+      <div className="choices" role="group" aria-label="Which puzzles">
+        <button aria-pressed={!mine} onClick={() => setMine(false)}>
+          Checked by KataGo
+        </button>
+        <button aria-pressed={mine} onClick={() => setMine(true)}>
+          From your games
+        </button>
       </div>
-      <h3>From your games</h3>
-      {personal.length > 0 ? (
+      {!mine && all.length > 0 && (
+        <>
+          <div className="filters">
+            {keys.map((k) => {
+              const { label, of, name, order } = facets[k];
+              const options = [...new Set(all.map(of))].sort(
+                (a, b) => order(a) - order(b),
+              );
+              const pool = all.filter((p) => fits(p, filter, k));
+              return (
+                <label key={k}>
+                  {label}
+                  <select
+                    aria-label={label}
+                    value={filter[k] ?? ""}
+                    onChange={(e) =>
+                      choose({ ...filter, [k]: e.target.value || undefined })
+                    }
+                  >
+                    <option value="">All</option>
+                    {options.map((v) => {
+                      const n = pool.filter((p) => of(p) === v).length;
+                      return (
+                        <option key={v} value={v} disabled={!n}>
+                          {name(v)} ({n})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+              );
+            })}
+          </div>
+          {narrowed && (
+            <p className="matching" role="status">
+              {chosen.length === 1 ? "1 puzzle" : chosen.length + " puzzles"} ·{" "}
+              {count(chosen)} solved
+              <button className="study-link" onClick={() => choose({})}>
+                Clear filters
+              </button>
+            </p>
+          )}
+        </>
+      )}
+      {list.length > 0 ? (
         <div className="puzzle-grid">
-          {personal.map((l, i) => (
-            <Card key={i} puzzle={l} finish={finish} open={open} />
+          {list.slice(0, mine ? list.length : shown).map((p) => (
+            <Card
+              key={p.id}
+              puzzle={p}
+              finish={table.finish}
+              solved={solved.has(p.id)}
+            />
           ))}
         </div>
-      ) : (
+      ) : mine ? (
         <p>
           Finish a game with a chance to capture. You’ll find the position here
           to try again.
         </p>
+      ) : bank === "failed" ? (
+        <p role="alert">
+          The puzzles didn’t load.{" "}
+          <button className="study-link" onClick={load}>
+            Try again
+          </button>
+        </p>
+      ) : !bank ? (
+        <p role="status">Setting out the puzzles…</p>
+      ) : (
+        <p>No puzzles match. Clear the filters to see them all.</p>
+      )}
+      {!mine && chosen.length > shown && (
+        <button
+          className="plain tinted more-puzzles"
+          onClick={() => setShown(shown + page)}
+        >
+          Show {Math.min(page, chosen.length - shown)} more
+        </button>
       )}
     </section>
   );

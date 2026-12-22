@@ -88,6 +88,26 @@ test("no invented reply to an illegal, off-board or substituted move", async () 
   });
   assert.equal(end.visits, 0);
 });
+test("Best reply? gives the same line the hint already showed", async () => {
+  // The hint showed Black F7, White C5, Black C6; a fresh search would say C5.
+  const shown = { move: 23, pv: [23, 38, 29], score: 2, winrate: 0.7, visits: 60 };
+  let searches = 0;
+  const d = discussion(root, "Best reply?", 23, undefined, [23], async (q) => {
+    searches++;
+    return fake(q);
+  }, [shown]);
+  await d.check({ moves: ["F7"] });
+  assert.deepEqual(d.answer()!.lines, [shown]);
+  assert.equal(searches, 0);
+  // Against another move, the recommended side is still that same line.
+  const other = discussion(root, "Why not H7?", 23, undefined, [23], async (q) => {
+    searches++;
+    return fake(q);
+  }, [shown]);
+  await other.check({ moves: ["H7"] });
+  assert.deepEqual(other.answer()!.lines[1], shown);
+  assert.equal(searches, 1);
+});
 const guardOk = Response.json({
   model: "liquid/d1.3-ultra-20261130",
   answers: {

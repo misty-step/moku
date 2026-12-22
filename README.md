@@ -5,15 +5,15 @@ to the nearest point, even from the wood around the lines. On a touch screen,
 rest a finger on the board to see a magnified view and a crosshair, slide to
 the point you mean and lift; slide off the board to change your mind. Keyboard
 players can focus the board, move with the arrows and press Enter. After a
-game, **Rematch** starts the next one on the same board and **New game** lets
-you choose, including your colour, handicap and komi. **Play a friend**
+game, **Rematch** starts the next one on the same board. **New game** is always beside
+the board and lets you choose, including your colour, handicap and komi. **Play a friend**
 shows a “Scan to play me” code and a link that opens the game directly.
 **More**
-holds a hint and review, **Games** your boards and new games, **Learn** a short book, **Puzzles** starter and personal positions,
+holds a hint and review, **Games** your boards and new games, **Learn** a short book, **Puzzles** positions checked by KataGo and ones from your own games,
 and the **Account** chip shows whether your rank and games live in this browser
 or in an account that follows you between devices.
 
-Use **A1** (Board coordinates) to show or hide the letters and numbers around the board. **Settings** holds the board, room, voice and account. Pass ends your turn; two passes start the count.
+Use **A1** (Board coordinates) to show or hide the letters and numbers around the board. **Settings** holds the board, room, voice and account. Pass ends your turn; the count starts when both players pass in a row.
 
 ## What Moku is
 
@@ -31,6 +31,13 @@ about its play or its advice is hand-written.
   instead, from 30 kyu to 9 dan. This is a starting estimate, not a
   certified rank. The fifth choice sets a checkpoint without adding a game;
   only ranked results after that check adjust the new grade.
+- **Puzzles.** Every position in `data/puzzles/` has one answer that KataGo rates
+  clearly above every other move, and up to three tempting wrong moves with the
+  line that refutes each. Filter by board, rank and theme. A listed wrong move
+  plays its refutation on the board. Solved puzzles are kept in this browser,
+  separately for each account. `scripts/generate_moku_puzzles_katago.py` makes
+  more on a Colab GPU: put its JSON file in `data/puzzles/` and run `npm test`,
+  which replays every line. The list loads when Puzzles opens, not with the board.
 - **Your habits.** In Account or after a game, open your recent patterns for
   free. The first three finished games against Moku or friends unlock the
   comparison. A shared board has no single owner of the moves. D1 stores a
@@ -61,9 +68,11 @@ about its play or its advice is hand-written.
   a 25 kyu hears plain words and a dan player hears Go terms. Without a rank it
   assumes a beginner may be reading. **Moku's voice** tells it how much
   you want to hear: _Silent_ (no unsolicited comments), _Quiet_ (default), _Key moments_ or _Every move_.
-  There are no stock lines. Key moments requires a 15-point win probability drop or at least five points lost with pre-move win probability between 5% and 95%. One
-  check stands behind it: a reply naming a point or quoting a figure KataGo
-  or the tools did not return is dropped, and Moku says nothing.
+  There are no stock lines. Key moments requires a 15-point win probability drop or at least five points lost with pre-move win probability between 5% and 95%. Two
+  checks stand behind it: a reply naming a point or quoting a figure KataGo
+  or the tools did not return is refused, and so is one that gives a move to the
+  wrong player. The coach gets one more try; then its words are dropped. No draft
+  is shown before it passes.
 - **Ask Moku.** A hint, "See why" and review all show the same thing: the
   engine's top candidates, the line it expects after each, the estimated
   score for each (win chances under Read by KataGo), how the move played in the game compares, and an optional
@@ -71,7 +80,8 @@ about its play or its advice is hand-written.
   number of continuations tried is printed under it. Tap **Why not…?** or ask about a reply
   in your own words. To force a specific sequence type up to five coordinates
   in order, e.g. `F7 H7`. The coach's `compare_lines` tool validates the moves
-  and runs KataGo after each proposed sequence, not just at the starting board.
+  and runs KataGo after each proposed sequence, unless the read on screen
+  already follows it: then the answer is that same line.
   Switch lines to compare them or return to **Original read**. Follow-ups
   share the voice budget, never use account history, and stay in the open
   drawer rather than the shared explanation cache.
@@ -112,6 +122,7 @@ The Cloudflare Worker (`src/worker.ts`) serves the Vite build and the API.
 | Engine logic | `src/kata.ts`, `src/rank.ts`                | Queries, rank profiles, move choice, verdicts. Pure functions.                                                                                                                   |
 | Board        | `src/geometry.ts`, `src/Board.tsx`          | One source for points, star points, margins and the nearest intersection to a finger or pointer.                                                                                 |
 | Play         | `src/main.tsx`, `src/useMoku.ts`, `src/useAsk.ts` | The current game and what it shows; Moku's replies; everything about a read or question. Drawers and rails are their own files.                                            |
+| Puzzles      | `src/bank.ts`, `src/Puzzles.tsx`, `src/PuzzleTable.tsx` | The bank, its filters and wording; the list; one puzzle on the board.                                                                              |
 | Friend games | `Match` Durable Object                      | One SQLite object per invite; enforces seats, order, legality and clocks.                                                                                                        |
 | Coach        | `src/coach.ts`, `src/grounding.ts`          | The model, its tools and the check on what it says. Benchmarked by `evals/coach-eval/`.                                                                                          |
 | Accounts     | D1 `moku`, `src/auth.ts`, `src/accounts.ts` | Better Auth for people, sessions, passkeys and API keys; game records beside them.                                                                                               |
@@ -208,7 +219,7 @@ These browser and engine checks create real records, so point them at a local or
 9, 13 and 19 lines. Positional superko, no suicide, area scoring, White +6½
 unless the players choose ½ or 7½ komi, or 2–9 handicap stones. Those games
 don’t move a rank.
-Against Moku and in Pass & Play, two consecutive passes open Scoring. Tap a
+Against Moku and in Pass & Play, two passes in a row open Scoring. Tap a
 stone to mark its whole chain dead or alive. Crossed stones are removed for
 the count only. Squares show surrounded points. In both modes Moku asks KataGo for ownership
 on the same position before both passes. A chain is marked dead when its

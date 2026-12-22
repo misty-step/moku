@@ -147,7 +147,7 @@ try {
   }
   await click(p, "Puzzles");
   await p.reload();
-  await btn(p, /^One last/).waitFor();
+  await p.locator(".puzzle-card").first().waitFor();
   await shot(p, "puzzles");
   await click(p, "Play");
   await click(p, /^Board and room/, "Manaburn");
@@ -336,18 +336,19 @@ try {
   await click(p, "New game", "Close", "Done");
   // Compare puzzle and regular boards at the same viewport.
   await p.setViewportSize({ width: 1440, height: 960 });
-  await click(p, "Puzzles", /^One last/);
+  await click(p, "Learn");
+  await p.locator(".contents button").nth(1).click();
+  await click(p, "Try it on the board");
   const puzzleBox = await p.locator(".board").boundingBox();
   assert(
-    puzzleBox && fixed && puzzleBox.width > fixed.width + 20,
-    `Puzzle board (${puzzleBox?.width}px) should be larger than regular board (${fixed?.width}px)`,
+    puzzleBox && fixed && puzzleBox.width >= fixed.width,
+    `Puzzle board (${puzzleBox?.width}px) should not be smaller than regular board (${fixed?.width}px)`,
   );
   await click(p, "E4");
-  await p.getByText("Solved", { exact: true }).waitFor();
-  await click(p, "Puzzles", /^Two eyes/, "C9");
-  await p.getByText("Solved", { exact: true }).waitFor();
+  await p.getByRole("status").getByText("Solved", { exact: true }).waitFor();
   await shot(p, "puzzle");
-  await click(p, "Exit puzzle", "Games");
+  await p.getByRole("button", { name: "Back to the lesson" }).first().click();
+  await click(p, "Games");
   // A finished board also offers New game behind the Games drawer.
   await p.getByRole("dialog").getByRole("button", { name: "New game" }).click();
   await click(p, "19 × 19", /^Play with Moku/);

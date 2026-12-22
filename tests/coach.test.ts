@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { coach, historyTools, levelOf, type Ask } from "../src/coach";
-import { grounded } from "../src/grounding";
+import { grounded, plies, wrongSides } from "../src/grounding";
 import { ledger, sgf, unpack } from "../src/record";
 import type { Game, Stored } from "../src/types";
 
@@ -90,6 +90,51 @@ test("the grounding check passes a faithful reply and catches each kind of inven
   );
   // With no tool results there is nothing to stand on.
   assert.equal(grounded("E7 is better.", []).ok, false);
+});
+
+test("no move of the opponent's is ever offered to the player", () => {
+  // Black to play: Black E7, White F7, Black E6, White D3. Second choice C4.
+  const lines = [
+    plies("Black E7, White F7, Black E6, White D3", "Black", "Black"),
+    plies("C4 C5", "Black", "Black", true),
+  ];
+  const stones = new Set(["E5", "D4", "C7", "F6"]);
+  const wrong = (reply: string) => wrongSides(reply, lines, stones, true);
+  for (const faithful of [
+    "Play E7 to press the stone at C7.",
+    "Try E7. If White answers F7, extend to E6.",
+    "E7 connects to E5; after White's reply at F7, you can play E6.",
+    "Play E7 before White takes it, then follow up at E6.",
+    "After E7 F7 E6 your stones at E5 and D4 are safe.",
+    "E7 is bigger than C4.",
+    "F7 is White's best reply, and E6 keeps you connected.",
+    "Black E7, White F7, Black E6: your group lives.",
+    "When they block at F7, you gain E6.",
+    "E7 stops White from cutting at F7.",
+  ])
+    assert.deepEqual(wrong(faithful), [], faithful);
+  for (const [reply, points] of [
+    // White's moves, given to Black outright, in passing or by implication.
+    ["Play F7 to press the stone at C7.", ["F7"]],
+    ["Play E7, then extend to F7.", ["F7"]],
+    ["E7 is big, and F7 next builds a wall.", ["F7"]],
+    ["You should follow with D3.", ["D3"]],
+    ["If White blocks, play F7.", ["F7"]],
+    ["E7 and F7 are the key points for you.", ["F7"]],
+    ["play f7 now", ["F7"]],
+    ["Black answers F7.", ["F7"]],
+    // Black's move given to White.
+    ["White answers E6.", ["E6"]],
+    // A different move from the one on the board, or a reply from another line.
+    ["Try C4 first.", ["C4"]],
+    ["Play E7; White answers C5.", ["C5"]],
+    ["Play E7; White answers G2.", ["G2"]],
+  ] as const)
+    assert.deepEqual(wrong(reply), points, reply);
+  // For White the same line reads the other way round.
+  const white = [plies("White E7, Black F7", "White", "White")];
+  assert.deepEqual(wrongSides("Play E7; Black answers F7.", white, stones), []);
+  assert.deepEqual(wrongSides("Play E7, then F7.", white, stones), ["F7"]);
 });
 
 const moves = [

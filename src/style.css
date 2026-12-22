@@ -279,10 +279,96 @@ main.study {
   width: var(--goban);
   font-variant-numeric: tabular-nums;
 }
+main.study:has(.table) {
+  place-items: center;
+  padding-inline: 0;
+}
+/* A puzzle keeps its words and buttons in one fixed place under the board, or
+   beside it on a wide screen, so the position never moves as they change. */
 .table.puzzle {
-  --goban: min(calc(100dvh - 148px), calc(100vw - var(--rail) - 48px), 920px);
-  --across: 74px;
+  --across: 60px;
   --dock: 54px;
+  --verdict: 96px;
+  --goban: min(
+    calc(100dvh - var(--bars) - 232px),
+    calc(100vw - var(--rail) - 48px),
+    820px
+  );
+}
+.verdict {
+  min-height: var(--verdict);
+  padding: 10px 0 4px;
+  align-content: start;
+}
+.verdict strong {
+  display: block;
+  font-size: 17px;
+}
+.verdict p {
+  color: var(--ink);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.verdict:is([data-say="wrong"], [data-say="trap"], [data-say="illegal"])
+  strong {
+  color: var(--accent);
+}
+.verdict small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+}
+.solved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  padding: 2px 8px 2px 5px;
+  border-radius: 6px;
+  background: light-dark(#1f6b3f1a, #7fd6a01f);
+  color: light-dark(#1c5e38, #93dcae);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.solved-badge svg.lucide {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+.speech .solved-badge {
+  color: light-dark(#1c5e38, #93dcae);
+  font-size: 13px;
+}
+/* What you can always do from the board, opposite the title. */
+.chrome {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.new-game {
+  gap: 6px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--line);
+  background: var(--layer);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: left;
+  white-space: nowrap;
+}
+.new-game svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+.new-game small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.chrome .quiet {
+  margin: 0;
 }
 .table.puzzle .across {
   padding: 4px 0 8px;
@@ -364,8 +450,10 @@ p,
 .across:has(.says) > .companion {
   grid-row: 1 / 3;
 }
-.across:has(.says) > .quiet {
+.across:has(.says) > :is(.quiet, .chrome) {
   grid-area: 1 / 3;
+}
+.across:has(.says) > .quiet {
   height: 24px;
   min-height: 0;
 }
@@ -1843,6 +1931,99 @@ h3 {
   font-size: 16px;
   color: var(--ink);
 }
+.library-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 20px;
+}
+.library-head h1 {
+  margin: 0;
+}
+.solved-count {
+  display: grid;
+  gap: 6px;
+  width: 200px;
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.solved-count strong {
+  color: var(--ink);
+}
+.solved-count progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.solved-count progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.solved-count progress::-webkit-progress-value {
+  background: light-dark(#1f6b3f, #7fd6a0);
+}
+.solved-count progress::-moz-progress-bar {
+  background: light-dark(#1f6b3f, #7fd6a0);
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+.filters label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--layer);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+.library .matching {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: none;
+}
+.library > .puzzle-grid {
+  margin-top: 12px;
+}
+.more-puzzles {
+  width: 100%;
+  margin-top: 8px;
+}
+.set-end {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  min-height: calc(100dvh - var(--bars));
+  text-align: center;
+}
+.set-end .moku {
+  width: 72px;
+  height: 72px;
+}
+.set-end h1 {
+  margin: 0;
+}
 .puzzle-card small {
   font-size: 14px;
   line-height: 1.35;
@@ -2053,9 +2234,19 @@ h3 {
 }
 @media (max-width: 760px), (max-height: 560px) {
   .table.puzzle {
-    --goban: min(calc(100vw - 12px), calc(100dvh - 248px));
-    --across: 64px;
+    --goban: min(calc(100vw - 12px), calc(100dvh - 336px));
+    --across: 52px;
     --dock: 52px;
+  }
+  .table.puzzle:not(.with-insight) .across {
+    min-height: var(--across);
+    padding: 2px 6px 4px;
+  }
+  .table.puzzle .speech {
+    min-height: 0;
+  }
+  .verdict {
+    padding: 8px 8px 0;
   }
   .tools,
   .top {
@@ -2237,6 +2428,10 @@ article:has(.legal-links) .row small {
   margin-top: 1px;
   font-size: 13px;
   line-height: 1.25;
+}
+.version {
+  text-align: center;
+  font-size: 13px;
 }
 article .legal-links {
   border-top: 1px solid var(--line);

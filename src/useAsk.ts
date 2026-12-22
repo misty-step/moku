@@ -24,6 +24,11 @@ interface Gloss {
 /** A player who asked is owed an answer, even when the coach has no words. */
 function unsaid(meta?: StreamDoneMeta) {
   if (meta?.notice) return { code: meta.code, text: meta.notice };
+  if (meta?.why === "ungrounded")
+    return {
+      code: "unverified",
+      text: "The coach’s wording didn’t match KataGo’s line, so here is the line by itself.",
+    };
   const lost =
     !meta || meta.why === "unreachable" || meta.why?.startsWith("answered ");
   return {
@@ -39,7 +44,6 @@ export function useAsk({
   next,
   reviewing,
   mainLine,
-  puzzle,
   voice,
   level,
   who,
@@ -55,7 +59,6 @@ export function useAsk({
   reviewing: boolean;
   /** Reviewing the game itself, with no variation played. */
   mainLine: boolean;
-  puzzle: boolean;
   voice: Voice;
   level?: number;
   /** Whose words these are: lessons never cross from an account to a guest. */
@@ -77,7 +80,7 @@ export function useAsk({
   const [glosses, setGlosses] = useState<Record<string, Gloss>>({});
 
   const key = p.size + ":" + p.moves.join(".") + ":" + (next ?? "");
-  const current = asking && !puzzle ? reads[key] : undefined;
+  const current = asking ? reads[key] : undefined;
   let read = current && current !== "failed" ? current : undefined;
   if (read?.game?.final && g.dead && mainLine) {
     const { black, white } = score(g.pos, g.dead);
@@ -94,7 +97,7 @@ export function useAsk({
   // Ask Moku follows the position on the board while it is open.
   useEffect(() => {
     setPick(0);
-    if (!asking || puzzle || p.passes === 2 || reads[key]) return;
+    if (!asking || p.passes === 2 || reads[key]) return;
     let live = true;
     const timer = setTimeout(
       () =>
@@ -312,7 +315,6 @@ export function useAsk({
       !!dialogue.thread.pending ||
       (asking &&
         coached &&
-        !puzzle &&
         p.passes < 2 &&
         current !== "failed" &&
         !spent &&

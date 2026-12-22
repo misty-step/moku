@@ -1,16 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { play, replay, group } from "../src/go";
-import { fresh, fromGame, progress, starters } from "../src/study";
+import { fresh, fromGame, progress, exercises } from "../src/study";
 
 test("starter captures work, and two eyes really do leave a living chain", () => {
-  starters.forEach((lesson, i) => {
+  exercises.forEach((lesson, i) => {
     const end = play(lesson.start, lesson.targets[0])!;
     assert(end);
     if (i === 2) {
       assert.deepEqual(group(end, 0).liberties.sort(), [1, 3]);
       for (const eye of [1, 3]) assert.equal(play(end, eye), null);
-    } else assert.equal(end.captures[0], [1, 2, 0, 3][i]);
+    } else assert.equal(end.captures[0], [1, 2][i]);
   });
 });
 test("practice reconstructs a missed capture from a real game", () => {

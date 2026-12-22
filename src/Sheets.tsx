@@ -385,7 +385,7 @@ export function Rules({ puzzles }: { puzzles: () => void }) {
       </p>
       <h3>Count the board</h3>
       <p>
-        After two passes, tap groups to mark them dead or resume play. In online
+        When both players pass in a row, counting starts: tap groups to mark them dead or resume play. In online
         friend games, capture dead stones before passing. Your stones and the
         empty points you surround count toward your area. White gets 6½ extra
         points for going second.

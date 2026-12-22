@@ -104,6 +104,10 @@ export function discussion(
   played: number | undefined,
   selected: number[],
   search: Search,
+  /** The lines already on the player's screen. A question about one of them is
+   * answered with that same line, so the reply never changes between the hint
+   * and "Best reply?". */
+  known: Line[] = [],
 ) {
   const name = (m: number) => vertex(m, root.size);
   const mentioned = (question.match(/\b[a-z]\d+\b/gi) ?? []).map((v) =>
@@ -167,7 +171,14 @@ export function discussion(
     searching = true;
     const forced = trial.join() === other.join() ? [trial] : [trial, other];
     const lines = await Promise.all(
-      forced.map((seq) => searchLine(root, seq, search)),
+      forced.map((seq) => {
+        const seen = known.find(
+          ({ pv }) => pv.length > seq.length && seq.every((m, i) => m === pv[i]),
+        );
+        return seen && extend(root, seen.pv.slice(0, 8))
+          ? { ...seen, pv: seen.pv.slice(0, 8) }
+          : searchLine(root, seq, search);
+      }),
     );
     result = { lines, forced };
     evidence = {
