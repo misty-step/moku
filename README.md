@@ -68,7 +68,7 @@ about its play or its advice is hand-written.
   engine's top candidates, the line it expects after each, the estimated
   score for each (win chances under Read by KataGo), how the move played in the game compares, and an optional
   territory estimate, with the coach's words beneath when it had any. The
-  playout count is printed under it. Tap **Why not…?** or ask about a reply
+  number of continuations tried is printed under it. Tap **Why not…?** or ask about a reply
   in your own words. To force a specific sequence type up to five coordinates
   in order, e.g. `F7 H7`. The coach's `compare_lines` tool validates the moves
   and runs KataGo after each proposed sequence, not just at the starting board.

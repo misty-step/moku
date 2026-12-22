@@ -240,7 +240,7 @@ try {
   await click(p, /^See why/);
   const reads = p.locator(".insight .reads button");
   await reads.first().waitFor();
-  assert(await p.getByText(/Read by KataGo · \d+ playouts/).isVisible());
+  assert(await p.getByText(/KataGo tried \d+ continuations/).isVisible());
   assert.doesNotMatch(await p.locator(".insight").innerText(), /%/);
   // The line plays back interactively as numbered Black/White stones with step controls.
   await p.locator(".board .stone.read").nth(1).waitFor();

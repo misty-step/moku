@@ -605,7 +605,7 @@ export function Insight({
           {fairUseReached && <p role="status">{glossNotice?.text || error}</p>}
           {active ? (
             <small className="source">
-              KataGo · {read.visits} playouts · Practice only
+              KataGo tried {read.visits} continuations · Practice only
             </small>
           ) : (
             <footer>
@@ -618,13 +618,12 @@ export function Insight({
               </button>
               <details>
                 <summary title="Click for a plain-English explanation of this read">
-                  Read by KataGo · {read.visits} playouts
+                  KataGo tried {read.visits} continuations
                 </summary>
                 <p>
-                  KataGo explored {read.visits} possible continuations
-                  (playouts). Black + and White + show the estimated score lead
-                  in points; the percentages below reflect strong play, not your
-                  personal odds.
+                  KataGo explored {read.visits} possible continuations. Black +
+                  and White + show the estimated score lead in points; the
+                  percentages below reflect strong play, not your personal odds.
                 </p>
                 <div
                   className="odds"
