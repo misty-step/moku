@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { play, replay, group } from "../src/go";
+import { play, refusal, replay, group } from "../src/go";
 import { fresh, fromGame, progress, exercises } from "../src/study";
 
 test("starter captures work, and two eyes really do leave a living chain", () => {
@@ -10,8 +10,12 @@ test("starter captures work, and two eyes really do leave a living chain", () =>
     if (i === 2) {
       assert.deepEqual(group(end, 0).liberties.sort(), [1, 3]);
       for (const eye of [1, 3]) assert.equal(play(end, eye), null);
-    } else assert.equal(end.captures[0], [1, 2][i]);
+    } else assert.equal(end.captures[0], [1, 2, 0, 0, 1][i]);
   });
+  const [, , , corner, ko] = exercises;
+  assert.equal(corner.targets.length, 16);
+  assert(!corner.targets.includes(40), "The middle is not a corner");
+  assert.equal(refusal(play(ko.start, ko.targets[0])!, 40), "ko");
 });
 test("practice reconstructs a missed capture from a real game", () => {
   const game = { ...fresh("local", 9), pos: replay(9, [9, 0, 2, 7, -1, -1]) };

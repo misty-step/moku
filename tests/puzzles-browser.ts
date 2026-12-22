@@ -2,14 +2,20 @@
 // phone in both themes. Needs the engine but no account.
 import { chromium, type Page } from "playwright";
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, readdir } from "node:fs/promises";
+import { version } from "../package.json";
 
 const url = process.env.MOKU_TEST_URL || "http://127.0.0.1:8787";
 const dir = process.env.MOKU_PROOF_DIR || "test-results";
 await mkdir(dir, { recursive: true });
-const { puzzles: bank } = JSON.parse(
-  await readFile("data/puzzles/moku_verified_puzzles.json", "utf8"),
-);
+const files = (await readdir("data/puzzles")).filter((f) => f.endsWith(".json"));
+const bank: any[] = (
+  await Promise.all(
+    files.map(async (f) => JSON.parse(await readFile("data/puzzles/" + f, "utf8"))),
+  )
+).flatMap((f) => f.puzzles);
+const total = bank.length;
+const values = (key: string) => [...new Set(bank.map((x) => String(x[key])))];
 const browser = await chromium.launch({ channel: "chrome", headless: false });
 const btn = (p: Page, name: string | RegExp) =>
   p.getByRole("button", { name, exact: typeof name === "string" });
@@ -34,6 +40,7 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
     p.screenshot({ path: `${dir}/${name}-${id}.png` });
   const press = async (point: string) => {
     const at = p.locator(".intersection").and(btn(p, new RegExp(`^${point}(,|$)`)));
+    await at.waitFor();
     const box = (await at.boundingBox())!;
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     if (!phone) return p.mouse.click(x, y);
@@ -73,23 +80,35 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
   await btn(p, "13 × 13").waitFor();
   await btn(p, "Close").click();
 
+  // The game as it stands, to be found just so after the puzzles.
+  await p.getByText("Your turn", { exact: true }).waitFor();
+  const saved = () =>
+    p.evaluate(() => JSON.parse(localStorage.games)[0].pos.moves as number[]);
+  const game = await saved();
+  assert.equal(game[0], 40, "E5 opened the game");
+
   // The list and its filters.
   await btn(p, "Puzzles").click();
-  await p.getByText("0 of 221 solved").waitFor();
+  await p.getByText(`0 of ${total} solved`).waitFor();
   const cards = p.locator(".puzzle-card");
+  // A newcomer Moku meets at 24 kyu starts on puzzles for 25 kyu, each with its
+  // own number and a goal you can picture.
+  for (let i = 0; i < 8; i++) {
+    const said = await cards.nth(i).innerText();
+    assert.match(said, new RegExp(`Puzzle ${i + 1}\\n`));
+    assert.match(said, /(Capture|Save|Trap|Connect|Keep|Win) /);
+    assert.match(said, /25 kyu/);
+    assert.doesNotMatch(said, /best move/i);
+  }
   const pick = async (label: string, value: string) =>
     p.getByLabel(label, { exact: true }).selectOption(value);
   const matching = p.locator(".matching");
-  for (const [label, key, values] of [
-    ["Board", "board_size", ["9", "13", "19"]],
-    ["Difficulty", "rank_tier", ["10k", "5k", "1k", "3d+"]],
-    [
-      "Theme",
-      "tactical_tag",
-      ["life-and-death", "semeai", "tesuji", "atari-capture", "ladder-net", "endgame"],
-    ],
+  for (const [label, key] of [
+    ["Board", "board_size"],
+    ["Difficulty", "rank_tier"],
+    ["Theme", "tactical_tag"],
   ] as const) {
-    for (const v of values) {
+    for (const v of values(key)) {
       await pick(label, v);
       const n = bank.filter((x: any) => String(x[key]) === v).length;
       await matching.getByText(new RegExp(`^${n} puzzles? · 0 solved`)).waitFor();
@@ -166,30 +185,32 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
   await p.reload();
   await p.locator(".across .solved-badge").waitFor();
   await btn(p, "Back to puzzles").click();
-  await p.getByText("1 of 221 solved").waitFor();
+  await p.getByText(`1 of ${total} solved`).waitFor();
   await cards.first().locator(".solved-badge").waitFor();
   assert.equal(await p.locator(".solved-badge").count(), 1);
   assert(p.url().endsWith("#puzzles"));
 
   // The end of a small set says so, and the way back is the list.
   await btn(p, "Clear filters").click();
-  await pick("Difficulty", "3d+");
-  for (let i = 0; i < 2; i++) {
+  await pick("Theme", "ladder-net");
+  const few = bank.filter((x) => x.tactical_tag === "ladder-net").length;
+  for (let i = 0; i < few; i++) {
     const now = i
       ? bank.find((x: any) => p.url().endsWith(x.id))
       : await open(cards.first());
     await press(now.solution_move);
     await p.locator(".across .solved-badge").waitFor();
-    await btn(p, i ? "Finish" : "Next").click();
-    if (!i) await p.getByText(/2 of 2/).waitFor();
+    await btn(p, i === few - 1 ? "Finish" : "Next").click();
+    if (i < few - 1)
+      await p.getByText(new RegExp(`${i + 2} of ${few}`)).waitFor();
   }
   await p.getByRole("heading", { name: "Set complete" }).waitFor();
-  await p.getByText("You’ve solved all 2 puzzles in this set.").waitFor();
+  await p.getByText(`You’ve solved all ${few} puzzles in this set.`).waitFor();
   await shot("complete");
   await btn(p, "Back to puzzles").click();
-  await p.getByText("3 of 221 solved").waitFor();
+  await p.getByText(`${few + 1} of ${total} solved`).waitFor();
   await p.reload();
-  await p.getByText("3 of 221 solved").waitFor();
+  await p.getByText(`${few + 1} of ${total} solved`).waitFor();
   // The browser's own Back also leaves a puzzle for the list.
   await cards.first().click();
   await p.locator(".verdict").waitFor();
@@ -201,9 +222,10 @@ async function check(width: number, height: number, scheme: "light" | "dark") {
   await btn(p, "Puzzles").click();
   await cards.first().waitFor();
   await btn(p, "Play").click();
-  await btn(p, /^E5, Black/).waitFor();
+  await p.getByText("Move " + game.length, { exact: true }).waitFor();
+  assert.deepEqual(await saved(), game);
   await btn(p, "Settings").click();
-  await p.getByText("Moku 0.15.0").waitFor();
+  await p.getByText("Moku " + version).waitFor();
   assert.deepEqual(errors, []);
   await context.close();
   console.log(`PASS puzzles, passes and New game at ${width}×${height}, ${scheme}`);

@@ -17,7 +17,7 @@
 
 ## Second opinions
 
-- Players read a position, not a chat log. Keep the goban in view. A follow-up replaces suggestions with the two lines under discussion; arrows show the forced choices, numbered stones the continuation. Keep the original reading and earlier questions one action away. On small screens give the composer a shortcut at the top.
+- Players read a position, not a chat log. Keep the goban in view. A follow-up replaces suggestions with the two lines under discussion; arrows show the forced choices, numbered stones the continuation. Keep the original reading and earlier questions one action away. On an upright phone the read is part of the page, never a box that scrolls inside it: the board stays under the top bar, and a hint shows its move, reason, follow-ups, question box and replies left before anything folded. A practice line says so under the board, next to **Back to game**; asking for a hint leaves practice.
 - The compact opponent badge uses Go notation (24k, 1d). The accompanying label says whether the voice is quiet, speaking or switched off. After a result, keep New game above the board through review and prominent on the score sheet.
 - An owner choosing a coach needs the decision, tradeoff and a board example before the statistics. Match the paper, ink, and Little Board mark. Put the evidence behind each decision next to that position, not in a separate log.
 
@@ -75,7 +75,9 @@ A solver wants to know why the tempting move fails, so show it: the wrong stone
 stays down and KataGo's refutation follows, numbered, one stone at a time. The
 heading names the state (Hint, Not that one, That's a trap, Solved) and the
 sentence under it uses only the position and KataGo's figures. A hint gives the
-theme and the part of the board; the answer is a second, separate ask. Filters
+theme and the part of the board; the answer is a second, separate ask. Each card
+has a number and a goal you can picture (capture, save, trap), never “best move”.
+A lesson board that looks playable is. Filters
 are three native selects with counts. Green is for solved and nothing else.
 
 ## Leaving a game
@@ -89,7 +91,8 @@ both players pass in a row, never “next time”.
 
 On a wide screen (1000px up, at least 7:5) play, reading, review and counting
 use one board size with everything else beside it, so the position never moves.
-An invite is a QR code on white in every theme, then a link and the code. A hint
+An invite is a QR code on white in every theme, then a link and the code. Until
+a guest's colour is known the page says only “Joining…”. A hint
 is one point and one reason; other candidates wait behind a disclosure.
 Imagined variation stones carry a dashed ring so they never pass for real ones.
 Atari is a ring and a plain sentence, shown in every voice but Silent.

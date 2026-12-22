@@ -1,0 +1,2295 @@
+{
+  "version": "moku-beginner-v1",
+  "count": 17,
+  "puzzles": [
+    {
+      "id": "moku-9x9-cfa618a65a",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "E7"
+        ],
+        [
+          "W",
+          "F7"
+        ],
+        [
+          "B",
+          "D6"
+        ],
+        [
+          "B",
+          "E6"
+        ],
+        [
+          "B",
+          "F6"
+        ],
+        [
+          "W",
+          "G6"
+        ],
+        [
+          "B",
+          "E5"
+        ],
+        [
+          "W",
+          "F5"
+        ],
+        [
+          "W",
+          "E4"
+        ],
+        [
+          "B",
+          "F4"
+        ],
+        [
+          "W",
+          "G4"
+        ],
+        [
+          "B",
+          "C3"
+        ],
+        [
+          "W",
+          "E3"
+        ],
+        [
+          "B",
+          "F3"
+        ],
+        [
+          "W",
+          "G3"
+        ],
+        [
+          "W",
+          "E2"
+        ],
+        [
+          "B",
+          "F2"
+        ],
+        [
+          "B",
+          "G2"
+        ],
+        [
+          "W",
+          "H2"
+        ]
+      ],
+      "solution_move": "G5",
+      "solution_pv": [
+        "G5",
+        "G7",
+        "H7",
+        "F8",
+        "C2",
+        "D4"
+      ],
+      "solution_policy": 0.886820495,
+      "winrate_best": 0.9746479527,
+      "winrate_second": 0.002273981999999952,
+      "score_lead_best": 5.7453026,
+      "score_lead_second": -13.1849588,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "F1",
+          "policy": 0.0398461334,
+          "winrate": 0.0013813710000000201,
+          "winrate_drop": 0.9732665817,
+          "refutation_pv": [
+            "G5",
+            "G1",
+            "F5",
+            "C2",
+            "D4"
+          ]
+        },
+        {
+          "move": "G1",
+          "policy": 0.0389493853,
+          "winrate": 0.0008144490000000504,
+          "winrate_drop": 0.9738335037,
+          "refutation_pv": [
+            "G5",
+            "H5",
+            "F5",
+            "H7",
+            "H1"
+          ]
+        },
+        {
+          "move": "G7",
+          "policy": 0.00988857914,
+          "winrate": 0.0013203029999999671,
+          "winrate_drop": 0.9733276497000001,
+          "refutation_pv": [
+            "G5",
+            "H5",
+            "F5",
+            "B5",
+            "B4"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "F5"
+        ],
+        "takes": [
+          "F4",
+          "F3",
+          "F2",
+          "G2"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-a0a53f6ad0",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "D7"
+        ],
+        [
+          "W",
+          "E7"
+        ],
+        [
+          "B",
+          "D6"
+        ],
+        [
+          "W",
+          "E6"
+        ],
+        [
+          "B",
+          "C5"
+        ],
+        [
+          "W",
+          "D5"
+        ],
+        [
+          "B",
+          "D4"
+        ],
+        [
+          "W",
+          "E4"
+        ],
+        [
+          "B",
+          "C3"
+        ],
+        [
+          "B",
+          "C2"
+        ],
+        [
+          "W",
+          "D2"
+        ]
+      ],
+      "solution_move": "E5",
+      "solution_pv": [
+        "E5",
+        "H5",
+        "H3",
+        "G8",
+        "D8",
+        "C8"
+      ],
+      "solution_policy": 0.767385364,
+      "winrate_best": 0.5598170579999999,
+      "winrate_second": 0.045287661000000035,
+      "score_lead_best": 0.633669515,
+      "score_lead_second": -3.3062934,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "D3",
+          "policy": 0.164462805,
+          "winrate": 0.02129500900000003,
+          "winrate_drop": 0.5385220489999999,
+          "refutation_pv": [
+            "E5",
+            "F5",
+            "D5",
+            "F4",
+            "G7"
+          ]
+        },
+        {
+          "move": "E3",
+          "policy": 0.0237037539,
+          "winrate": 0.017699409,
+          "winrate_drop": 0.5421176489999999,
+          "refutation_pv": [
+            "H5",
+            "G6",
+            "H6",
+            "H3",
+            "G3"
+          ]
+        },
+        {
+          "move": "D8",
+          "policy": 0.0111750159,
+          "winrate": 0.08959751599999999,
+          "winrate_drop": 0.47021954199999993,
+          "refutation_pv": [
+            "E5",
+            "F5",
+            "G3",
+            "D5",
+            "H5"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "D5"
+        ],
+        "takes": []
+      }
+    },
+    {
+      "id": "moku-9x9-ab34c1cb1e",
+      "board_size": 9,
+      "to_play": "B",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "G7"
+        ],
+        [
+          "W",
+          "E6"
+        ],
+        [
+          "W",
+          "E5"
+        ],
+        [
+          "B",
+          "F5"
+        ],
+        [
+          "W",
+          "G5"
+        ],
+        [
+          "W",
+          "C4"
+        ],
+        [
+          "W",
+          "D4"
+        ],
+        [
+          "B",
+          "E4"
+        ],
+        [
+          "W",
+          "F4"
+        ],
+        [
+          "B",
+          "G4"
+        ],
+        [
+          "B",
+          "C3"
+        ],
+        [
+          "B",
+          "D3"
+        ],
+        [
+          "B",
+          "E3"
+        ],
+        [
+          "W",
+          "F3"
+        ]
+      ],
+      "solution_move": "F6",
+      "solution_pv": [
+        "F6",
+        "G3",
+        "E7",
+        "D6",
+        "D7",
+        "C6"
+      ],
+      "solution_policy": 0.900759161,
+      "winrate_best": 0.931745854,
+      "winrate_second": 0.00557214278,
+      "score_lead_best": 3.04927704,
+      "score_lead_second": -8.85101539,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "G3",
+          "policy": 0.0531468168,
+          "winrate": 0.00232130805,
+          "winrate_drop": 0.92942454595,
+          "refutation_pv": [
+            "F6",
+            "F2",
+            "E8",
+            "C6",
+            "B3"
+          ]
+        },
+        {
+          "move": "G6",
+          "policy": 0.0208077412,
+          "winrate": 0.000906892162,
+          "winrate_drop": 0.930838961838,
+          "refutation_pv": [
+            "F6",
+            "H5",
+            "G3",
+            "B4",
+            "B5"
+          ]
+        },
+        {
+          "move": "H5",
+          "policy": 0.011012991,
+          "winrate": 0.00110051368,
+          "winrate_drop": 0.93064534032,
+          "refutation_pv": [
+            "F6",
+            "F2",
+            "G3",
+            "E8",
+            "F8"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "F5"
+        ],
+        "takes": []
+      }
+    },
+    {
+      "id": "moku-9x9-4f61347eb2",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "D7"
+        ],
+        [
+          "B",
+          "G7"
+        ],
+        [
+          "W",
+          "E6"
+        ],
+        [
+          "W",
+          "D5"
+        ],
+        [
+          "W",
+          "E5"
+        ],
+        [
+          "B",
+          "F5"
+        ],
+        [
+          "B",
+          "E4"
+        ],
+        [
+          "W",
+          "F4"
+        ],
+        [
+          "W",
+          "E3"
+        ],
+        [
+          "B",
+          "F3"
+        ],
+        [
+          "B",
+          "G3"
+        ]
+      ],
+      "solution_move": "D4",
+      "solution_pv": [
+        "D4",
+        "G6",
+        "C6",
+        "E8",
+        "C8",
+        "C7"
+      ],
+      "solution_policy": 0.873140752,
+      "winrate_best": 0.99239619303,
+      "winrate_second": 0.31858933,
+      "score_lead_best": 5.74254384,
+      "score_lead_second": -3.61690538,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "G4",
+          "policy": 0.111086451,
+          "winrate": 0.08509170799999999,
+          "winrate_drop": 0.90730448503,
+          "refutation_pv": [
+            "D4",
+            "G5",
+            "C4",
+            "C5",
+            "E2"
+          ]
+        },
+        {
+          "move": "F6",
+          "policy": 0.00555808935,
+          "winrate": 0.24328439700000004,
+          "winrate_drop": 0.74911179603,
+          "refutation_pv": [
+            "G4",
+            "G6",
+            "D3",
+            "E8",
+            "C6"
+          ]
+        },
+        {
+          "move": "D3",
+          "policy": 0.0036063334,
+          "winrate": 0.06593039899999997,
+          "winrate_drop": 0.9264657940300001,
+          "refutation_pv": [
+            "G4",
+            "F7",
+            "C6",
+            "G6",
+            "F6"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "E3"
+        ],
+        "takes": [
+          "E4"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-6db398d421",
+      "board_size": 9,
+      "to_play": "B",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "W",
+          "E9"
+        ],
+        [
+          "B",
+          "F9"
+        ],
+        [
+          "W",
+          "D8"
+        ],
+        [
+          "W",
+          "E8"
+        ],
+        [
+          "B",
+          "F8"
+        ],
+        [
+          "W",
+          "D7"
+        ],
+        [
+          "B",
+          "E7"
+        ],
+        [
+          "W",
+          "F7"
+        ],
+        [
+          "B",
+          "G7"
+        ],
+        [
+          "W",
+          "D6"
+        ],
+        [
+          "B",
+          "E6"
+        ],
+        [
+          "W",
+          "C5"
+        ],
+        [
+          "W",
+          "D5"
+        ],
+        [
+          "B",
+          "F5"
+        ],
+        [
+          "B",
+          "C4"
+        ],
+        [
+          "W",
+          "D4"
+        ],
+        [
+          "B",
+          "C3"
+        ],
+        [
+          "W",
+          "D3"
+        ],
+        [
+          "B",
+          "E3"
+        ],
+        [
+          "B",
+          "G3"
+        ],
+        [
+          "W",
+          "C2"
+        ],
+        [
+          "B",
+          "D2"
+        ],
+        [
+          "W",
+          "E2"
+        ],
+        [
+          "B",
+          "F2"
+        ],
+        [
+          "B",
+          "D1"
+        ],
+        [
+          "W",
+          "E1"
+        ]
+      ],
+      "solution_move": "F1",
+      "solution_pv": [
+        "F1",
+        "E5",
+        "F6",
+        "B2",
+        "B1",
+        "A2"
+      ],
+      "solution_policy": 0.968683779,
+      "winrate_best": 0.997188144,
+      "winrate_second": 0.00149656273,
+      "score_lead_best": 5.26154877,
+      "score_lead_second": -9.55451488,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "B2",
+          "policy": 0.0156875663,
+          "winrate": 0.000726682113,
+          "winrate_drop": 0.996461461887,
+          "refutation_pv": [
+            "C1",
+            "E4",
+            "E5",
+            "F6",
+            "F1"
+          ]
+        },
+        {
+          "move": "C1",
+          "policy": 0.00454015983,
+          "winrate": 9.22293706e-05,
+          "winrate_drop": 0.9970959146294,
+          "refutation_pv": [
+            "B1",
+            "E4",
+            "E5",
+            "F6",
+            "F1"
+          ]
+        },
+        {
+          "move": "F6",
+          "policy": 0.00247116713,
+          "winrate": 0.000126902765,
+          "winrate_drop": 0.997061241235,
+          "refutation_pv": [
+            "C1",
+            "E4",
+            "F1",
+            "G1",
+            "E5"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "D2",
+          "D1"
+        ],
+        "takes": [
+          "E2",
+          "E1"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-c17c3e93b5",
+      "board_size": 9,
+      "to_play": "B",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "C7"
+        ],
+        [
+          "W",
+          "D7"
+        ],
+        [
+          "B",
+          "C6"
+        ],
+        [
+          "W",
+          "D6"
+        ],
+        [
+          "W",
+          "E6"
+        ],
+        [
+          "B",
+          "F6"
+        ],
+        [
+          "B",
+          "G6"
+        ],
+        [
+          "W",
+          "C5"
+        ],
+        [
+          "B",
+          "D5"
+        ],
+        [
+          "B",
+          "E5"
+        ],
+        [
+          "W",
+          "F5"
+        ],
+        [
+          "W",
+          "D4"
+        ]
+      ],
+      "solution_move": "E4",
+      "solution_pv": [
+        "E4",
+        "E3",
+        "F4",
+        "F3",
+        "G4",
+        "C4"
+      ],
+      "solution_policy": 0.951191604,
+      "winrate_best": 0.995944883,
+      "winrate_second": 0.00266295881,
+      "score_lead_best": 12.8535855,
+      "score_lead_second": -17.9180511,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "F4",
+          "policy": 0.0114546567,
+          "winrate": 0.000212450998,
+          "winrate_drop": 0.9957324320019999,
+          "refutation_pv": [
+            "E4",
+            "G4",
+            "F2",
+            "G2",
+            "F3"
+          ]
+        },
+        {
+          "move": "C4",
+          "policy": 0.00936209783,
+          "winrate": 0.000314654606,
+          "winrate_drop": 0.995630228394,
+          "refutation_pv": [
+            "E4",
+            "G5",
+            "C3",
+            "F3",
+            "E8"
+          ]
+        },
+        {
+          "move": "E7",
+          "policy": 0.00926711131,
+          "winrate": 7.93270645e-05,
+          "winrate_drop": 0.9958655559355,
+          "refutation_pv": [
+            "E4",
+            "B5",
+            "B4",
+            "G4",
+            "G5"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "C7",
+          "C6",
+          "D5",
+          "E5"
+        ],
+        "takes": [
+          "D7",
+          "D6",
+          "E6",
+          "F5"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-543f0ae29a",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "C7"
+        ],
+        [
+          "B",
+          "F7"
+        ],
+        [
+          "B",
+          "H7"
+        ],
+        [
+          "B",
+          "C6"
+        ],
+        [
+          "B",
+          "B5"
+        ],
+        [
+          "W",
+          "C5"
+        ],
+        [
+          "W",
+          "D5"
+        ],
+        [
+          "W",
+          "E5"
+        ],
+        [
+          "W",
+          "G5"
+        ],
+        [
+          "B",
+          "G4"
+        ],
+        [
+          "W",
+          "C3"
+        ],
+        [
+          "B",
+          "E3"
+        ],
+        [
+          "W",
+          "F3"
+        ],
+        [
+          "W",
+          "G3"
+        ],
+        [
+          "B",
+          "H3"
+        ],
+        [
+          "W",
+          "D2"
+        ],
+        [
+          "W",
+          "E2"
+        ],
+        [
+          "B",
+          "F2"
+        ],
+        [
+          "B",
+          "G2"
+        ]
+      ],
+      "solution_move": "F4",
+      "solution_pv": [
+        "F4",
+        "H4",
+        "H5",
+        "H2",
+        "G7",
+        "G8"
+      ],
+      "solution_policy": 0.959244668,
+      "winrate_best": 0.9935717577,
+      "winrate_second": 0.013345056000000022,
+      "score_lead_best": 6.90678235,
+      "score_lead_second": -9.26738404,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "E4",
+          "policy": 0.0143069262,
+          "winrate": 0.000688141000000031,
+          "winrate_drop": 0.9928836166999999,
+          "refutation_pv": [
+            "F4",
+            "B4",
+            "F5",
+            "E7",
+            "E8"
+          ]
+        },
+        {
+          "move": "H4",
+          "policy": 0.0108286366,
+          "winrate": 0.0002312340000000246,
+          "winrate_drop": 0.9933405236999999,
+          "refutation_pv": [
+            "F4",
+            "B4",
+            "F5",
+            "E7",
+            "E8"
+          ]
+        },
+        {
+          "move": "F5",
+          "policy": 0.00481499219,
+          "winrate": 0.0013351700000000521,
+          "winrate_drop": 0.9922365876999999,
+          "refutation_pv": [
+            "F4",
+            "B4",
+            "E7",
+            "B6",
+            "B7"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "G5",
+          "F3",
+          "G3"
+        ],
+        "takes": [
+          "E3"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-da0bf09b1b",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "W",
+          "C7"
+        ],
+        [
+          "B",
+          "G7"
+        ],
+        [
+          "W",
+          "D4"
+        ],
+        [
+          "B",
+          "F4"
+        ],
+        [
+          "W",
+          "C3"
+        ],
+        [
+          "B",
+          "D3"
+        ],
+        [
+          "W",
+          "E3"
+        ],
+        [
+          "B",
+          "F3"
+        ],
+        [
+          "B",
+          "E2"
+        ]
+      ],
+      "solution_move": "D2",
+      "solution_pv": [
+        "D2",
+        "D7",
+        "D8",
+        "E7",
+        "E8",
+        "F8"
+      ],
+      "solution_policy": 0.889476001,
+      "winrate_best": 0.99220981663,
+      "winrate_second": 0.370088443,
+      "score_lead_best": 5.29909417,
+      "score_lead_second": -0.563175833,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "E4",
+          "policy": 0.101027861,
+          "winrate": 0.04556436399999997,
+          "winrate_drop": 0.94664545263,
+          "refutation_pv": [
+            "D2",
+            "E6",
+            "F5",
+            "F7",
+            "F6"
+          ]
+        },
+        {
+          "move": "E5",
+          "policy": 0.00198290683,
+          "winrate": 0.014670014000000009,
+          "winrate_drop": 0.97753980263,
+          "refutation_pv": [
+            "E4",
+            "D5",
+            "F5",
+            "F7",
+            "F6"
+          ]
+        },
+        {
+          "move": "F5",
+          "policy": 0.000936841534,
+          "winrate": 0.006764671,
+          "winrate_drop": 0.98544514563,
+          "refutation_pv": [
+            "E4",
+            "F7",
+            "F6",
+            "E7",
+            "E5"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "D3"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-d3c61798f8",
+      "board_size": 9,
+      "to_play": "B",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "W",
+          "C6"
+        ],
+        [
+          "B",
+          "D6"
+        ],
+        [
+          "W",
+          "E6"
+        ],
+        [
+          "W",
+          "D5"
+        ],
+        [
+          "B",
+          "E5"
+        ],
+        [
+          "W",
+          "D4"
+        ],
+        [
+          "B",
+          "E4"
+        ],
+        [
+          "B",
+          "D3"
+        ],
+        [
+          "W",
+          "E3"
+        ],
+        [
+          "B",
+          "F3"
+        ],
+        [
+          "B",
+          "D2"
+        ],
+        [
+          "W",
+          "E2"
+        ]
+      ],
+      "solution_move": "D7",
+      "solution_pv": [
+        "D7",
+        "F2",
+        "F6",
+        "C7",
+        "E7",
+        "G3"
+      ],
+      "solution_policy": 0.842696011,
+      "winrate_best": 0.856181632,
+      "winrate_second": 0.151051104,
+      "score_lead_best": 2.28414619,
+      "score_lead_second": -6.75206163,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "F2",
+          "policy": 0.0806144476,
+          "winrate": 0.00569073043,
+          "winrate_drop": 0.85049090157,
+          "refutation_pv": [
+            "D7",
+            "G6",
+            "G7",
+            "H7",
+            "F7"
+          ]
+        },
+        {
+          "move": "F6",
+          "policy": 0.0243727993,
+          "winrate": 0.014291198,
+          "winrate_drop": 0.841890434,
+          "refutation_pv": [
+            "D7",
+            "E7",
+            "F2",
+            "G3",
+            "G2"
+          ]
+        },
+        {
+          "move": "E1",
+          "policy": 0.017671112,
+          "winrate": 0.00292329737,
+          "winrate_drop": 0.85325833463,
+          "refutation_pv": [
+            "D7",
+            "G6",
+            "F6",
+            "G5",
+            "F5"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
+    },
+    {
+      "id": "moku-9x9-7e5514e39c",
+      "board_size": 9,
+      "to_play": "B",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "E7"
+        ],
+        [
+          "W",
+          "C6"
+        ],
+        [
+          "B",
+          "D6"
+        ],
+        [
+          "B",
+          "F6"
+        ],
+        [
+          "B",
+          "B5"
+        ],
+        [
+          "W",
+          "C5"
+        ],
+        [
+          "B",
+          "D5"
+        ],
+        [
+          "W",
+          "E5"
+        ],
+        [
+          "W",
+          "F5"
+        ],
+        [
+          "B",
+          "G5"
+        ],
+        [
+          "B",
+          "H5"
+        ],
+        [
+          "B",
+          "C4"
+        ],
+        [
+          "W",
+          "D4"
+        ],
+        [
+          "W",
+          "G4"
+        ],
+        [
+          "B",
+          "H4"
+        ],
+        [
+          "W",
+          "C3"
+        ],
+        [
+          "W",
+          "G3"
+        ],
+        [
+          "W",
+          "H3"
+        ]
+      ],
+      "solution_move": "B4",
+      "solution_pv": [
+        "B4",
+        "D3",
+        "D7",
+        "B6",
+        "B7",
+        "B3"
+      ],
+      "solution_policy": 0.883899629,
+      "winrate_best": 0.981175725,
+      "winrate_second": 0.0557549093,
+      "score_lead_best": 3.49498371,
+      "score_lead_second": -4.19038689,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "E4",
+          "policy": 0.0379313082,
+          "winrate": 0.0152551173,
+          "winrate_drop": 0.9659206077000001,
+          "refutation_pv": [
+            "B4",
+            "F4",
+            "E3",
+            "E6",
+            "F3"
+          ]
+        },
+        {
+          "move": "C7",
+          "policy": 0.0340981558,
+          "winrate": 0.00280159951,
+          "winrate_drop": 0.97837412549,
+          "refutation_pv": [
+            "B4",
+            "B6",
+            "C4",
+            "E6",
+            "G6"
+          ]
+        },
+        {
+          "move": "B6",
+          "policy": 0.0249953177,
+          "winrate": 0.00357937322,
+          "winrate_drop": 0.97759635178,
+          "refutation_pv": [
+            "B4",
+            "C7",
+            "C4",
+            "E6",
+            "G6"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "B5",
+          "C4"
+        ],
+        "takes": [
+          "C6",
+          "C5"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-b6a1423af8",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "E7"
+        ],
+        [
+          "B",
+          "F7"
+        ],
+        [
+          "B",
+          "D6"
+        ],
+        [
+          "W",
+          "E6"
+        ],
+        [
+          "W",
+          "F6"
+        ],
+        [
+          "B",
+          "G6"
+        ],
+        [
+          "B",
+          "D5"
+        ],
+        [
+          "B",
+          "E5"
+        ],
+        [
+          "W",
+          "F5"
+        ],
+        [
+          "B",
+          "G5"
+        ],
+        [
+          "B",
+          "C4"
+        ],
+        [
+          "W",
+          "D4"
+        ],
+        [
+          "W",
+          "E4"
+        ],
+        [
+          "W",
+          "G4"
+        ],
+        [
+          "W",
+          "C3"
+        ]
+      ],
+      "solution_move": "F4",
+      "solution_pv": [
+        "F4",
+        "B4",
+        "B3",
+        "C7",
+        "H4",
+        "J5"
+      ],
+      "solution_policy": 0.92331934,
+      "winrate_best": 0.99588257037,
+      "winrate_second": 0.005118245000000021,
+      "score_lead_best": 6.10716991,
+      "score_lead_second": -8.48919125,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "C5",
+          "policy": 0.0335727818,
+          "winrate": 0.0015548979999999712,
+          "winrate_drop": 0.9943276723700001,
+          "refutation_pv": [
+            "F4",
+            "F3",
+            "H4",
+            "F5",
+            "B4"
+          ]
+        },
+        {
+          "move": "H5",
+          "policy": 0.0110398615,
+          "winrate": 0.0010665869999999522,
+          "winrate_drop": 0.9948159833700001,
+          "refutation_pv": [
+            "F4",
+            "F3",
+            "D3",
+            "E3",
+            "H4"
+          ]
+        },
+        {
+          "move": "B4",
+          "policy": 0.00781201152,
+          "winrate": 0.0018266160000000031,
+          "winrate_drop": 0.99405595437,
+          "refutation_pv": [
+            "F4",
+            "F3",
+            "H4",
+            "F5",
+            "G2"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "E6",
+          "F6",
+          "F5"
+        ],
+        "takes": []
+      }
+    },
+    {
+      "id": "moku-9x9-81eb356091",
+      "board_size": 9,
+      "to_play": "B",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "W",
+          "F9"
+        ],
+        [
+          "W",
+          "E8"
+        ],
+        [
+          "W",
+          "G8"
+        ],
+        [
+          "W",
+          "F7"
+        ],
+        [
+          "B",
+          "G7"
+        ],
+        [
+          "W",
+          "C6"
+        ],
+        [
+          "W",
+          "D6"
+        ],
+        [
+          "B",
+          "E6"
+        ],
+        [
+          "W",
+          "F6"
+        ],
+        [
+          "B",
+          "G6"
+        ],
+        [
+          "W",
+          "H6"
+        ],
+        [
+          "B",
+          "C5"
+        ],
+        [
+          "B",
+          "D5"
+        ],
+        [
+          "B",
+          "E5"
+        ],
+        [
+          "W",
+          "F5"
+        ],
+        [
+          "W",
+          "G5"
+        ],
+        [
+          "B",
+          "H5"
+        ],
+        [
+          "W",
+          "D4"
+        ],
+        [
+          "B",
+          "E4"
+        ],
+        [
+          "W",
+          "F4"
+        ],
+        [
+          "B",
+          "G4"
+        ],
+        [
+          "B",
+          "H4"
+        ],
+        [
+          "B",
+          "C3"
+        ],
+        [
+          "W",
+          "D3"
+        ],
+        [
+          "B",
+          "E3"
+        ],
+        [
+          "B",
+          "F3"
+        ],
+        [
+          "W",
+          "G3"
+        ],
+        [
+          "W",
+          "H3"
+        ],
+        [
+          "B",
+          "D2"
+        ]
+      ],
+      "solution_move": "H7",
+      "solution_pv": [
+        "H7",
+        "J6",
+        "J7",
+        "H8",
+        "J5",
+        "G2"
+      ],
+      "solution_policy": 0.873022318,
+      "winrate_best": 0.987768708,
+      "winrate_second": 0.112579651,
+      "score_lead_best": 7.61788183,
+      "score_lead_second": -5.55908871,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "E7",
+          "policy": 0.0643657669,
+          "winrate": 0.00689911,
+          "winrate_drop": 0.9808695980000001,
+          "refutation_pv": [
+            "H7",
+            "G2",
+            "H2",
+            "H1",
+            "J2"
+          ]
+        },
+        {
+          "move": "C4",
+          "policy": 0.0118619315,
+          "winrate": 0.00157471354,
+          "winrate_drop": 0.98619399446,
+          "refutation_pv": [
+            "H7",
+            "D7",
+            "C7",
+            "C8",
+            "D8"
+          ]
+        },
+        {
+          "move": "G2",
+          "policy": 0.011204741,
+          "winrate": 0.0123272252,
+          "winrate_drop": 0.9754414828000001,
+          "refutation_pv": [
+            "H7",
+            "H2",
+            "B6",
+            "D7",
+            "E7"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
+    },
+    {
+      "id": "moku-9x9-c1ce288e9d",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "W",
+          "G7"
+        ],
+        [
+          "W",
+          "C6"
+        ],
+        [
+          "B",
+          "D6"
+        ],
+        [
+          "W",
+          "F6"
+        ],
+        [
+          "B",
+          "C5"
+        ],
+        [
+          "W",
+          "D5"
+        ],
+        [
+          "W",
+          "E5"
+        ],
+        [
+          "B",
+          "F5"
+        ],
+        [
+          "B",
+          "C4"
+        ],
+        [
+          "W",
+          "D4"
+        ],
+        [
+          "B",
+          "E4"
+        ],
+        [
+          "B",
+          "D3"
+        ],
+        [
+          "B",
+          "G3"
+        ]
+      ],
+      "solution_move": "E6",
+      "solution_pv": [
+        "E6",
+        "B6",
+        "E3",
+        "E2",
+        "D7",
+        "B7"
+      ],
+      "solution_policy": 0.953882337,
+      "winrate_best": 0.9885194333,
+      "winrate_second": 0.0022255759999999514,
+      "score_lead_best": 4.39448586,
+      "score_lead_second": -18.6308481,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "D7",
+          "policy": 0.0179792568,
+          "winrate": 0.0001268389999999897,
+          "winrate_drop": 0.9883925943,
+          "refutation_pv": [
+            "E6",
+            "E7",
+            "C7",
+            "C8",
+            "G6"
+          ]
+        },
+        {
+          "move": "F4",
+          "policy": 0.0120523786,
+          "winrate": 0.00010312300000003827,
+          "winrate_drop": 0.9884163103,
+          "refutation_pv": [
+            "E6",
+            "G5",
+            "F3",
+            "E8",
+            "D8"
+          ]
+        },
+        {
+          "move": "E7",
+          "policy": 0.00428355532,
+          "winrate": 0.00012187900000004692,
+          "winrate_drop": 0.9883975543,
+          "refutation_pv": [
+            "E6",
+            "D7",
+            "G6",
+            "F7",
+            "C7"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "C6",
+          "D5",
+          "E5",
+          "D4"
+        ],
+        "takes": [
+          "D6"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-e135273794",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "W",
+          "F8"
+        ],
+        [
+          "W",
+          "C7"
+        ],
+        [
+          "B",
+          "E7"
+        ],
+        [
+          "W",
+          "F7"
+        ],
+        [
+          "B",
+          "G7"
+        ],
+        [
+          "W",
+          "E6"
+        ],
+        [
+          "B",
+          "F6"
+        ],
+        [
+          "B",
+          "E5"
+        ],
+        [
+          "B",
+          "G4"
+        ],
+        [
+          "W",
+          "D3"
+        ],
+        [
+          "B",
+          "F3"
+        ]
+      ],
+      "solution_move": "D6",
+      "solution_pv": [
+        "D6",
+        "C4",
+        "D4",
+        "D5",
+        "F5",
+        "G6"
+      ],
+      "solution_policy": 0.914644003,
+      "winrate_best": 0.9877702962,
+      "winrate_second": 0.008818808000000011,
+      "score_lead_best": 5.00659969,
+      "score_lead_second": -8.97504072,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "E8",
+          "policy": 0.0391479582,
+          "winrate": 0.0028951780000000538,
+          "winrate_drop": 0.9848751182,
+          "refutation_pv": [
+            "D6",
+            "B3",
+            "B6",
+            "B7",
+            "C6"
+          ]
+        },
+        {
+          "move": "D7",
+          "policy": 0.023776833,
+          "winrate": 0.002168751999999996,
+          "winrate_drop": 0.9856015442,
+          "refutation_pv": [
+            "D6",
+            "E8",
+            "B5",
+            "B4",
+            "C4"
+          ]
+        },
+        {
+          "move": "G6",
+          "policy": 0.0102273226,
+          "winrate": 0.0027904619999999936,
+          "winrate_drop": 0.9849798342,
+          "refutation_pv": [
+            "D6",
+            "E8",
+            "B5",
+            "H6",
+            "C6"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "E6"
+        ],
+        "takes": []
+      }
+    },
+    {
+      "id": "moku-9x9-8db9880b5b",
+      "board_size": 9,
+      "to_play": "W",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "W",
+          "C7"
+        ],
+        [
+          "B",
+          "G7"
+        ],
+        [
+          "B",
+          "D6"
+        ],
+        [
+          "W",
+          "D5"
+        ],
+        [
+          "B",
+          "E5"
+        ],
+        [
+          "B",
+          "G5"
+        ],
+        [
+          "B",
+          "C4"
+        ],
+        [
+          "B",
+          "D4"
+        ],
+        [
+          "W",
+          "E4"
+        ],
+        [
+          "W",
+          "E3"
+        ],
+        [
+          "W",
+          "G3"
+        ]
+      ],
+      "solution_move": "C5",
+      "solution_pv": [
+        "C5",
+        "C6",
+        "B5",
+        "B6",
+        "B4",
+        "F5"
+      ],
+      "solution_policy": 0.867518246,
+      "winrate_best": 0.88408704,
+      "winrate_second": 0.192084166,
+      "score_lead_best": 2.93036568,
+      "score_lead_second": -3.23074006,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "C6",
+          "policy": 0.0309992842,
+          "winrate": 0.007554676000000038,
+          "winrate_drop": 0.876532364,
+          "refutation_pv": [
+            "C5",
+            "E8",
+            "F8",
+            "F7",
+            "E7"
+          ]
+        },
+        {
+          "move": "E6",
+          "policy": 0.0293532554,
+          "winrate": 0.010613830000000046,
+          "winrate_drop": 0.87347321,
+          "refutation_pv": [
+            "C5",
+            "E8",
+            "F4",
+            "F3",
+            "D7"
+          ]
+        },
+        {
+          "move": "F5",
+          "policy": 0.0283088982,
+          "winrate": 0.03109720599999999,
+          "winrate_drop": 0.8529898340000001,
+          "refutation_pv": [
+            "C5",
+            "F6",
+            "F7",
+            "B6",
+            "D7"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "D5"
+        ],
+        "takes": [
+          "C4",
+          "D4"
+        ]
+      }
+    },
+    {
+      "id": "moku-9x9-0cf8d40a54",
+      "board_size": 9,
+      "to_play": "B",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "B",
+          "D7"
+        ],
+        [
+          "W",
+          "E7"
+        ],
+        [
+          "W",
+          "F7"
+        ],
+        [
+          "B",
+          "E6"
+        ],
+        [
+          "B",
+          "F6"
+        ],
+        [
+          "W",
+          "G6"
+        ],
+        [
+          "B",
+          "D5"
+        ],
+        [
+          "W",
+          "E5"
+        ],
+        [
+          "W",
+          "F5"
+        ],
+        [
+          "B",
+          "E4"
+        ],
+        [
+          "W",
+          "F4"
+        ],
+        [
+          "B",
+          "C3"
+        ]
+      ],
+      "solution_move": "D6",
+      "solution_pv": [
+        "D6",
+        "F3",
+        "G7",
+        "G8",
+        "H7",
+        "H8"
+      ],
+      "solution_policy": 0.875607073,
+      "winrate_best": 0.868224714,
+      "winrate_second": 0.000849786913,
+      "score_lead_best": 4.59039988,
+      "score_lead_second": -19.4318633,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "F3",
+          "policy": 0.0328679942,
+          "winrate": 0.000401170667,
+          "winrate_drop": 0.867823543333,
+          "refutation_pv": [
+            "D6",
+            "D4",
+            "C6",
+            "G3",
+            "B4"
+          ]
+        },
+        {
+          "move": "E3",
+          "policy": 0.022742603,
+          "winrate": 0.00058351787,
+          "winrate_drop": 0.86764119613,
+          "refutation_pv": [
+            "D6",
+            "C6",
+            "F3",
+            "E6",
+            "E2"
+          ]
+        },
+        {
+          "move": "D4",
+          "policy": 0.0196006149,
+          "winrate": 0.000452831767,
+          "winrate_drop": 0.8677718822330001,
+          "refutation_pv": [
+            "D6",
+            "C6",
+            "D8",
+            "E6",
+            "B7"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "E6",
+          "F6"
+        ],
+        "takes": []
+      }
+    },
+    {
+      "id": "moku-9x9-09b87f55bc",
+      "board_size": 9,
+      "to_play": "B",
+      "komi": 6.5,
+      "initial_stones": [
+        [
+          "W",
+          "E7"
+        ],
+        [
+          "B",
+          "F7"
+        ],
+        [
+          "W",
+          "D6"
+        ],
+        [
+          "B",
+          "E6"
+        ],
+        [
+          "W",
+          "F6"
+        ],
+        [
+          "B",
+          "E5"
+        ],
+        [
+          "W",
+          "F5"
+        ],
+        [
+          "W",
+          "E4"
+        ],
+        [
+          "B",
+          "F4"
+        ],
+        [
+          "B",
+          "G4"
+        ]
+      ],
+      "solution_move": "D5",
+      "solution_pv": [
+        "D5",
+        "F8",
+        "G7",
+        "C5",
+        "D4",
+        "C4"
+      ],
+      "solution_policy": 0.958570778,
+      "winrate_best": 0.99823336,
+      "winrate_second": 0.00209890364,
+      "score_lead_best": 10.1718865,
+      "score_lead_second": -16.8281848,
+      "rank_tier": "25k",
+      "tactical_tag": "atari-capture",
+      "traps": [
+        {
+          "move": "G6",
+          "policy": 0.0123133874,
+          "winrate": 0.000269647753,
+          "winrate_drop": 0.997963712247,
+          "refutation_pv": [
+            "D5",
+            "G5",
+            "G7",
+            "H7",
+            "F8"
+          ]
+        },
+        {
+          "move": "D7",
+          "policy": 0.00898310915,
+          "winrate": 0.000385450933,
+          "winrate_drop": 0.9978479090669999,
+          "refutation_pv": [
+            "D5",
+            "E8",
+            "E2",
+            "H5",
+            "H6"
+          ]
+        },
+        {
+          "move": "D4",
+          "policy": 0.00589811942,
+          "winrate": 0.000508960743,
+          "winrate_drop": 0.997724399257,
+          "refutation_pv": [
+            "D5",
+            "E3",
+            "C4",
+            "E5",
+            "H5"
+          ]
+        }
+      ],
+      "source": "human-style self-play, 20 kyu",
+      "verified_by": "katago-400",
+      "goal": {
+        "saves": [
+          "F7",
+          "E6",
+          "E5"
+        ],
+        "takes": [
+          "F6",
+          "F5",
+          "E4"
+        ]
+      }
+    }
+  ]
+}

@@ -114,6 +114,7 @@ export function PlayActions({
   undo,
   pass,
   ask,
+  leave,
   review,
   findRank,
   habits,
@@ -128,6 +129,8 @@ export function PlayActions({
   pass: () => void;
   /** Only against Moku: no help in a game between people. */
   ask?: () => void;
+  /** While a practice line is on the board: put the game itself back. */
+  leave?: () => void;
   review: () => void;
   findRank: () => void;
   habits: () => void;
@@ -143,7 +146,13 @@ export function PlayActions({
   }, [sure]);
   return (
     <>
-      {undo && (
+      {leave && (
+        <button className="primary" onClick={leave}>
+          <Undo2 />
+          Back to game
+        </button>
+      )}
+      {undo && !leave && (
         <button
           className="plain undo"
           aria-label="Undo"
@@ -155,23 +164,25 @@ export function PlayActions({
           <span>Undo</span>
         </button>
       )}
-      <button
-        className={"plain pass" + (sure ? " tinted" : "")}
-        title={sure ? "Tap again to pass" : "Pass turn"}
-        disabled={locked}
-        onClick={() => {
-          if (
-            !sure &&
-            matchMedia("(pointer: coarse), (max-width: 639px)").matches
-          )
-            return setSure(true);
-          setSure(false);
-          pass();
-        }}
-      >
-        <PassIcon />
-        {sure ? "Confirm" : "Pass"}
-      </button>
+      {!leave && (
+        <button
+          className={"plain pass" + (sure ? " tinted" : "")}
+          title={sure ? "Tap again to pass" : "Pass turn"}
+          disabled={locked}
+          onClick={() => {
+            if (
+              !sure &&
+              matchMedia("(pointer: coarse), (max-width: 639px)").matches
+            )
+              return setSure(true);
+            setSure(false);
+            pass();
+          }}
+        >
+          <PassIcon />
+          {sure ? "Confirm" : "Pass"}
+        </button>
+      )}
       <Popup
         className="more"
         trigger={(toggle) => <Icon label="More" icon={Ellipsis} act={toggle} />}

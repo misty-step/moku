@@ -43,7 +43,9 @@ test("markdownToHtml renders tables in scroll wrappers, headings, blockquotes, l
 
 test("the built report leads with the measured tradeoff, not claims of better teaching", () => {
   const page = reportPage();
-  assert.match(page, /Keep Helium/);
+  assert.match(page, /How Moku’s coach is tested/);
+  assert.match(page, /Moku’s coach uses Helium/);
+  assert.doesNotMatch(page, /Keep Helium/);
   assert.match(page, /62% less per try than Neon/);
   assert.match(page, /too small to name a clearer teacher/);
   assert.match(page, /98\.1%.*90\.4%/);
@@ -53,7 +55,7 @@ test("the built report leads with the measured tradeoff, not claims of better te
   assert.match(page, /104 of 104 usable replies grounded/);
   assert.match(page, /Played F3.*KataGo D4/);
   assert.ok(
-    page.indexOf("Keep Helium") < page.indexOf("Full methods and statistics"),
+    page.indexOf("Moku’s coach uses") < page.indexOf("Full methods and statistics"),
   );
 });
 

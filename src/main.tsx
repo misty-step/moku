@@ -17,6 +17,7 @@ import {
   Minimize,
   Plus,
   ScanEye,
+  Undo2,
   UserRound,
   UserRoundCheck,
   Users,
@@ -185,6 +186,8 @@ function App() {
   const [hint, setHint] = useState<{ move: number; reason: string } | null>(
     null,
   );
+  /** A scanned invite is opening: whose colour is whose isn't known yet. */
+  const [joining, setJoining] = useState(!!arrived.join);
   const [, setClock] = useState(0);
   const level = useMemo(() => progress(games, sync.seed), [games, sync.seed]);
   const known = level.games > 0 || !!sync.seed;
@@ -391,6 +394,13 @@ function App() {
     if (!ask.asking) track("moku_asked", { size: p.size, review: !!review });
     ask.toggle();
   }
+  /** A hint is about the game as it stands, so asking for one ends practice. */
+  function hintNow() {
+    if (!ask.asking) return askMoku();
+    work.clear();
+    if (ask.panel.failed) ask.panel.retry();
+    ask.dialogue.show();
+  }
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -408,6 +418,8 @@ function App() {
       } catch (e) {
         setPanel("join");
         throw e;
+      } finally {
+        setJoining(false);
       }
     });
   }, []);
@@ -431,7 +443,7 @@ function App() {
       stones: look.stones,
       account: synced ? "synced" : "guest",
     });
-    if (solo && !done) void moku.rouse();
+    if (solo && !done && !joining) void moku.rouse();
     const screen = () => setFull(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", screen);
     document.addEventListener("pointerdown", unlock);
@@ -535,7 +547,7 @@ function App() {
                     : "";
   // Plain status for everything that isn't Moku talking.
   const status = thread.active
-    ? "Practice · Game unchanged"
+    ? "Practice line"
     : review
         ? review.branch.length
           ? "Variation · " +
@@ -832,14 +844,16 @@ function App() {
       )}
       <Dock
         p={p}
-        turn={turnText}
+        turn={thread.active ? "Practice" : turnText}
         note={
-          solo && !review && !end && p.passes === 1 && !engineThinking
+          thread.active
+            ? "Game unchanged"
+            : solo && !review && !end && p.passes === 1 && !engineThinking
               ? "Moku passed"
               : "Move " + p.moves.length
         }
         over={end}
-        captures={!review}
+        captures={!review && !thread.active}
         coordinates={coordinates}
         toggleCoordinates={settings.toggleCoordinates}
       >
@@ -850,15 +864,22 @@ function App() {
                 Reset
               </button>
             )}
-            <button
-              className="plain tinted"
-              aria-pressed={ask.asking}
-              onClick={askMoku}
-              disabled={p.passes === 2}
-            >
-              <Lightbulb />
-              Ask Moku
-            </button>
+            {thread.active ? (
+              <button className="primary" onClick={ask.close}>
+                <Undo2 />
+                Back to review
+              </button>
+            ) : (
+              <button
+                className="plain tinted"
+                aria-pressed={ask.asking}
+                onClick={askMoku}
+                disabled={p.passes === 2}
+              >
+                <Lightbulb />
+                Ask Moku
+              </button>
+            )}
             <button className="plain" onClick={reset}>
               Done
             </button>
@@ -873,13 +894,14 @@ function App() {
           />
         ) : (
           <>
-            <LookButton look={look} />
+            {!thread.active && <LookButton look={look} />}
             <PlayActions
               p={p}
               locked={locked}
               undo={g.online ? undefined : undo}
               pass={() => void move(-1)}
-              ask={solo ? askMoku : undefined}
+              ask={solo ? hintNow : undefined}
+              leave={thread.active ? ask.close : undefined}
               review={() => analyze()}
               findRank={findRank}
               habits={habits}
@@ -920,8 +942,14 @@ function App() {
         full={full}
         fullscreen={fullscreen}
       />
-      <main inert={sheet} className={space === "play" ? undefined : "study"}>
-        {space === "learn" ? (
+      <main inert={sheet} className={space === "play" && !joining ? undefined : "study"}>
+        {joining ? (
+          <section className="library set-end" role="status">
+            <Moku mood="thinking" />
+            <h1>Joining…</h1>
+            <p>Opening your friend’s game.</p>
+          </section>
+        ) : space === "learn" ? (
           <Learn
             findRank={findRank}
             play={() => visit("play")}
@@ -1010,11 +1038,10 @@ function App() {
                   void fullscreen();
                 }}
               />
-              <a className="eval-link" href="/docs/coach-eval-report">
-                Go coach evaluation
-              </a>
-              <LegalLinks />
-              <p className="version">Moku {version}</p>
+              <LegalLinks>
+                <a href="/docs/coach-eval-report">How Moku’s coach is tested</a>
+                <span className="version">Moku {version}</span>
+              </LegalLinks>
             </>
           )}
           {panel === "games" && (

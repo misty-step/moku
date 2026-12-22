@@ -11,15 +11,6 @@ import { Mini } from "./ui";
 const illustrations: Record<number, Position> = {
   // Corner star point: two edges shelter the first stone.
   0: diagram([".........", ".........", "..x......"]),
-  // Classic ko shape in the center: White at E5 has one liberty at F5.
-  4: diagram([
-    ".........",
-    ".........",
-    ".........",
-    "....xo...",
-    "...xo.o..",
-    "....xo...",
-  ]),
   // Clean settled board: Black owns the left, White owns the right, neutral center.
   5: diagram([
     "...x.o...",
@@ -37,6 +28,7 @@ const illustrations: Record<number, Position> = {
 const chapters = [
   {
     title: "The first stone",
+    example: 3,
     text: [
       "Go is a game of space. You play Black and move first. Take turns placing one stone on an empty crossing of two lines. Once played, a stone stays put unless it’s captured.",
       "Try a corner first. Two edges already shelter you there. To surround the same space in the middle, you’d need stones on all four sides.",
@@ -70,6 +62,7 @@ const chapters = [
   },
   {
     title: "The fight that repeats",
+    example: 4,
     text: [
       "Sometimes a capture leaves the capturing stone with just one liberty. Taking it right back would put the board exactly as it was. This is called ko.",
       "In Moku you can’t recreate any earlier board position. Play elsewhere first. A threat in another corner might persuade your opponent to answer, changing the position so you can take back.",
@@ -103,7 +96,7 @@ export function Learn({
     localStorage.chapter = String(i);
   }
   const l = chapter.example === undefined ? null : exercises[chapter.example];
-  const boardPos = l ? l.start : (illustrations[page] ?? illustrations[0]);
+  const boardPos = illustrations[page] ?? l!.start;
   if (l && practising) {
     const back = { label: "Back to the lesson", act: () => practise(false) };
     return (
@@ -151,7 +144,16 @@ export function Learn({
             </div>
           </div>
           <div className="chapter-board">
-            <Mini pos={boardPos} finish={table.finish} large />
+            {l ? (
+              <button
+                aria-label="Try this position on the board"
+                onClick={() => practise(true)}
+              >
+                <Mini pos={boardPos} finish={table.finish} large />
+              </button>
+            ) : (
+              <Mini pos={boardPos} finish={table.finish} large />
+            )}
           </div>
         </div>
         <div className="chapter-body" key={page}>

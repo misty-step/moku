@@ -564,6 +564,9 @@ p,
 .move {
   margin-left: 3px;
 }
+.dock .primary {
+  white-space: nowrap;
+}
 .dock > i {
   height: 20px;
   width: 1px;
@@ -1560,6 +1563,12 @@ h3.verdict {
   dialog {
     width: min(380px, 100%);
   }
+  @media (max-width: 639px) {
+    dialog {
+      width: 100%;
+      border: 0;
+    }
+  }
   .dock {
     font-size: 14px;
     gap: 4px;
@@ -1598,6 +1607,25 @@ h3.verdict {
     --pad-x: 20px;
     --pad-top: 16px;
     padding: var(--pad-top) var(--pad-x) 32px;
+  }
+}
+/* A sentence and a full row of 44px links fit above the board, so nothing
+   moves when they go. */
+@media (max-width: 639px) and (min-height: 561px) {
+  :root {
+    --across: 130px;
+  }
+  .table:not(.with-insight) .across {
+    --says: 4;
+  }
+}
+@media (max-width: 639px) and (min-height: 561px) and (max-height: 779px) {
+  :root {
+    --across: 116px;
+    --dock: 60px;
+  }
+  .table:not(.with-insight, .puzzle) .across {
+    padding-block: 2px;
   }
 }
 @media (max-width: 355px) {
@@ -2090,7 +2118,7 @@ h3 {
   height: 156px;
   flex: none;
 }
-.chapter-board .mini {
+.chapter-board :is(button, .mini) {
   width: 100%;
   height: 100%;
 }
@@ -2263,13 +2291,7 @@ h3 {
     font-size: 15px;
   }
   .across {
-    min-height: 100px;
-  }
-  @media (min-height: 780px) and (max-width: 480px) {
-    .table:not(.with-insight) .across {
-      --says: 4;
-      min-height: 122px;
-    }
+    min-height: var(--across);
   }
   .moku {
     width: 37px;
@@ -2309,9 +2331,6 @@ h3 {
     gap: 6px;
     padding: 8px 12px;
   }
-  .insight summary {
-    font-size: 12px;
-  }
   .insight footer {
     gap: 4px;
   }
@@ -2326,12 +2345,16 @@ h3 {
   margin: 0 0 2px;
 }
 .preferences {
-  padding-bottom: 6px;
+  padding-bottom: 2px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 2px;
+  margin-bottom: 0;
 }
 .preferences .swatches {
   margin-bottom: 8px;
+}
+.preferences .swatches:has(.room-chip) {
+  margin-bottom: 0;
+  grid-template-columns: repeat(6, 1fr);
 }
 .preferences .swatches button {
   padding: 6px 2px;
@@ -2441,4 +2464,7 @@ article .legal-links {
   border-top: 1px solid var(--line);
   padding-top: 0;
   margin-top: 4px;
+}
+article .legal-links .version {
+  align-self: center;
 }

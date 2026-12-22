@@ -66,12 +66,23 @@ try {
         path: dir + "/read-" + width + "-" + colorScheme + ".png",
       });
       console.log(width, colorScheme, JSON.stringify(state));
-      assert(state.overflow.every((n) => n <= 0));
+      // On an upright phone the read is part of the page, which scrolls under
+      // the board; everywhere else it fits. Nothing ever runs sideways.
+      const phone = width < 640;
+      const [across, down, inside] = state.overflow;
+      assert(across <= 0 && inside <= 0 && (phone || down <= 0));
       assert(
         state.dock.bottom <= height &&
           state.panel.right <= width &&
-          state.panel.bottom <= height,
+          (phone || state.panel.bottom <= height),
       );
+      if (phone)
+        assert(
+          await page
+            .locator(".insight")
+            .evaluate((e) => e.scrollHeight <= e.clientHeight + 1),
+          "The phone panel hides part of itself",
+        );
       assert(
         width < 640
           ? state.panel.top >= state.dock.bottom

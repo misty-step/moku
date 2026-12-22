@@ -258,7 +258,7 @@ try {
 
   // A hint is the engine's read of the current position.
   await click(p, "More", "Ask Moku for a hint");
-  await reads.first().waitFor();
+  await p.locator(".insight .hint-first").waitFor();
   await click(p, "Show territory");
   await p.locator(".board .land.est").nth(3).waitFor();
   await shot(p, "hint");
@@ -423,7 +423,7 @@ try {
       .locator(".insight .pv")
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   );
-  await shot(phone, "mobile-hint");
+  await shot(phone, "mobile-hint", true);
   await click(phone, "Close Moku’s read");
 
   // The account is visible from the first screen. A guest signs in with a

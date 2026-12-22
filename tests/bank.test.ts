@@ -10,6 +10,7 @@ import {
   tierOrder,
   words,
 } from "../src/bank";
+import { point } from "../src/geometry";
 import { group, play } from "../src/go";
 
 const dir = "data/puzzles/";
@@ -73,6 +74,26 @@ test("a hint, a wrong move, a trap and the answer each say something different",
   assert.equal(region(0, 9), "in the upper left");
   assert.equal(region(40, 9), "in the centre");
   assert.equal(region(18 * 19 + 9, 19), "along the bottom");
+});
+
+test("a newcomer has puzzles at their level, and every goal is concrete and true", () => {
+  // Moku greets a new player at 24 kyu.
+  assert(bank.filter((p) => tierOrder(p.verified!.tier) <= -24).length >= 15);
+  assert(tierOrder(bank[0].verified!.tier) <= -24, "The list starts there");
+  assert.deepEqual(bank.map((p) => p.number), bank.map((_, i) => i + 1));
+  for (const p of bank) {
+    assert.match(
+      p.task!,
+      /^(Capture|Save|Trap) (the|\d+) (black|white) stones? at [A-T]\d+$|^Connect (Black|White)’s groups$|^Keep (Black|White) about (a point|\d+ points) ahead$|^Win about (a point|\d+ points) for (Black|White)$/,
+      p.id,
+    );
+    const taken = play(p.start, p.targets[0])!.captures[p.start.turn - 1];
+    const says = /^Capture (the|\d+)/.exec(p.task!)?.[1];
+    assert.equal(says === "the" ? 1 : +(says ?? 0), taken, p.id);
+    // Naming the stones never gives the answer away.
+    const named = / at ([A-T]\d+)/.exec(p.task!)?.[1];
+    assert.notEqual(named, point(p.targets[0], p.start.size), p.id);
+  }
 });
 
 test("later drops may bring new ranks and themes without new code", () => {

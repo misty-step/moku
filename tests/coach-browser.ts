@@ -63,7 +63,7 @@ try {
   await click("Ask Moku for a hint");
   assert.equal(
     await badge.innerText(),
-    "Thinking…",
+    "Reading…",
     "Explicit Ask has no debounce",
   );
   await click("Close Moku’s read");

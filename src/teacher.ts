@@ -137,6 +137,12 @@ export async function streamGloss(
       });
       return text;
     }
+    // Chrome on HTTP/3 often logs a stream read by hand as aborted, even after
+    // its last byte. A copy read to the end by the browser itself closes cleanly.
+    const drained = response
+      .clone()
+      .text()
+      .catch(() => {});
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buf = "";
@@ -186,6 +192,7 @@ export async function streamGloss(
         }
       }
     }
+    await drained;
     if (!sawDone) handlers.onDone?.(finalText);
     return finalText;
   } catch {

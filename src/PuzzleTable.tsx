@@ -122,7 +122,10 @@ export function PuzzleTable({
         </span>
         <div className="speech">
           <div className="byline">
-            <strong>{puzzle.name ?? color(start.turn) + " to play"}</strong>
+            <strong>
+              {puzzle.name ??
+                `Puzzle ${puzzle.number} · ${color(start.turn)} to play`}
+            </strong>
             {solved && (
               <span className="solved-badge">
                 <Check /> Solved

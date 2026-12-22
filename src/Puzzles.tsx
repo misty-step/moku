@@ -75,13 +75,13 @@ function Card({
     >
       <Mini pos={puzzle.start} finish={finish} large />
       <span>
-        <strong>{puzzle.name ?? color(puzzle.start.turn) + " to play"}</strong>
-        <small>{v ? themeName(v.theme) : puzzle.task}</small>
-        {v && (
-          <small>
-            {sizeLabel(puzzle.start.size)} · {tierName(v.tier)}
-          </small>
-        )}
+        {v && <small>Puzzle {puzzle.number}</small>}
+        <strong>{v ? puzzle.task : puzzle.name}</strong>
+        <small>
+          {v
+            ? `${color(puzzle.start.turn)} to play · ${sizeLabel(puzzle.start.size)} · ${tierName(v.tier)}`
+            : puzzle.task}
+        </small>
         {solved && (
           <span className="solved-badge">
             <Check /> Solved
@@ -148,7 +148,7 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
       <PuzzleTable
         key={current.id}
         puzzle={current}
-        place={`${at + 1} of ${set.length}`}
+        place={set === all || set.length === all.length ? undefined : `${at + 1} of ${set.length}`}
         solved={solved.has(current.id)}
         solve={solve}
         next={{
@@ -226,6 +226,10 @@ export function Puzzles({ games, table }: { games: Game[]; table: Table }) {
       </div>
       {!mine && all.length > 0 && (
         <>
+          <p>
+            Easiest first. Ranks are KataGo’s estimate of who would find the
+            move.
+          </p>
           <div className="filters">
             {keys.map((k) => {
               const { label, of, name, order } = facets[k];

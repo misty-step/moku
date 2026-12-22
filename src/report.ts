@@ -324,9 +324,9 @@ function dashboard(data: ReportData) {
   };
   return `<div class="spread">
     <section>
-      <p class="eyebrow">Go coach evaluation · ${s.nPositions} positions · <time>${escapeHtml(data.generated_at.slice(0, 10))}</time></p>
-      <h1>${chosen === base ? "Keep" : "Choose"} ${modelLabel(chosen.model)}.</h1>
-      <p class="lead">${
+      <p class="eyebrow">Open results · ${s.nPositions} positions · <time>${escapeHtml(data.generated_at.slice(0, 10))}</time></p>
+      <h1>How Moku’s coach is tested.</h1>
+      <p class="lead">We gave two language models the same ${s.nPositions} positions and checked every reply against KataGo. Moku’s coach uses ${modelLabel(chosen.model)}. ${
         chosen.meanCostUsd < other.meanCostUsd &&
         chosen.medianMs < other.medianMs
           ? `${modelLabel(chosen.model)} cost ${Math.round((1 - chosen.meanCostUsd / other.meanCostUsd) * 100)}% less per try than ${modelLabel(other.model)}. The median wait was ${((other.medianMs - chosen.medianMs) / 1000).toFixed(1)} seconds shorter.`

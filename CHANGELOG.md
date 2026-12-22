@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.16.0
+
+On a phone, Moku's coaching is no longer cut off: the board stays in view and
+every follow-up, the question box and your replies left are there to tap. New
+players get puzzles at their level, each with a number and a goal such as
+“Capture 2 white stones at D4”. Friends who open an invite see “Joining…” until their
+colour is known.
+
+- Puzzle ranks are measured with KataGo's human-style network. “10 kyu” had been
+  a default on 208 of 221 puzzles. `scripts/puzzles.ts` grades files, names goals
+  and makes beginner puzzles.
+- A hint asked for during practice ends practice and answers. **Back to game** is
+  beside the board for as long as a practice line is on it.
+- `/api/moku/explain` was read to its end, but Chrome on HTTP/3 still logged about
+  half of those streams as `ERR_ABORTED`. A cloned body drained by the browser
+  closes cleanly.
+- 44px coach controls and links on phones; side sheets span the full width;
+  Settings fits one phone screen. Lessons 1 and 5 have boards to try.
+- The coach test results open with what was tested, not an operator's verdict.
+
 ## 0.15.0
 
 Puzzles are now 221 positions checked by KataGo, on 9 × 9, 13 × 13 and 19 × 19.

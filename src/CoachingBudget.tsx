@@ -144,9 +144,13 @@ export function CoachingBudget({
       )}
       <div className="budget-current">
         <div className="budget-heading">
-          <strong>
-            {name[plan]} {plan === "free" ? "coaching" : "· replies used"}
-          </strong>
+          {surface === "insight" && plan === "free" ? (
+            <Usage status={status} />
+          ) : (
+            <strong>
+              {name[plan]} {plan === "free" ? "coaching" : "· replies used"}
+            </strong>
+          )}
           {account ? (
             <span>
               {plan === "free" ? "$0" : `$${plans[plan].priceUsd}/mo`}
@@ -157,7 +161,9 @@ export function CoachingBudget({
             </button>
           )}
         </div>
-        <Usage status={status} />
+        {!(surface === "insight" && plan === "free") && (
+          <Usage status={status} />
+        )}
         {account && plan === "master" && (
           <>
             <span>

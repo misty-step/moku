@@ -76,11 +76,12 @@
   }
 }
 
-/* Phones: keep the scrubber & dock glued right under
-   the board at full width while Ask Moku sits cleanly underneath. */
+/* Phones: the read is part of the page, never a box that scrolls inside it.
+   The board and its controls stay put under the top bar while the words pass
+   beneath them. */
 @media (max-width: 639px) {
   .table.with-insight {
-    --board-width: min(calc(100vw - 32px), max(244px, calc(100dvh - 526px)));
+    --board-width: min(calc(100vw - 32px), max(244px, calc(100dvh - 562px)));
     width: min(calc(100vw - 32px), 520px);
     scroll-margin-top: 52px;
   }
@@ -91,43 +92,71 @@
     min-height: 50px;
     padding: 2px 0 6px;
   }
+  /* The read says it in full just below. */
+  .table.with-insight .across :is(.says, .says + .cue) {
+    display: none;
+  }
   .table.with-insight .speech {
     min-height: 44px;
   }
   .table.with-insight .board {
+    position: sticky;
+    top: 56px;
+    z-index: 2;
     width: var(--board-width);
     margin-inline: auto;
+  }
+  .table.with-insight .board::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -4px -100vw -52px;
+    background: var(--room), var(--bg);
+    background-attachment: fixed;
   }
   .table.with-insight .scrubber {
     margin: 6px -6px -4px;
   }
   .table.with-insight .dock {
+    position: sticky;
+    top: calc(var(--board-width) + 58px);
+    z-index: 3;
     min-height: 46px;
     padding-top: 2px;
     margin-right: 0;
   }
   .table.with-insight .insight {
-    max-height: max(
-      196px,
-      calc(100dvh - var(--board-width) - 246px - env(safe-area-inset-bottom))
-    );
-    padding: 10px 12px 12px;
-    gap: 7px;
-  }
-  .table.with-insight:has(.scrubber) .insight {
-    max-height: max(
-      196px,
-      calc(100dvh - var(--board-width) - 284px - env(safe-area-inset-bottom))
-    );
+    overflow: visible;
+    padding: 10px 12px;
+    gap: 6px;
   }
   .table.with-insight .variation-player {
     padding: 7px 9px;
     gap: 5px;
   }
-  .table.with-insight .pv-step {
-    min-height: 26px;
-    padding: 2px 6px 2px 5px;
-    font-size: 12px;
+  .insight
+    :is(
+      .step-btn,
+      .pv-step,
+      .prompts button,
+      .composer button,
+      .return-read,
+      .budget-heading button,
+      footer button,
+      details button
+    ) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .insight summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    font-size: 13px;
+  }
+  .table.with-insight .follow {
+    scroll-margin-block: calc(var(--board-width) + 114px) 76px;
   }
 }
 
@@ -256,9 +285,6 @@
     font-size: 13px;
     margin-left: auto;
     padding-inline: 8px;
-  }
-  .follow {
-    scroll-margin-block: 14px;
   }
 }
 .game-review {

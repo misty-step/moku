@@ -2,10 +2,11 @@
 // joined into one list, so a new drop from scripts/generate_moku_puzzles_katago.py
 // needs no code. `tests/bank.test.ts` replays every line in every file.
 import { point, pointIndex } from "./geometry";
-import { initial, refusal, rulesOf } from "./go";
+import { group, initial, refusal, rulesOf } from "./go";
+import { moveEffects } from "./tactics";
 import { color, type Puzzle } from "./study";
 import { about } from "./teacher";
-import type { Size } from "./types";
+import type { Position, Size } from "./types";
 
 /** One puzzle as the generator writes it. Chances and leads are the solver's. */
 interface Entry {
@@ -23,6 +24,34 @@ interface Entry {
   rank_tier: string;
   tactical_tag: string;
   traps: { move: string; winrate: number; refutation_pv: string[] }[];
+  /** Stones that live or die by the answer, from KataGo's ownership after it
+   * and after the most tempting mistake. Written by scripts/puzzles.ts. */
+  goal?: { saves: string[]; takes: string[] };
+}
+
+/** What the answer is for: the stones at stake, never the point to play. */
+function goal(start: Position, answer: number, e: Entry) {
+  const me = color(start.turn);
+  const now = moveEffects(start, answer);
+  const at = (stones: number[]) => {
+    const whose = color(start.board[stones[0]]).toLowerCase();
+    const n = stones.length;
+    return `${n === 1 ? "the" : n} ${whose} stone${n === 1 ? "" : "s"} at ${point(stones[0], start.size)}`;
+  };
+  /** The biggest chain among the stones KataGo sees change hands. */
+  const chain = (names: string[] = []) =>
+    names
+      .map((v) => group(start, pointIndex(v, start.size)!).stones)
+      .sort((a, b) => b.length - a.length)[0];
+  if (now?.captured.length) return "Capture " + at(now.captured);
+  const saved = chain(e.goal?.saves);
+  if (saved) return "Save " + at(saved);
+  const taken = chain(e.goal?.takes);
+  if (taken) return "Trap " + at(taken);
+  if (now && now.connects > 1) return `Connect ${me}’s groups`;
+  if (e.score_lead_best > 0 && e.score_lead_second < 0)
+    return `Keep ${me} ${about(e.score_lead_best)} ahead`;
+  return `Win ${about(e.score_lead_best - e.score_lead_second)} for ${me}`;
 }
 
 const themes: Record<string, string> = {
@@ -36,10 +65,10 @@ const themes: Record<string, string> = {
   ko: "Ko",
 };
 export const themeName = (tag: string) => themes[tag] ?? tag;
-/** "10 kyu" for 10k, "3 dan and up" for 3d+. */
+/** "10 kyu" for 10k, "1 dan and up" for 1d+. */
 export const tierName = (tier: string) =>
   tier.replace("k", " kyu").replace("d", " dan").replace("+", " and up");
-/** Weakest first: 25k, 10k, 1k, 1d, 3d+. */
+/** Weakest first: 25k, 10k, 1k, 1d+. */
 export const tierOrder = (tier: string) =>
   parseInt(tier) * (tier.includes("d") ? 1 : -1);
 export const themeOrder = (tag: string) => {
@@ -59,6 +88,7 @@ export function parse(file: { puzzles: unknown[] }): Puzzle[] {
       id: e.id,
       start,
       targets: [at(e.solution_move)],
+      task: goal(start, at(e.solution_move), e),
       verified: {
         tier: e.rank_tier,
         theme: e.tactical_tag,
@@ -84,7 +114,7 @@ export function arrange(puzzles: Puzzle[]) {
       tierOrder(a.verified!.tier) - tierOrder(b.verified!.tier) ||
       a.start.size - b.start.size ||
       b.verified!.obvious - a.verified!.obvious,
-  );
+  ).map((p, i) => ({ ...p, number: i + 1 }));
 }
 
 let bank: Promise<Puzzle[]> | undefined;
@@ -140,15 +170,14 @@ export function words(
   switch (say) {
     case "task":
       return (
-        puzzle.task ??
-        `Find ${me}’s best move. One point is clearly better than all the others.`
+        puzzle.task + (v ? ". One point is clearly better than the rest." : "")
       );
     case "hint":
       return v
         ? `Theme: ${themeName(v.theme).toLowerCase()}. Look ${region(puzzle.targets[0], start.size)}.`
         : `${puzzle.lesson} Look ${region(puzzle.targets[0], start.size)}.`;
     case "point":
-      return `Play ${puzzle.targets.map(name).join(" or ")}, ringed on the board.`;
+      return `Play ${name(puzzle.targets[0])}, ringed on the board.`;
     case "wrong":
       return v
         ? `${name(at)} leaves the best move for ${them}. Another point does much more. Look again, or take a hint.`

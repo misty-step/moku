@@ -38,6 +38,13 @@ about its play or its advice is hand-written.
   separately for each account. `scripts/generate_moku_puzzles_katago.py` makes
   more on a Colab GPU: put its JSON file in `data/puzzles/` and run `npm test`,
   which replays every line. The list loads when Puzzles opens, not with the board.
+  A puzzle's rank is the weakest one whose players find the answer at least half
+  the time, by KataGo's human-style network. That network knows nobody weaker than
+  20 kyu, so 25 kyu is graded with the same flattened choice Moku plays with at
+  that rank. Goals such as “Save 4 black stones at C3” come from the rules and from
+  KataGo's ownership after the answer and after the most tempting mistake. Run
+  `npx tsx scripts/puzzles.ts label` over a new file (the script's first lines say
+  how to start the engine); `… beginner` makes the easy ones.
 - **Your habits.** In Account or after a game, open your recent patterns for
   free. The first three finished games against Moku or friends unlock the
   comparison. A shared board has no single owner of the moves. D1 stores a
@@ -90,7 +97,7 @@ about its play or its advice is hand-written.
   needs `OPENROUTER_API_KEY`; without it Moku plays and reads but does not
   speak. The coaching model is `COACH_MODEL`, by default `google/gemini-helium`,
   chosen by the benchmark in [`docs/coach-eval-report.md`](docs/coach-eval-report.md)
-  (served by the app in Settings → Go coach evaluation, or at `/docs/coach-eval-report`);
+  (served by the app in Settings → How Moku’s coach is tested, or at `/docs/coach-eval-report`);
   Claude Haiku and Sonnet are refused whatever the variable says. Every uncached
   coaching request is fronted by a fast System 1 guardrail (`liquid/d1.3-ultra`
   on OpenRouter Decisions, `output_tokens = 0`) that blocks off-topic requests,
@@ -202,6 +209,9 @@ With the local Worker running:
   Name widths (`390 1280`) to run only those.
 - `npx tsx tests/puzzles-browser.ts` solves, fails and finishes real puzzles,
   checks pass wording and New game, on desktop and phone in both themes.
+- `npx tsx tests/coach-sheet.ts` joins a slow invite as White, asks for hints in
+  and out of practice, measures the phone coach panel and sheets, and tries the
+  lesson boards, on desktop and phone in both themes.
 - `npm run test:engine` has Moku play itself at two ranks and checks the games
   are legal, end by two passes and go to the stronger rank.
 - `npm run test:evals` runs deterministic unit tests for the eval statistical

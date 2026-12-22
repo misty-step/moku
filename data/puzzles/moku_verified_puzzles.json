@@ -76,7 +76,7 @@
       "score_lead_best": 7.31,
       "score_lead_second": -12.81,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -123,7 +123,17 @@
         }
       ],
       "source": "template:corner_net_geta",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G6",
+          "H5"
+        ],
+        "takes": [
+          "G7",
+          "H6"
+        ]
+      }
     },
     {
       "id": "moku-13x13-514d8b3bcd",
@@ -249,7 +259,11 @@
         }
       ],
       "source": "template:connect_under_monkey",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-19x19-7788254fed",
@@ -320,7 +334,7 @@
       "score_lead_best": 21.93,
       "score_lead_second": -0.26,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -367,7 +381,13 @@
         }
       ],
       "source": "template:corner_net_geta",
-      "verified_by": "katago-hv-300"
+      "verified_by": "katago-hv-300",
+      "goal": {
+        "saves": [
+          "C4"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-19x19-02d33d2bab",
@@ -489,7 +509,11 @@
         }
       ],
       "source": "template:connect_under_monkey",
-      "verified_by": "katago-hv-300"
+      "verified_by": "katago-hv-300",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a824e24553",
@@ -624,7 +648,7 @@
       "score_lead_best": 3.48,
       "score_lead_second": -2.92,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -671,7 +695,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-2d424ef2e9",
@@ -822,7 +850,7 @@
       "score_lead_best": 17.35,
       "score_lead_second": -1.11,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -869,7 +897,19 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "E6",
+          "E5",
+          "C4"
+        ],
+        "takes": [
+          "D5",
+          "D4",
+          "E4"
+        ]
+      }
     },
     {
       "id": "moku-9x9-bfe9e532b4",
@@ -948,7 +988,7 @@
       "score_lead_best": 0.17,
       "score_lead_second": -2.59,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -995,7 +1035,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-f3e4a32b56",
@@ -1062,7 +1106,7 @@
       "score_lead_best": 5.83,
       "score_lead_second": -2.53,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -1109,7 +1153,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-62940127c6",
@@ -1196,7 +1244,7 @@
       "score_lead_best": 7.66,
       "score_lead_second": -0.62,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -1243,7 +1291,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-8438111544",
@@ -1358,7 +1410,7 @@
       "score_lead_best": 6.1,
       "score_lead_second": -5.1,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "15k",
       "tactical_tag": "ladder-net",
       "traps": [
         {
@@ -1405,7 +1457,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-1791800f92",
@@ -1564,7 +1620,7 @@
       "score_lead_best": 0.49,
       "score_lead_second": -5.46,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -1611,7 +1667,14 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C5",
+          "D5"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-10b01ad261",
@@ -1686,7 +1749,7 @@
       "score_lead_best": 5.39,
       "score_lead_second": 0.26,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -1719,7 +1782,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-57373f55d2",
@@ -1882,7 +1949,7 @@
       "score_lead_best": 5.45,
       "score_lead_second": 1.58,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -1929,7 +1996,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-3ee19448a4",
@@ -2000,7 +2071,7 @@
       "score_lead_best": 8.94,
       "score_lead_second": -1.41,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -2047,7 +2118,16 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G6",
+          "H6"
+        ],
+        "takes": [
+          "F8"
+        ]
+      }
     },
     {
       "id": "moku-9x9-9c5cdcb1db",
@@ -2138,7 +2218,7 @@
       "score_lead_best": 4.47,
       "score_lead_second": -5.05,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -2184,7 +2264,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-fd3ba230ba",
@@ -2243,7 +2327,7 @@
       "score_lead_best": 0.37,
       "score_lead_second": -4.59,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -2290,7 +2374,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-f8d47d3d65",
@@ -2425,7 +2513,7 @@
       "score_lead_best": 4.5,
       "score_lead_second": -1.3,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -2472,7 +2560,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H8"
+        ],
+        "takes": [
+          "G8"
+        ]
+      }
     },
     {
       "id": "moku-9x9-93873df71b",
@@ -2619,7 +2715,7 @@
       "score_lead_best": 5.2,
       "score_lead_second": -1.19,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -2666,7 +2762,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-0c2bf873c0",
@@ -2761,7 +2861,7 @@
       "score_lead_best": 1.14,
       "score_lead_second": -2.12,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -2808,7 +2908,14 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "F7",
+          "G6"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-0c11b56c3a",
@@ -2927,7 +3034,7 @@
       "score_lead_best": 3.08,
       "score_lead_second": -0.3,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -2974,7 +3081,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-e239b5199e",
@@ -3105,7 +3216,7 @@
       "score_lead_best": 2.16,
       "score_lead_second": -3.23,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -3152,7 +3263,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-f0fac552ad",
@@ -3231,7 +3346,7 @@
       "score_lead_best": 1.14,
       "score_lead_second": -1.79,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -3263,7 +3378,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-179a5249a3",
@@ -3330,7 +3449,7 @@
       "score_lead_best": 0.65,
       "score_lead_second": -1.12,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -3377,7 +3496,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-fdc94e30f7",
@@ -3500,7 +3623,7 @@
       "score_lead_best": 2.56,
       "score_lead_second": -0.67,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -3547,7 +3670,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G8"
+        ],
+        "takes": [
+          "G5"
+        ]
+      }
     },
     {
       "id": "moku-9x9-5712396afc",
@@ -3626,7 +3757,7 @@
       "score_lead_best": 3.56,
       "score_lead_second": 0.12,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -3673,7 +3804,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-d6c62a6de2",
@@ -3752,7 +3887,7 @@
       "score_lead_best": -0.2,
       "score_lead_second": -3.3,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -3785,7 +3920,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a65d2f655a",
@@ -3896,7 +4035,7 @@
       "score_lead_best": 1.67,
       "score_lead_second": -1.57,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -3942,7 +4081,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "E9"
+        ]
+      }
     },
     {
       "id": "moku-9x9-6b50ec7009",
@@ -4085,7 +4230,7 @@
       "score_lead_best": 1.1,
       "score_lead_second": -2.46,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -4132,7 +4277,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "B7"
+        ]
+      }
     },
     {
       "id": "moku-9x9-81fecefb3d",
@@ -4211,7 +4362,7 @@
       "score_lead_best": 2.42,
       "score_lead_second": -0.13,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -4244,7 +4395,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-dd8d59bc1d",
@@ -4362,7 +4517,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-ed051e2aa1",
@@ -4517,7 +4676,7 @@
       "score_lead_best": 4.4,
       "score_lead_second": 1.54,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -4550,7 +4709,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-42c3108782",
@@ -4653,7 +4816,7 @@
       "score_lead_best": 1.72,
       "score_lead_second": -0.98,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -4699,7 +4862,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-e6431a139e",
@@ -4889,7 +5056,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-75a2cd1f99",
@@ -5032,7 +5203,7 @@
       "score_lead_best": 11.78,
       "score_lead_second": -0.1,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -5079,7 +5250,17 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "E6",
+          "C4"
+        ],
+        "takes": [
+          "D4",
+          "E4"
+        ]
+      }
     },
     {
       "id": "moku-9x9-18a7341a9b",
@@ -5150,7 +5331,7 @@
       "score_lead_best": 1.8,
       "score_lead_second": -5.07,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -5197,7 +5378,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-cb0fd237b1",
@@ -5308,7 +5493,7 @@
       "score_lead_best": 2.77,
       "score_lead_second": -1.96,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -5354,7 +5539,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-c4571243af",
@@ -5453,7 +5642,7 @@
       "score_lead_best": 2.89,
       "score_lead_second": -2.87,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -5500,7 +5689,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-24b92a8346",
@@ -5567,7 +5760,7 @@
       "score_lead_best": 2.25,
       "score_lead_second": -0.01,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -5614,7 +5807,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-e0f34c4def",
@@ -5689,7 +5886,7 @@
       "score_lead_best": 0.6,
       "score_lead_second": -0.69,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -5735,7 +5932,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-427b18bd31",
@@ -5802,7 +6003,7 @@
       "score_lead_best": 2.99,
       "score_lead_second": 0.17,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -5849,7 +6050,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-39160c96d3",
@@ -5932,7 +6137,7 @@
       "score_lead_best": 9.63,
       "score_lead_second": 1.46,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -5979,7 +6184,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-ba92d77af2",
@@ -6086,7 +6295,7 @@
       "score_lead_best": 3.23,
       "score_lead_second": 0.25,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -6132,7 +6341,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-e02d470491",
@@ -6271,7 +6484,7 @@
       "score_lead_best": 3.2,
       "score_lead_second": -0.08,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -6318,7 +6531,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-9c1105620b",
@@ -6445,7 +6662,7 @@
       "score_lead_best": 3.08,
       "score_lead_second": -1.39,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -6492,7 +6709,14 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "C6",
+          "B5"
+        ]
+      }
     },
     {
       "id": "moku-9x9-783c5e4994",
@@ -6551,7 +6775,7 @@
       "score_lead_best": 6.43,
       "score_lead_second": 0.2,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -6597,7 +6821,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-3b053b0064",
@@ -6759,7 +6987,19 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "D8",
+          "E8",
+          "F8",
+          "C7",
+          "C6"
+        ],
+        "takes": [
+          "B8"
+        ]
+      }
     },
     {
       "id": "moku-9x9-9ea95677b3",
@@ -6826,7 +7066,7 @@
       "score_lead_best": 2.75,
       "score_lead_second": -0.61,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -6873,7 +7113,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-fbadbd6bd5",
@@ -6980,7 +7224,7 @@
       "score_lead_best": 3.97,
       "score_lead_second": 0.22,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -7013,7 +7257,20 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H7",
+          "G6",
+          "J6",
+          "H5",
+          "G4",
+          "G3"
+        ],
+        "takes": [
+          "J7"
+        ]
+      }
     },
     {
       "id": "moku-9x9-74e7c18b8c",
@@ -7100,7 +7357,7 @@
       "score_lead_best": 1.14,
       "score_lead_second": -0.15,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -7146,7 +7403,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G6"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-97ca0d80bd",
@@ -7209,7 +7472,7 @@
       "score_lead_best": 0.65,
       "score_lead_second": -3.27,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -7256,7 +7519,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-7ce700d97c",
@@ -7367,7 +7634,7 @@
       "score_lead_best": 5.5,
       "score_lead_second": -1.6,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -7414,7 +7681,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-fcb6037ba8",
@@ -7501,7 +7772,7 @@
       "score_lead_best": 0.87,
       "score_lead_second": -6.01,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -7548,7 +7819,13 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "F11"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-fd86c40a16",
@@ -7655,7 +7932,7 @@
       "score_lead_best": 0.08,
       "score_lead_second": -1.28,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -7702,7 +7979,14 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G11",
+          "H11"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-322f654e59",
@@ -7969,7 +8253,7 @@
       "score_lead_best": 12.3,
       "score_lead_second": 0.19,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -8016,7 +8300,22 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "L5",
+          "M5",
+          "M4",
+          "M3",
+          "L3",
+          "M2",
+          "K3",
+          "M1",
+          "K4",
+          "J4"
+        ]
+      }
     },
     {
       "id": "moku-13x13-e94b6fd9c4",
@@ -8218,7 +8517,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-a051cdd08c",
@@ -8461,7 +8764,7 @@
       "score_lead_best": 10.36,
       "score_lead_second": -3.49,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -8508,7 +8811,21 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "N3"
+        ],
+        "takes": [
+          "L5",
+          "M5",
+          "M4",
+          "M3",
+          "L3",
+          "M2",
+          "M1"
+        ]
+      }
     },
     {
       "id": "moku-13x13-4fce9391ae",
@@ -8707,7 +9024,7 @@
       "score_lead_best": 1.37,
       "score_lead_second": -0.79,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -8754,7 +9071,19 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "E12",
+          "G12",
+          "H12",
+          "G11",
+          "F11",
+          "G10",
+          "H10"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-5a56e156d4",
@@ -9117,7 +9446,7 @@
       "score_lead_best": 2.14,
       "score_lead_second": 0.88,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "endgame",
       "traps": [
         {
@@ -9150,7 +9479,13 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "F13"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-780d56d477",
@@ -9253,7 +9588,7 @@
       "score_lead_best": 2.93,
       "score_lead_second": -6.05,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -9300,7 +9635,13 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H5"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-69f239d59f",
@@ -9599,7 +9940,7 @@
       "score_lead_best": 18.44,
       "score_lead_second": -3.67,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -9646,7 +9987,29 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "N5",
+          "N4",
+          "N3",
+          "N2"
+        ],
+        "takes": [
+          "H6",
+          "J6",
+          "L5",
+          "M5",
+          "M4",
+          "M3",
+          "L3",
+          "M2",
+          "K3",
+          "M1",
+          "K4",
+          "J4"
+        ]
+      }
     },
     {
       "id": "moku-13x13-dba5721557",
@@ -9809,7 +10172,7 @@
       "score_lead_best": 1.02,
       "score_lead_second": -1.76,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -9856,7 +10219,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-e8fa699fbd",
@@ -9943,7 +10310,7 @@
       "score_lead_best": 5.73,
       "score_lead_second": 0.62,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -9990,7 +10357,13 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "E3"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-699953111e",
@@ -10113,7 +10486,7 @@
       "score_lead_best": 3.81,
       "score_lead_second": -0.22,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -10160,7 +10533,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-c078381c76",
@@ -10419,7 +10796,7 @@
       "score_lead_best": 11.44,
       "score_lead_second": -3.97,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -10466,7 +10843,21 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "L5",
+          "M5",
+          "M4",
+          "M3",
+          "L3",
+          "M2",
+          "M1",
+          "J4",
+          "K4"
+        ]
+      }
     },
     {
       "id": "moku-13x13-52ea67c6b3",
@@ -10821,7 +11212,7 @@
       "score_lead_best": 3.37,
       "score_lead_second": -1.67,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -10865,7 +11256,26 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C8",
+          "C7",
+          "B7",
+          "C6",
+          "D6",
+          "D5"
+        ],
+        "takes": [
+          "B5",
+          "C5",
+          "D4",
+          "E4",
+          "F4",
+          "F3",
+          "G3"
+        ]
+      }
     },
     {
       "id": "moku-13x13-495c26bc42",
@@ -10999,7 +11409,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-068f4ef29a",
@@ -11118,7 +11532,7 @@
       "score_lead_best": 0.07,
       "score_lead_second": -1.31,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -11151,7 +11565,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-cfc7fb3fa9",
@@ -11265,7 +11683,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-c21013b7c9",
@@ -11344,7 +11766,7 @@
       "score_lead_best": 1.34,
       "score_lead_second": -0.2,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -11391,7 +11813,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-4c23b20f19",
@@ -11466,7 +11892,7 @@
       "score_lead_best": 3.07,
       "score_lead_second": -0.93,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -11512,7 +11938,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-8ef4dc533b",
@@ -11639,7 +12069,7 @@
       "score_lead_best": 1.16,
       "score_lead_second": -1.18,
       "solve_visits": 256,
-      "rank_tier": "3d+",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -11686,7 +12116,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H2"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-648a42f20f",
@@ -11821,7 +12257,7 @@
       "score_lead_best": 1.66,
       "score_lead_second": -0.91,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -11868,7 +12304,14 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G8",
+          "H8"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-93fb146145",
@@ -11947,7 +12390,7 @@
       "score_lead_best": 1.3,
       "score_lead_second": -7.02,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -11994,7 +12437,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "F8"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-aedd536fb7",
@@ -12109,7 +12558,7 @@
       "score_lead_best": 0.45,
       "score_lead_second": -1.26,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -12156,7 +12605,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a7e15ac473",
@@ -12223,7 +12676,7 @@
       "score_lead_best": 4.61,
       "score_lead_second": -0.33,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -12270,7 +12723,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "B4"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-f630ff59b4",
@@ -12333,7 +12792,7 @@
       "score_lead_best": 2.07,
       "score_lead_second": -0.57,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -12380,7 +12839,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "E3"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-7a02e39e11",
@@ -12551,7 +13016,7 @@
       "score_lead_best": 1.13,
       "score_lead_second": -0.98,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -12584,7 +13049,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-7cc6598c76",
@@ -12777,7 +13246,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-88c9dd1382",
@@ -12911,7 +13384,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-89a03d3826",
@@ -12994,7 +13471,7 @@
       "score_lead_best": 3.62,
       "score_lead_second": -0.29,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -13040,7 +13517,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "F4",
+          "G4",
+          "G2"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-0518e24852",
@@ -13171,7 +13656,7 @@
       "score_lead_best": 2.39,
       "score_lead_second": -4.49,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -13218,7 +13703,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-b2ad5e968f",
@@ -13277,7 +13766,7 @@
       "score_lead_best": 1.93,
       "score_lead_second": -0.24,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -13324,7 +13813,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-d6a3d55342",
@@ -13395,7 +13888,7 @@
       "score_lead_best": 0.08,
       "score_lead_second": -2.01,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -13440,7 +13933,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G6"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-7f44b3161b",
@@ -13619,7 +14118,7 @@
       "score_lead_best": 0.93,
       "score_lead_second": -1.62,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -13652,7 +14151,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "B8"
+        ]
+      }
     },
     {
       "id": "moku-9x9-b84d3c94f1",
@@ -13723,7 +14228,7 @@
       "score_lead_best": 0.23,
       "score_lead_second": -1.04,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -13756,7 +14261,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-c30208903a",
@@ -13907,7 +14416,7 @@
       "score_lead_best": 0.6,
       "score_lead_second": -0.72,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -13954,7 +14463,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-3538310ed4",
@@ -14113,7 +14626,7 @@
       "score_lead_best": 1.77,
       "score_lead_second": -0.02,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -14160,7 +14673,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-686ac18337",
@@ -14219,7 +14736,7 @@
       "score_lead_best": 2.73,
       "score_lead_second": -1.12,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -14266,7 +14783,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-5391965392",
@@ -14369,7 +14890,7 @@
       "score_lead_best": 7.34,
       "score_lead_second": 0.71,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -14416,7 +14937,16 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "B8",
+          "D8",
+          "E8",
+          "C7"
+        ]
+      }
     },
     {
       "id": "moku-9x9-863ffcf320",
@@ -14491,7 +15021,7 @@
       "score_lead_best": 0.71,
       "score_lead_second": -0.96,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -14537,7 +15067,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-e9e8a244fe",
@@ -14644,7 +15178,7 @@
       "score_lead_best": 8.06,
       "score_lead_second": -12.56,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -14691,7 +15225,19 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C3"
+        ],
+        "takes": [
+          "C4",
+          "D4",
+          "B3",
+          "E3",
+          "C2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-254aa1c45b",
@@ -14806,7 +15352,7 @@
       "score_lead_best": 3.79,
       "score_lead_second": -1.78,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -14853,7 +15399,17 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "J3",
+          "H2"
+        ],
+        "takes": [
+          "G3",
+          "H3"
+        ]
+      }
     },
     {
       "id": "moku-9x9-46e73afea3",
@@ -14968,7 +15524,7 @@
       "score_lead_best": 1.24,
       "score_lead_second": -2.36,
       "solve_visits": 64,
-      "rank_tier": "1k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -15015,7 +15571,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "D3"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-e425bbd40b",
@@ -15146,7 +15708,7 @@
       "score_lead_best": 2.7,
       "score_lead_second": -6.36,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -15193,7 +15755,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-5dd36e0040",
@@ -15308,7 +15874,7 @@
       "score_lead_best": 3.52,
       "score_lead_second": -1.43,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -15355,7 +15921,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-c71ec29083",
@@ -15458,7 +16028,7 @@
       "score_lead_best": 1.02,
       "score_lead_second": 0.49,
       "solve_visits": 256,
-      "rank_tier": "3d+",
+      "rank_tier": "1d+",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -15505,7 +16075,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "C4"
+        ]
+      }
     },
     {
       "id": "moku-9x9-2b2e4c7342",
@@ -15572,7 +16148,7 @@
       "score_lead_best": 4.02,
       "score_lead_second": -0.69,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -15619,7 +16195,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a9904d55a7",
@@ -15702,7 +16282,7 @@
       "score_lead_best": 4.96,
       "score_lead_second": 0.19,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -15749,7 +16329,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-f938e8baa5",
@@ -15812,7 +16396,7 @@
       "score_lead_best": 0.72,
       "score_lead_second": -0.18,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -15859,7 +16443,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-5534165bc4",
@@ -15938,7 +16526,7 @@
       "score_lead_best": 0.59,
       "score_lead_second": -0.15,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -15970,7 +16558,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-ac614e4661",
@@ -16133,7 +16725,7 @@
       "score_lead_best": 1.14,
       "score_lead_second": -0.61,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -16166,7 +16758,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "B8"
+        ]
+      }
     },
     {
       "id": "moku-9x9-42110404a1",
@@ -16249,7 +16847,7 @@
       "score_lead_best": 1.32,
       "score_lead_second": -0.5,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -16282,7 +16880,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-b8542f1d9d",
@@ -16389,7 +16991,7 @@
       "score_lead_best": 1.66,
       "score_lead_second": -0.1,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -16436,7 +17038,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a01ae27de1",
@@ -16607,7 +17213,7 @@
       "score_lead_best": 6.06,
       "score_lead_second": -0.35,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -16640,7 +17246,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-327cda85ec",
@@ -16806,7 +17416,14 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G8",
+          "H8"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-cdeb42f168",
@@ -16929,7 +17546,7 @@
       "score_lead_best": 4.91,
       "score_lead_second": -0.82,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "15k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -16976,7 +17593,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "D5"
+        ]
+      }
     },
     {
       "id": "moku-9x9-aa43af13bd",
@@ -17115,7 +17738,7 @@
       "score_lead_best": 6.61,
       "score_lead_second": -14.12,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -17162,7 +17785,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "B6"
+        ],
+        "takes": [
+          "D6"
+        ]
+      }
     },
     {
       "id": "moku-9x9-0b9f17cca4",
@@ -17257,7 +17888,7 @@
       "score_lead_best": 0.71,
       "score_lead_second": 0.22,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -17303,7 +17934,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-d13ae54146",
@@ -17442,7 +18077,7 @@
       "score_lead_best": 7.73,
       "score_lead_second": -0.71,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -17489,7 +18124,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-f34624bdea",
@@ -17604,7 +18243,7 @@
       "score_lead_best": 9.35,
       "score_lead_second": 0.04,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -17651,7 +18290,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "D5"
+        ]
+      }
     },
     {
       "id": "moku-9x9-4cebd5b973",
@@ -17774,7 +18419,7 @@
       "score_lead_best": 0.34,
       "score_lead_second": -1.93,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -17821,7 +18466,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G4"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-4748ddbebe",
@@ -17960,7 +18611,7 @@
       "score_lead_best": 3.31,
       "score_lead_second": -0.69,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -18006,7 +18657,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-8cdb67aea0",
@@ -18145,7 +18800,7 @@
       "score_lead_best": 14.96,
       "score_lead_second": -0.56,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "ladder-net",
       "traps": [
         {
@@ -18191,7 +18846,18 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "D8",
+          "E8",
+          "F8",
+          "G8",
+          "G7",
+          "C7"
+        ]
+      }
     },
     {
       "id": "moku-9x9-1a58b1152b",
@@ -18394,7 +19060,7 @@
       "score_lead_best": 4.6,
       "score_lead_second": -4.98,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -18441,7 +19107,21 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C7",
+          "C6",
+          "B6",
+          "C5",
+          "D5",
+          "E5",
+          "E6"
+        ],
+        "takes": [
+          "D6"
+        ]
+      }
     },
     {
       "id": "moku-9x9-1a359e9ead",
@@ -18500,7 +19180,7 @@
       "score_lead_best": 2.73,
       "score_lead_second": -0.17,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -18547,7 +19227,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-14f43084ee",
@@ -18669,7 +19353,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-d3226609e9",
@@ -18760,7 +19448,7 @@
       "score_lead_best": 3.86,
       "score_lead_second": -1.49,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -18807,7 +19495,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-9e5693539d",
@@ -18922,7 +19614,7 @@
       "score_lead_best": 2.41,
       "score_lead_second": -0.21,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "1d+",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -18969,7 +19661,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-30a031c11c",
@@ -19096,7 +19792,7 @@
       "score_lead_best": 2.94,
       "score_lead_second": 0.19,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -19143,7 +19839,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "C6"
+        ]
+      }
     },
     {
       "id": "moku-9x9-653c7918d1",
@@ -19313,7 +20015,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "D6"
+        ]
+      }
     },
     {
       "id": "moku-9x9-8d600bf7fd",
@@ -19514,7 +20222,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a0cf23eaf8",
@@ -19585,7 +20297,7 @@
       "score_lead_best": 1.52,
       "score_lead_second": -1.64,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -19632,7 +20344,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G3"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-b6c0a7c7d1",
@@ -19779,7 +20497,7 @@
       "score_lead_best": 3.22,
       "score_lead_second": -0.46,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -19826,7 +20544,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "B7"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a746f969a5",
@@ -19969,7 +20693,7 @@
       "score_lead_best": 1.73,
       "score_lead_second": -23.19,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -20016,7 +20740,16 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "C7",
+          "C6",
+          "B5",
+          "B4"
+        ]
+      }
     },
     {
       "id": "moku-9x9-2a4b3fb47f",
@@ -20087,7 +20820,7 @@
       "score_lead_best": 2.13,
       "score_lead_second": 0.14,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -20134,7 +20867,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-1983c379f8",
@@ -20213,7 +20950,7 @@
       "score_lead_best": 2.53,
       "score_lead_second": -1.3,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -20259,7 +20996,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-13abb9c057",
@@ -20386,7 +21127,7 @@
       "score_lead_best": 0.8,
       "score_lead_second": -1.3,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -20432,7 +21173,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "D2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-edbdf26fa1",
@@ -20531,7 +21278,7 @@
       "score_lead_best": 0.93,
       "score_lead_second": -3.64,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -20578,7 +21325,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "F7"
+        ]
+      }
     },
     {
       "id": "moku-13x13-379078eb1f",
@@ -20749,7 +21502,7 @@
       "score_lead_best": 1.19,
       "score_lead_second": -1.08,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -20782,7 +21535,13 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G10"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-be39c7be87",
@@ -20909,7 +21668,7 @@
       "score_lead_best": 0.2,
       "score_lead_second": -2.66,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -20956,7 +21715,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-dfd87759c8",
@@ -21071,7 +21834,7 @@
       "score_lead_best": 1.46,
       "score_lead_second": -0.34,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -21104,7 +21867,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-79fd7290ee",
@@ -21163,7 +21930,7 @@
       "score_lead_best": 7.78,
       "score_lead_second": -1.5,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -21210,7 +21977,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-f13526de7c",
@@ -21317,7 +22088,7 @@
       "score_lead_best": 0.95,
       "score_lead_second": -2.53,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -21364,7 +22135,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-090ca76b35",
@@ -21479,7 +22254,7 @@
       "score_lead_best": 3.41,
       "score_lead_second": -0.35,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -21526,7 +22301,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-ddfd21d973",
@@ -21725,7 +22504,7 @@
       "score_lead_best": 7.26,
       "score_lead_second": -3.62,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -21772,7 +22551,18 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "F3",
+          "G2"
+        ],
+        "takes": [
+          "H3",
+          "J3",
+          "K2"
+        ]
+      }
     },
     {
       "id": "moku-13x13-d74d218826",
@@ -22014,7 +22804,15 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "H3",
+          "J3",
+          "K2"
+        ]
+      }
     },
     {
       "id": "moku-13x13-44b8e87abc",
@@ -22184,7 +22982,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-9b6cf63785",
@@ -22343,7 +23145,7 @@
       "score_lead_best": 9.84,
       "score_lead_second": 1.94,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -22390,7 +23192,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-0b407799ac",
@@ -22593,7 +23399,7 @@
       "score_lead_best": 4.47,
       "score_lead_second": -7.2,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -22640,7 +23446,18 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H3",
+          "J3",
+          "K2"
+        ],
+        "takes": [
+          "F3",
+          "G2"
+        ]
+      }
     },
     {
       "id": "moku-19x19-43cfaf0f4f",
@@ -22775,7 +23592,7 @@
       "score_lead_best": 6.49,
       "score_lead_second": 1.07,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -22822,7 +23639,11 @@
         }
       ],
       "source": "selfplay_19x19",
-      "verified_by": "katago-hv-300"
+      "verified_by": "katago-hv-300",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-19x19-aeefb4946a",
@@ -22965,7 +23786,7 @@
       "score_lead_best": 8.96,
       "score_lead_second": 1.21,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -23012,7 +23833,11 @@
         }
       ],
       "source": "selfplay_19x19",
-      "verified_by": "katago-hv-300"
+      "verified_by": "katago-hv-300",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-19x19-5038cd1676",
@@ -23127,7 +23952,7 @@
       "score_lead_best": 2.17,
       "score_lead_second": -1.14,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -23174,7 +23999,15 @@
         }
       ],
       "source": "selfplay_19x19",
-      "verified_by": "katago-hv-300"
+      "verified_by": "katago-hv-300",
+      "goal": {
+        "saves": [
+          "S7"
+        ],
+        "takes": [
+          "R8"
+        ]
+      }
     },
     {
       "id": "moku-9x9-4611026ecd",
@@ -23277,7 +24110,7 @@
       "score_lead_best": 11.34,
       "score_lead_second": -0.7,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "15k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -23324,7 +24157,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-d1ab490103",
@@ -23415,7 +24252,7 @@
       "score_lead_best": 1.34,
       "score_lead_second": -5.63,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -23462,7 +24299,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "F7"
+        ],
+        "takes": [
+          "F8"
+        ]
+      }
     },
     {
       "id": "moku-9x9-df79c8b7ab",
@@ -23541,7 +24386,7 @@
       "score_lead_best": 4.35,
       "score_lead_second": 0.24,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -23588,7 +24433,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "F3"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a1d20afdb3",
@@ -23663,7 +24514,7 @@
       "score_lead_best": 6.07,
       "score_lead_second": -3.07,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -23710,7 +24561,14 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C4",
+          "D4"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a530cb3a67",
@@ -23813,7 +24671,7 @@
       "score_lead_best": 3.41,
       "score_lead_second": 0.37,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -23859,7 +24717,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a08b3413e3",
@@ -23986,7 +24848,7 @@
       "score_lead_best": 4.49,
       "score_lead_second": 0.14,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -24033,7 +24895,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "B7"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-6e5eb92333",
@@ -24096,7 +24964,7 @@
       "score_lead_best": 6.53,
       "score_lead_second": -1.05,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -24143,7 +25011,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-19431e25d6",
@@ -24206,7 +25078,7 @@
       "score_lead_best": 3.52,
       "score_lead_second": -0.04,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -24253,7 +25125,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-587a2e16c3",
@@ -24316,7 +25192,7 @@
       "score_lead_best": 2.8,
       "score_lead_second": 0.02,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -24363,7 +25239,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C6"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-3b5392ff21",
@@ -24446,7 +25328,7 @@
       "score_lead_best": 2.72,
       "score_lead_second": -0.22,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -24493,7 +25375,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-08878076b7",
@@ -24584,7 +25470,7 @@
       "score_lead_best": 2.75,
       "score_lead_second": -0.91,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -24631,7 +25517,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-ea5a4b6162",
@@ -24698,7 +25588,7 @@
       "score_lead_best": 4.96,
       "score_lead_second": 0.1,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -24745,7 +25635,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-4e775dfad9",
@@ -24808,7 +25702,7 @@
       "score_lead_best": 0.2,
       "score_lead_second": -4.48,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "15k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -24855,7 +25749,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-05ef1dda5e",
@@ -24974,7 +25872,7 @@
       "score_lead_best": 2.26,
       "score_lead_second": -1.77,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -25021,7 +25919,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "E1"
+        ],
+        "takes": [
+          "G2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-e8fd966072",
@@ -25084,7 +25990,7 @@
       "score_lead_best": 3.73,
       "score_lead_second": -0.32,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -25131,7 +26037,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-944318d9b7",
@@ -25198,7 +26108,7 @@
       "score_lead_best": 4.82,
       "score_lead_second": -0.78,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -25245,7 +26155,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-2ebea4e3db",
@@ -25340,7 +26254,7 @@
       "score_lead_best": 2.97,
       "score_lead_second": -0.72,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -25387,7 +26301,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-fcf4bf151a",
@@ -25450,7 +26368,7 @@
       "score_lead_best": 1.13,
       "score_lead_second": -0.87,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -25497,7 +26415,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-f57b41ea3f",
@@ -25608,7 +26530,7 @@
       "score_lead_best": 1.26,
       "score_lead_second": -1.3,
       "solve_visits": 64,
-      "rank_tier": "1k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -25655,7 +26577,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-8ee65a0e13",
@@ -25806,7 +26732,7 @@
       "score_lead_best": 5.18,
       "score_lead_second": -3.6,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -25853,7 +26779,17 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H6",
+          "H5",
+          "H4"
+        ],
+        "takes": [
+          "G2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-e0b6ab8ed3",
@@ -25944,7 +26880,7 @@
       "score_lead_best": 7.01,
       "score_lead_second": -0.29,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -25991,7 +26927,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "F4"
+        ]
+      }
     },
     {
       "id": "moku-9x9-34e9681f6b",
@@ -26082,7 +27024,7 @@
       "score_lead_best": 2.84,
       "score_lead_second": -1.33,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -26129,7 +27071,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H5"
+        ],
+        "takes": [
+          "H6"
+        ]
+      }
     },
     {
       "id": "moku-9x9-999d538a92",
@@ -26224,7 +27174,7 @@
       "score_lead_best": 6.05,
       "score_lead_second": 0.61,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "15k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -26257,7 +27207,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-6491937e1c",
@@ -26364,7 +27318,7 @@
       "score_lead_best": 0.76,
       "score_lead_second": 0.08,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -26411,7 +27365,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-6701a9c69d",
@@ -26490,7 +27448,7 @@
       "score_lead_best": 4.72,
       "score_lead_second": -0.09,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -26537,7 +27495,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-1ca8a2b3b4",
@@ -26640,7 +27602,7 @@
       "score_lead_best": 4.7,
       "score_lead_second": -1.09,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -26687,7 +27649,18 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "D4",
+          "E4",
+          "C3",
+          "F3"
+        ],
+        "takes": [
+          "D3"
+        ]
+      }
     },
     {
       "id": "moku-9x9-44f5275a94",
@@ -26794,7 +27767,7 @@
       "score_lead_best": 1.6,
       "score_lead_second": -5.64,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -26841,7 +27814,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C3",
+          "E3",
+          "E2"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-ec79632038",
@@ -26932,7 +27913,7 @@
       "score_lead_best": 2.45,
       "score_lead_second": -1.22,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -26978,7 +27959,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "E8"
+        ]
+      }
     },
     {
       "id": "moku-9x9-2040d58e97",
@@ -27061,7 +28048,7 @@
       "score_lead_best": 3.72,
       "score_lead_second": 0.24,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -27108,7 +28095,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-c6788e1ce9",
@@ -27179,7 +28170,7 @@
       "score_lead_best": 0.54,
       "score_lead_second": -2.14,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -27226,7 +28217,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-684f116cba",
@@ -27309,7 +28304,7 @@
       "score_lead_best": 1.22,
       "score_lead_second": -2.31,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -27356,7 +28351,14 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "E3",
+          "E2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-3304e15882",
@@ -27423,7 +28425,7 @@
       "score_lead_best": 1.31,
       "score_lead_second": -0.06,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -27469,7 +28471,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-8b87a44008",
@@ -27644,7 +28650,7 @@
       "score_lead_best": 0.11,
       "score_lead_second": -3.23,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -27690,7 +28696,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-efff2f0b5a",
@@ -27797,7 +28807,7 @@
       "score_lead_best": 0.8,
       "score_lead_second": -0.36,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "15k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -27844,7 +28854,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-ee5f63b0d0",
@@ -28171,7 +29185,7 @@
       "score_lead_best": 3.54,
       "score_lead_second": -6.36,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -28218,7 +29232,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-62eea07480",
@@ -28425,7 +29443,7 @@
       "score_lead_best": 4.31,
       "score_lead_second": -5.43,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "ladder-net",
       "traps": [
         {
@@ -28471,7 +29489,13 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C5"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-1c9eca4003",
@@ -28590,7 +29614,7 @@
       "score_lead_best": 4.87,
       "score_lead_second": 0.05,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -28637,7 +29661,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-face14c625",
@@ -28888,7 +29916,7 @@
       "score_lead_best": 7.51,
       "score_lead_second": -1.55,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -28921,7 +29949,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-7472259250",
@@ -29196,7 +30228,7 @@
       "score_lead_best": 4.7,
       "score_lead_second": -11.31,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -29243,7 +30275,14 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H6",
+          "H5"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-5d5ad94522",
@@ -29358,7 +30397,7 @@
       "score_lead_best": 3.75,
       "score_lead_second": 0.32,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "15k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -29405,7 +30444,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-0508c27173",
@@ -29576,7 +30619,7 @@
       "score_lead_best": 0.01,
       "score_lead_second": -4.24,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -29623,7 +30666,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-067191cc72",
@@ -29794,7 +30841,7 @@
       "score_lead_best": 5.82,
       "score_lead_second": -1.65,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -29841,7 +30888,15 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "E3",
+          "E2",
+          "F2"
+        ]
+      }
     },
     {
       "id": "moku-13x13-0e1552ad98",
@@ -30100,7 +31155,7 @@
       "score_lead_best": 4.61,
       "score_lead_second": -0.38,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -30133,7 +31188,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-11a63dded9",
@@ -30452,7 +31511,7 @@
       "score_lead_best": 4.27,
       "score_lead_second": -2.83,
       "solve_visits": 16,
-      "rank_tier": "5k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -30499,7 +31558,28 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "L11",
+          "L10",
+          "M10",
+          "M9",
+          "M8",
+          "N8",
+          "M7",
+          "L7",
+          "L6",
+          "K6",
+          "J8",
+          "K8",
+          "J7",
+          "H6",
+          "H5",
+          "N6"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-55651e69a7",
@@ -30710,7 +31790,7 @@
       "score_lead_best": 8.46,
       "score_lead_second": 1.09,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -30757,7 +31837,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-75a7cb4bc5",
@@ -31000,7 +32084,7 @@
       "score_lead_best": 7.31,
       "score_lead_second": -1.53,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -31047,7 +32131,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-02361c2633",
@@ -31158,7 +32246,7 @@
       "score_lead_best": 1.72,
       "score_lead_second": -0.82,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -31203,7 +32291,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-13x13-6723b0f775",
@@ -31442,7 +32534,7 @@
       "score_lead_best": 7.04,
       "score_lead_second": -0.2,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -31487,7 +32579,11 @@
         }
       ],
       "source": "selfplay_13x13",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-19x19-78810fbb31",
@@ -31602,7 +32698,7 @@
       "score_lead_best": 4.63,
       "score_lead_second": 1.0,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -31649,7 +32745,11 @@
         }
       ],
       "source": "selfplay_19x19",
-      "verified_by": "katago-hv-300"
+      "verified_by": "katago-hv-300",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-8c264c0da9",
@@ -31728,7 +32828,7 @@
       "score_lead_best": 1.93,
       "score_lead_second": -1.59,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -31775,7 +32875,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "G4"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-5dec5ba7de",
@@ -31894,7 +33000,7 @@
       "score_lead_best": 2.34,
       "score_lead_second": -1.0,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -31941,7 +33047,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-82c1acdf57",
@@ -32004,7 +33114,7 @@
       "score_lead_best": 2.6,
       "score_lead_second": 0.14,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -32051,7 +33161,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "D7"
+        ]
+      }
     },
     {
       "id": "moku-9x9-0010209d9d",
@@ -32210,7 +33326,7 @@
       "score_lead_best": 10.18,
       "score_lead_second": -1.07,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -32257,7 +33373,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-63ba8e7dad",
@@ -32332,7 +33452,7 @@
       "score_lead_best": 1.17,
       "score_lead_second": -0.37,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -32379,7 +33499,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-3b65915658",
@@ -32446,7 +33570,7 @@
       "score_lead_best": 4.61,
       "score_lead_second": -7.83,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -32493,7 +33617,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "E4"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-cde47efa06",
@@ -32612,7 +33742,7 @@
       "score_lead_best": 7.96,
       "score_lead_second": -1.81,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -32645,7 +33775,15 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H4"
+        ],
+        "takes": [
+          "H3"
+        ]
+      }
     },
     {
       "id": "moku-9x9-b0a2175bcd",
@@ -32760,7 +33898,7 @@
       "score_lead_best": 3.78,
       "score_lead_second": -4.86,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -32807,7 +33945,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "H3"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-8b16589cf8",
@@ -32982,7 +34126,7 @@
       "score_lead_best": 1.27,
       "score_lead_second": -1.43,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -33029,7 +34173,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-669d0ff558",
@@ -33172,7 +34320,7 @@
       "score_lead_best": 2.1,
       "score_lead_second": -12.5,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -33219,7 +34367,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "C5"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-0b9afb77b2",
@@ -33338,7 +34492,7 @@
       "score_lead_best": 12.37,
       "score_lead_second": 3.43,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -33357,7 +34511,19 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "D6",
+          "E6",
+          "D4"
+        ],
+        "takes": [
+          "C6",
+          "C5",
+          "C4"
+        ]
+      }
     },
     {
       "id": "moku-9x9-4540dc0d01",
@@ -33416,7 +34582,7 @@
       "score_lead_best": 0.81,
       "score_lead_second": -5.33,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -33462,7 +34628,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "C2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-2a6adbc859",
@@ -33533,7 +34705,7 @@
       "score_lead_best": 1.17,
       "score_lead_second": -2.59,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -33580,7 +34752,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-99efb77487",
@@ -33651,7 +34827,7 @@
       "score_lead_best": 1.7,
       "score_lead_second": -0.12,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -33698,7 +34874,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-7753df0043",
@@ -33829,7 +35009,7 @@
       "score_lead_best": 3.81,
       "score_lead_second": -0.31,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -33876,7 +35056,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-6b26fcc6bf",
@@ -34007,7 +35191,7 @@
       "score_lead_best": 1.32,
       "score_lead_second": -0.43,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -34054,7 +35238,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-11f1247cac",
@@ -34117,7 +35305,7 @@
       "score_lead_best": 3.75,
       "score_lead_second": 0.54,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -34164,7 +35352,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-6555a8cd1b",
@@ -34291,7 +35483,7 @@
       "score_lead_best": 2.45,
       "score_lead_second": 0.15,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -34338,7 +35530,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-a3a46cf452",
@@ -34485,7 +35681,7 @@
       "score_lead_best": 1.56,
       "score_lead_second": -0.98,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "atari-capture",
       "traps": [
         {
@@ -34532,7 +35728,21 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "E3",
+          "E2"
+        ],
+        "takes": [
+          "D4",
+          "E4",
+          "D3",
+          "D2",
+          "F3",
+          "F2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-353f843e39",
@@ -34615,7 +35825,7 @@
       "score_lead_best": 1.34,
       "score_lead_second": 0.04,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -34662,7 +35872,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-eebe493d9a",
@@ -34737,7 +35951,7 @@
       "score_lead_best": 3.61,
       "score_lead_second": -4.0,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -34784,7 +35998,13 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "C2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-73e05187fd",
@@ -34931,7 +36151,7 @@
       "score_lead_best": 4.73,
       "score_lead_second": 0.82,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -34964,7 +36184,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-b352b2327b",
@@ -35111,7 +36335,7 @@
       "score_lead_best": 3.95,
       "score_lead_second": -8.46,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -35158,7 +36382,18 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": [
+          "G4",
+          "H4",
+          "G3",
+          "F3",
+          "F2",
+          "J3"
+        ]
+      }
     },
     {
       "id": "moku-9x9-2c6c413b9b",
@@ -35313,7 +36548,7 @@
       "score_lead_best": 4.15,
       "score_lead_second": -1.78,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -35360,7 +36595,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-7ae150f599",
@@ -35467,7 +36706,7 @@
       "score_lead_best": 2.89,
       "score_lead_second": 0.39,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "tesuji",
       "traps": [
         {
@@ -35514,7 +36753,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-2bbcd4d38c",
@@ -35633,7 +36876,7 @@
       "score_lead_best": 4.82,
       "score_lead_second": -9.38,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "25k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -35680,7 +36923,16 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "D8",
+          "D7",
+          "D6",
+          "C5"
+        ],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-5a5f6d7bce",
@@ -35771,7 +37023,7 @@
       "score_lead_best": 3.96,
       "score_lead_second": -1.85,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "20k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -35818,7 +37070,16 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [
+          "B4"
+        ],
+        "takes": [
+          "B3",
+          "C2"
+        ]
+      }
     },
     {
       "id": "moku-9x9-b15cc4f353",
@@ -35997,7 +37258,7 @@
       "score_lead_best": 4.3,
       "score_lead_second": -1.67,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "life-and-death",
       "traps": [
         {
@@ -36044,7 +37305,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-438a3f2db4",
@@ -36211,7 +37476,7 @@
       "score_lead_best": 1.44,
       "score_lead_second": -1.45,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "5k",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -36257,7 +37522,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     },
     {
       "id": "moku-9x9-c291768d5e",
@@ -36396,7 +37665,7 @@
       "score_lead_best": 2.18,
       "score_lead_second": -0.31,
       "solve_visits": 4,
-      "rank_tier": "10k",
+      "rank_tier": "1d+",
       "tactical_tag": "semeai",
       "traps": [
         {
@@ -36443,7 +37712,11 @@
         }
       ],
       "source": "selfplay_9x9",
-      "verified_by": "katago-hv-400"
+      "verified_by": "katago-hv-400",
+      "goal": {
+        "saves": [],
+        "takes": []
+      }
     }
   ]
 }

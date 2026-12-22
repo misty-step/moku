@@ -93,6 +93,8 @@ export type Puzzle = {
   id: string;
   start: Position;
   targets: number[];
+  /** Its place in the whole bank, easiest first. */
+  number?: number;
   /** Named exercises: from Learn or the player's own games. */
   name?: string;
   task?: string;
@@ -151,6 +153,31 @@ export const exercises: Puzzle[] = [
     lesson: "White cannot take both eyes in one move.",
     start: diagram(["x...xo...", "xxxxxo...", "oooooo..."]),
     targets: [2],
+  },
+  {
+    id: "learn-corner",
+    name: "The first stone",
+    task: "Place your first stone in a corner of the board.",
+    lesson: "Two edges already shelter it. In the middle it would have none.",
+    start: diagram([]),
+    // The third and fourth lines of every corner.
+    targets: [2, 3, 5, 6].flatMap((y) => [2, 3, 5, 6].map((x) => y * 9 + x)),
+  },
+  {
+    id: "learn-ko",
+    name: "The fight that repeats",
+    task: "Capture the white stone in the centre.",
+    lesson:
+      "Now White can’t take straight back at E5: that would repeat the board. This is ko.",
+    start: diagram([
+      ".........",
+      ".........",
+      ".........",
+      "....xo...",
+      "...xo.o..",
+      "....xo...",
+    ]),
+    targets: [41],
   },
 ];
 // Derive the exercise from an actual position, accepting every best immediate capture.
