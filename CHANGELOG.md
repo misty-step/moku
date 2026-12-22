@@ -11,8 +11,9 @@ colour is known.
 - Puzzle ranks are measured with KataGo's human-style network. “10 kyu” had been
   a default on 208 of 221 puzzles. `scripts/puzzles.ts` grades files, names goals
   and makes beginner puzzles.
-- A hint asked for during practice ends practice and answers. **Back to game** is
-  beside the board for as long as a practice line is on it.
+- Whenever the board shows stones nobody has played, in a follow-up or a line you
+  step through, it says “Practice · Game unchanged”, takes no move and offers
+  **Back to game**. Asking for a hint there leaves the line and shows the hint.
 - `/api/moku/explain` was read to its end, but Chrome on HTTP/3 still logged about
   half of those streams as `ERR_ABORTED`. A cloned body drained by the browser
   closes cleanly.

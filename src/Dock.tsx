@@ -129,7 +129,7 @@ export function PlayActions({
   pass: () => void;
   /** Only against Moku: no help in a game between people. */
   ask?: () => void;
-  /** While a practice line is on the board: put the game itself back. */
+  /** While a line nobody played is on the board: put the game itself back. */
   leave?: () => void;
   review: () => void;
   findRank: () => void;

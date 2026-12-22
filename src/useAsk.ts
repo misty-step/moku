@@ -72,6 +72,7 @@ export function useAsk({
   const [land, setLand] = useState(false);
   const [varStep, setVarStep] = useState(0);
   const [varPlaying, setVarPlaying] = useState(false);
+  const [asked, setAsked] = useState(0);
   // A point named in the read lights up on the board, and the other way round.
   const [namedPoint, setNamedPoint] = useState<number | null>(null);
   const [boardPoint, setBoardPoint] = useState<number | null>(null);
@@ -303,6 +304,16 @@ export function useAsk({
       setAsking(!asking);
       setLand(false);
     },
+    /** Put the hint itself back on show, from wherever the player has got to. */
+    again() {
+      dialogue.show();
+      step(0);
+      setPinned(null);
+      setAsked(asked + 1);
+    },
+    /** The board shows stones nobody has played: it must not take a move. */
+    exploring:
+      !!dialogue.thread.active || (asking && !reviewing && varStep > 0),
     /** Keep the read open, or closed, while the position changes. */
     keep: setAsking,
     dialogue,
@@ -364,8 +375,8 @@ export function useAsk({
       retry: () => setReads(({ [key]: _, ...rest }) => rest),
       close,
     },
-    /** Remount the panel when the position changes. */
-    key,
+    /** Remount the panel for a new position, or a hint asked for again. */
+    key: key + ":" + asked,
   };
 }
 export type AskMoku = ReturnType<typeof useAsk>;

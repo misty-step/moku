@@ -124,6 +124,42 @@ async function coach(width: number, height: number, scheme: "light" | "dark") {
   await big(".insight :is(button:not(.coord-ref), summary)");
   if (!phone) assert.deepEqual(await p.locator(".board").boundingBox(), before);
 
+  // Stepping through Moku's own line is practice too: the board says so, takes
+  // no move, and a hint or Back to game puts the game back.
+  const explore = async () => {
+    await btn(p, "Next variation move").click();
+    await btn(p, "Next variation move").click();
+    await p.getByText("Practice", { exact: true }).waitFor();
+    await p.getByText("Game unchanged").waitFor();
+    assert.equal(await p.locator(".stone.read").count(), 2);
+  };
+  await explore();
+  await shot("line");
+  const spot = (await p.locator(".board").boundingBox())!;
+  const [x, y] = [spot.x + spot.width * 0.14, spot.y + spot.height * 0.14];
+  if (phone) await p.touchscreen.tap(x, y);
+  else await p.mouse.click(x, y);
+  await p.waitForTimeout(500);
+  assert.equal(await p.locator(".stone.read").count(), 2, "A tap left the line");
+  await btn(p, "More").click();
+  await btn(p, "Ask Moku for a hint").click();
+  await p.getByText("Your turn", { exact: true }).waitFor();
+  await p.getByText("Move 0", { exact: true }).waitFor();
+  assert.equal(await p.locator(".stone.read").count(), 0);
+  await p.waitForTimeout(300);
+  const again = (await panel.locator(".gloss").boundingBox())!;
+  const dock = (await p.locator(".dock").boundingBox())!;
+  assert(again.y >= (phone ? dock.y + dock.height : 0), "The hint is hidden");
+  assert(again.y + again.height <= nav, "The hint is out of sight");
+  await panel.getByText("Other moves and what follows").click();
+  await explore();
+  await btn(p, "Back to game").click();
+  assert.equal(await panel.count(), 0);
+  await p.getByText("Your turn", { exact: true }).waitFor();
+  await btn(p, "More").click();
+  await btn(p, "Ask Moku for a hint").click();
+  await panel.getByText("Other moves and what follows").click();
+
   // Practice: the board says so, the way back is a button, a hint still answers.
   const calls = asks.length;
   await btn(p, /^Why not/).click();

@@ -394,12 +394,13 @@ function App() {
     if (!ask.asking) track("moku_asked", { size: p.size, review: !!review });
     ask.toggle();
   }
-  /** A hint is about the game as it stands, so asking for one ends practice. */
+  /** A hint is about the game as it stands, so asking for one leaves any line. */
   function hintNow() {
     if (!ask.asking) return askMoku();
     work.clear();
     if (ask.panel.failed) ask.panel.retry();
-    ask.dialogue.show();
+    ask.again();
+    window.scrollTo(0, 0);
   }
   async function fullscreen() {
     try {
@@ -546,7 +547,7 @@ function App() {
                     ? "I pass. If you pass too, we count the board."
                     : "";
   // Plain status for everything that isn't Moku talking.
-  const status = thread.active
+  const status = ask.exploring
     ? "Practice line"
     : review
         ? review.branch.length
@@ -590,7 +591,7 @@ function App() {
                 : p.passes
                   ? `${color(3 - p.turn)} passed. If ${color(p.turn)} passes too, counting starts.`
                   : alert?.text || color(p.turn) + " to play.");
-  const line = thread.active
+  const line = ask.exploring
     ? ""
     : (!panel && work.error) || notice || hint?.reason || speech;
   const title = review
@@ -792,7 +793,7 @@ function App() {
         move={move}
         finish={look.finish}
         stones={look.stones}
-        locked={locked || !!thread.active}
+        locked={locked || ask.exploring}
         coordinates={coordinates}
         dead={finalDead}
         territory={p.passes === 2 ? tally.territory : undefined}
@@ -844,16 +845,16 @@ function App() {
       )}
       <Dock
         p={p}
-        turn={thread.active ? "Practice" : turnText}
+        turn={ask.exploring ? "Practice" : turnText}
         note={
-          thread.active
+          ask.exploring
             ? "Game unchanged"
             : solo && !review && !end && p.passes === 1 && !engineThinking
               ? "Moku passed"
               : "Move " + p.moves.length
         }
         over={end}
-        captures={!review && !thread.active}
+        captures={!review && !ask.exploring}
         coordinates={coordinates}
         toggleCoordinates={settings.toggleCoordinates}
       >
@@ -864,7 +865,7 @@ function App() {
                 Reset
               </button>
             )}
-            {thread.active ? (
+            {ask.exploring ? (
               <button className="primary" onClick={ask.close}>
                 <Undo2 />
                 Back to review
@@ -894,14 +895,14 @@ function App() {
           />
         ) : (
           <>
-            {!thread.active && <LookButton look={look} />}
+            {!ask.exploring && <LookButton look={look} />}
             <PlayActions
               p={p}
               locked={locked}
               undo={g.online ? undefined : undo}
               pass={() => void move(-1)}
               ask={solo ? hintNow : undefined}
-              leave={thread.active ? ask.close : undefined}
+              leave={ask.exploring ? ask.close : undefined}
               review={() => analyze()}
               findRank={findRank}
               habits={habits}
