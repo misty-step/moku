@@ -3,7 +3,11 @@
 // and ko+atari text), Intermediate/Strong rank gating, Local 2P, Online friend
 // games, and Desktop/Phone Light/Dark layout integrity.
 import assert from "node:assert/strict";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { chromium, type Page } from "playwright";
@@ -30,40 +34,44 @@ const mime: Record<string, string> = {
 };
 
 async function startStaticDist(distDir: string) {
-  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    const urlPath = (req.url || "/").split("?")[0];
-    if (urlPath.startsWith("/api/")) {
-      res.writeHead(200, { "content-type": "application/json" });
-      if (urlPath === "/api/me") {
-        res.end(JSON.stringify({ user: null, games: [], solved: [], rank: null }));
-      } else if (urlPath === "/api/moku/wake") {
-        res.end(JSON.stringify({ ready: true }));
-      } else {
-        res.end(JSON.stringify({ ok: true }));
+  const server = createServer(
+    async (req: IncomingMessage, res: ServerResponse) => {
+      const urlPath = (req.url || "/").split("?")[0];
+      if (urlPath.startsWith("/api/")) {
+        res.writeHead(200, { "content-type": "application/json" });
+        if (urlPath === "/api/me") {
+          res.end(
+            JSON.stringify({ user: null, games: [], solved: [], rank: null }),
+          );
+        } else if (urlPath === "/api/moku/wake") {
+          res.end(JSON.stringify({ ready: true }));
+        } else {
+          res.end(JSON.stringify({ ok: true }));
+        }
+        return;
       }
-      return;
-    }
-    const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-    const file = resolve(distDir, rel);
-    if (!file.startsWith(resolve(distDir))) {
-      res.writeHead(403);
-      res.end();
-      return;
-    }
-    try {
-      const info = await stat(file);
-      const target = info.isDirectory() ? join(file, "index.html") : file;
-      const body = await readFile(target);
-      res.writeHead(200, {
-        "content-type": mime[extname(target)] || "application/octet-stream",
-      });
-      res.end(body);
-    } catch {
-      const body = await readFile(join(distDir, "index.html"));
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      res.end(body);
-    }
-  });
+      const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
+      const file = resolve(distDir, rel);
+      if (!file.startsWith(resolve(distDir))) {
+        res.writeHead(403);
+        res.end();
+        return;
+      }
+      try {
+        const info = await stat(file);
+        const target = info.isDirectory() ? join(file, "index.html") : file;
+        const body = await readFile(target);
+        res.writeHead(200, {
+          "content-type": mime[extname(target)] || "application/octet-stream",
+        });
+        res.end(body);
+      } catch {
+        const body = await readFile(join(distDir, "index.html"));
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        res.end(body);
+      }
+    },
+  );
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
   const addr = server.address();
   assert(addr && typeof addr === "object");
@@ -76,6 +84,55 @@ interface Seed {
   voice?: string;
   beginnerCues?: string | null;
   rankGrade?: number | null;
+}
+
+async function assertSwitchPill(page: Page, checked: boolean, label: string) {
+  const toggle = page.getByRole("switch", { name: /^Beginner cues/ });
+  await toggle.waitFor();
+  await page.waitForFunction((isOn) => {
+    const el = document.querySelector(".cue-toggle");
+    const track = el?.querySelector(".switch-track");
+    const thumb = el?.querySelector(".switch-thumb");
+    if (!track || !thumb) return false;
+    const tr = track.getBoundingClientRect();
+    const th = thumb.getBoundingClientRect();
+    return isOn
+      ? Math.abs(tr.right - th.right - 2) < 1
+      : Math.abs(th.left - tr.left - 2) < 1;
+  }, checked);
+  const box = await toggle.evaluate((el) => {
+    const labelSpan = el.querySelector(":scope > span:not(.switch-track)");
+    const track = el.querySelector(":scope > .switch-track");
+    const thumb = el.querySelector(".switch-thumb");
+    if (!labelSpan || !track || !thumb) return null;
+    return {
+      rowWidth: el.getBoundingClientRect().width,
+      labelWidth: labelSpan.getBoundingClientRect().width,
+      trackRect: track.getBoundingClientRect().toJSON(),
+      trackFlex: getComputedStyle(track).flex,
+      thumbRect: thumb.getBoundingClientRect().toJSON(),
+    };
+  });
+  assert(box, `${label}: switch elements missing`);
+  assert.equal(
+    box.trackFlex,
+    "0 0 auto",
+    `${label}: switch track flex must be none`,
+  );
+  assert(
+    Math.abs(box.trackRect.width - 40) < 0.5 &&
+      Math.abs(box.trackRect.height - 24) < 0.5,
+    `${label}: switch track must stay 40x24 pill, got ${box.trackRect.width}x${box.trackRect.height}`,
+  );
+  assert(
+    Math.abs(box.thumbRect.width - 20) < 0.5 &&
+      Math.abs(box.thumbRect.height - 20) < 0.5,
+    `${label}: switch thumb must stay 20x20, got ${box.thumbRect.width}x${box.thumbRect.height}`,
+  );
+  assert(
+    box.labelWidth > box.rowWidth * 0.55,
+    `${label}: label text squeezed to ${box.labelWidth}px of ${box.rowWidth}px row`,
+  );
 }
 
 async function seedAndLoad(page: Page, baseUrl: string, seed: Seed) {
@@ -173,9 +230,13 @@ try {
   const toggle = page.getByRole("switch", { name: /^Beginner cues/ });
   await toggle.waitFor();
   assert.equal(await toggle.getAttribute("aria-checked"), "false");
+  await assertSwitchPill(page, false, "settings-off-desktop-light");
   await toggle.click();
   assert.equal(await toggle.getAttribute("aria-checked"), "true");
-  await page.screenshot({ path: `${dir}/settings-beginner-on-desktop-light.png` });
+  await assertSwitchPill(page, true, "settings-on-desktop-light");
+  await page.screenshot({
+    path: `${dir}/settings-beginner-on-desktop-light.png`,
+  });
   await page.keyboard.press("Escape");
 
   // White's J9 (own stone) is marked; Black's F5 (opponent ko stone) is clean.
@@ -183,15 +244,22 @@ try {
   assert.equal(await page.locator(".stone.atari-own").count(), 1);
   const j9 = page.locator(`button[data-at="${at("J9")}"]`);
   const f5 = page.locator(`button[data-at="${at("F5")}"]`);
-  assert.match((await j9.getAttribute("aria-label")) || "", /your stone in atari/);
+  assert.match(
+    (await j9.getAttribute("aria-label")) || "",
+    /your stone in atari/,
+  );
   assert.equal(await j9.locator(".stone.atari.atari-own").count(), 1);
   assert.equal(await f5.locator(".stone.atari").count(), 0);
   assert.equal(
-    await j9.locator(".stone").evaluate((el) => getComputedStyle(el).outlineStyle),
+    await j9
+      .locator(".stone")
+      .evaluate((el) => getComputedStyle(el).outlineStyle),
     "solid",
   );
   assert.equal(
-    await f5.locator(".stone").evaluate((el) => getComputedStyle(el).outlineStyle),
+    await f5
+      .locator(".stone")
+      .evaluate((el) => getComputedStyle(el).outlineStyle),
     "none",
   );
   // Cue text preserves own atari warning alongside ko notice.
@@ -230,6 +298,7 @@ try {
     assert.equal(await rankSwitch.isDisabled(), true);
     assert.equal(await rankSwitch.getAttribute("aria-checked"), "false");
     assert.match(await rankSwitch.innerText(), new RegExp(`Off at ${label}`));
+    await assertSwitchPill(page, false, `settings-disabled-${label}`);
     await page.keyboard.press("Escape");
   }
 
@@ -293,11 +362,16 @@ try {
       const overflow = await page.evaluate(
         () => document.body.scrollWidth - innerWidth,
       );
-      assert(overflow <= 0, `${tag}-${colorScheme} horizontal overflow ${overflow}`);
-      await page.screenshot({ path: `${dir}/beginner-${tag}-${colorScheme}.png` });
+      assert(
+        overflow <= 0,
+        `${tag}-${colorScheme} horizontal overflow ${overflow}`,
+      );
+      await page.screenshot({
+        path: `${dir}/beginner-${tag}-${colorScheme}.png`,
+      });
 
       await page.getByRole("button", { name: "Settings" }).click();
-      await page.getByRole("switch", { name: /^Beginner cues/ }).waitFor();
+      await assertSwitchPill(page, true, `settings-${tag}-${colorScheme}`);
       const drawerOverflow = await page.evaluate(
         () => document.body.scrollWidth - innerWidth,
       );
@@ -305,6 +379,9 @@ try {
         drawerOverflow <= 0,
         `${tag}-${colorScheme} settings overflow ${drawerOverflow}`,
       );
+      await page.screenshot({
+        path: `${dir}/settings-${tag}-${colorScheme}.png`,
+      });
       await page.keyboard.press("Escape");
     }
   }
