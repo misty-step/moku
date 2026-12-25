@@ -114,6 +114,13 @@
     background: var(--room), var(--bg);
     background-attachment: fixed;
   }
+  /* Keep the review slider and share action below the sticky board. */
+  .table.with-insight:has(.scrubber) .board::before {
+    bottom: 0;
+  }
+  .table.with-insight .scrubber + .dock {
+    background: var(--room), var(--bg);
+  }
   .table.with-insight .scrubber {
     margin: 6px -6px -4px;
   }

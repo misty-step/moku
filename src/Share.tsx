@@ -1,7 +1,10 @@
 // The invite a friend can scan across the table or tap in a chat.
-import { useMemo, useState } from "react";
-import { Copy, Share2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Copy, Share2 } from "lucide-react";
 import qrcode from "qrcode-generator";
+import { positionPrefix, positionToken } from "./positionLink";
+import type { Position } from "./types";
+import { Drawer } from "./ui";
 
 export const inviteLink = (code: string) => location.origin + "/?join=" + code;
 
@@ -80,6 +83,70 @@ export function Share({ code, yours }: { code: string; yours: 1 | 2 }) {
       <p className="share-code">
         Or type the code <b>{code}</b> under Join a game.
       </p>
+    </div>
+  );
+}
+
+/** One gesture opens the system sheet, or copies directly on desktop. */
+export function SharePosition({
+  p,
+  played,
+  best,
+}: {
+  p: Position;
+  played: number;
+  best?: number;
+}) {
+  const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState("");
+  useEffect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => setCopied(false), 2400);
+    return () => clearTimeout(id);
+  }, [copied]);
+  async function send() {
+    const token = positionToken(p, played, best);
+    if (!token) return;
+    const url = location.origin + "/" + positionPrefix + token;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Where would you play? · Moku", url });
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      setManual(url);
+    }
+  }
+  return (
+    <div className="share-position">
+      <button onClick={send} aria-label="Share this position">
+        {copied ? <Check /> : <Share2 />}
+        <span role="status">
+          {copied ? "Link copied" : "Share this position"}
+        </span>
+      </button>
+      <span>Move {p.moves.length + 1} hidden</span>
+      {manual && (
+        <Drawer title="Share this position" close={() => setManual("")}>
+          <p>
+            Select and copy this link. Your friend plays before seeing the game
+            move.
+          </p>
+          <input
+            className="share-link"
+            readOnly
+            aria-label="Position link"
+            value={manual}
+            onFocus={(e) => e.target.select()}
+          />
+        </Drawer>
+      )}
     </div>
   );
 }
