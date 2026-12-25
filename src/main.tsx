@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  CircleDot,
   QrCode,
   Lightbulb,
   LoaderCircle,
@@ -63,7 +64,7 @@ import {
   type Setup,
 } from "./Sheets";
 import { Share } from "./Share";
-import { cue } from "./tactics";
+import { cue, isBeginnerRank, showBeginnerCues } from "./tactics";
 import { track } from "./signals";
 import { announce, unlock } from "./sound";
 import {
@@ -144,6 +145,10 @@ function App() {
   const [space, setSpace] = useState(here);
   const [coordinates, showCoordinates] = useState(
     localStorage.coords !== "off",
+  );
+  // Threatened-stone rings stay off in standard play and are decoupled from voice.
+  const [beginnerCues, setBeginnerCues] = useState(
+    localStorage.beginnerCues === "on",
   );
   const { games, game: g, select, save, merge, warning } = useLibrary();
   const sync = useSync(games, merge);
@@ -352,11 +357,17 @@ function App() {
     work.clear();
     const after = play(p, i);
     if (!after) {
-      say(
-        refusal(p, i) === "ko"
-          ? "Ko: you can’t take that stone back yet. Play somewhere else first."
-          : "No liberties: a stone there would have nowhere to breathe, so it can’t be played.",
-      );
+      const why = refusal(p, i);
+      if (why === "ko")
+        say(
+          "Ko: you can’t take that stone back yet. Play somewhere else first.",
+        );
+      else if (why === "liberties")
+        say(
+          "No liberties: a stone there would have nowhere to breathe, so it can’t be played.",
+        );
+      else if (why === "occupied") say("That point already has a stone.");
+      else if (why === "ended") say("This game has already ended.");
     } else if (review) {
       setReview({ ...review, branch: [...review.branch, i] });
       announce(after);
@@ -512,11 +523,20 @@ function App() {
               ? "Moku"
               : "Your turn";
   const thread = ask.dialogue.thread;
-  // Free, rule-based warnings about captures, atari and ko. Silent hides them.
-  const alert =
-    !review && !end && p.passes < 2 && (!solo || voice !== "silent")
-      ? cue(p, solo ? side : null)
-      : null;
+  const beginnerEligible = isBeginnerRank(level.grade, known);
+  // Threatened-stone rings and beginner cues appear only in live solo games
+  // for beginners who turn them on — never forced in 2P/online or by voice.
+  const alert = showBeginnerCues({
+    mode: g.mode,
+    review: !!review,
+    ended: end,
+    passes: p.passes,
+    beginnerCues,
+    known,
+    grade: level.grade,
+  })
+    ? cue(p, side)
+    : null;
   const passedBack = solo && p.moves.at(-2) === -1 && p.moves.at(-1)! >= 0;
   const passedNow = solo && p.moves.at(-1) === -1 && p.turn !== side;
   const remark = moku.remark;
@@ -798,7 +818,7 @@ function App() {
         dead={finalDead}
         territory={p.passes === 2 ? tally.territory : undefined}
         hint={hint?.move}
-        atari={alert?.atari}
+        atari={alert?.ownAtari}
       />
       {review && (
         <div className="scrubber">
@@ -1020,6 +1040,33 @@ function App() {
                 sub={voiceName}
                 act={() => open("voice")}
               />
+              <button
+                type="button"
+                role="switch"
+                className="row cue-toggle"
+                aria-checked={beginnerEligible && beginnerCues}
+                disabled={!beginnerEligible}
+                onClick={() => {
+                  const next = !beginnerCues;
+                  localStorage.beginnerCues = next ? "on" : "off";
+                  setBeginnerCues(next);
+                }}
+              >
+                <CircleDot />
+                <span>
+                  Beginner cues
+                  <small>
+                    {beginnerEligible
+                      ? beginnerCues
+                        ? "On · Marking your stones in atari during solo games"
+                        : "Off · Mark your stones in atari during solo games"
+                      : `Off at ${rank} · Solo beginner ranks only (30k–15k)`}
+                  </small>
+                </span>
+                <span className="switch-track" aria-hidden>
+                  <span className="switch-thumb" />
+                </span>
+              </button>
               <Row
                 icon={synced ? UserRoundCheck : UserRound}
                 label="Account"

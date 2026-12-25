@@ -414,10 +414,16 @@
   outline: 2px dashed var(--mb-accent);
   outline-offset: 1px;
 }
-/* One liberty left. */
-.stone.atari {
+/* One liberty left (Beginner cues only): your threatened stones carry the
+   vermilion ring; opponent ataris never share the same warning style. */
+.stone.atari,
+.stone.atari-own {
   outline: 2px solid var(--mb-accent);
   outline-offset: 1px;
+}
+.stone.atari-opponent {
+  outline: 1.5px dotted color-mix(in srgb, var(--grid) 72%, transparent);
+  outline-offset: 2px;
 }
 .tap-again {
   position: absolute;
