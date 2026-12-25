@@ -8,7 +8,8 @@ import { rankLabel } from "./RankCheck";
 import type { progress } from "./study";
 import { sizeLabel } from "./study";
 import { voices, type Voice } from "./teacher";
-import type { Size } from "./types";
+import { SkillMap } from "./SkillMap";
+import type { Game, Size } from "./types";
 import { Moku, RankBadge, Row } from "./ui";
 
 function Sizes({ size, pick }: { size: Size; pick: (n: Size) => void }) {
@@ -300,6 +301,7 @@ export function VoiceSheet({
 }
 
 export function Profile({
+  games,
   rank,
   level,
   placed,
@@ -307,6 +309,7 @@ export function Profile({
   knowRank,
   newGame,
 }: {
+  games: Game[];
   knowRank: () => void;
   rank: string;
   level: ReturnType<typeof progress>;
@@ -325,29 +328,14 @@ export function Profile({
             {placed && !level.games
               ? "From your five-position rank check."
               : level.games
-                ? `From ${level.games} finished ${level.games === 1 ? "game" : "games"} with Moku.`
+                ? `${level.games} ${level.games === 1 ? "game" : "games"} with Moku · ${level.wins} won · ${level.games - level.wins} lost`
                 : "Finish a game with Moku to earn a rank."}
           </p>
         </div>
       </div>
+      <SkillMap games={games} />
       <Row icon={ScanEye} label={rankLabel} act={findRank} />
       <Row icon={Check} label="I know my rank" act={knowRank} />
-      {level.games > 0 && (
-        <dl className="facts">
-          <div>
-            <dt>Games</dt>
-            <dd>{level.games}</dd>
-          </div>
-          <div>
-            <dt>You won</dt>
-            <dd>{level.wins}</dd>
-          </div>
-          <div>
-            <dt>Moku won</dt>
-            <dd>{level.games - level.wins}</dd>
-          </div>
-        </dl>
-      )}
       <p>
         Moku’s moves come from KataGo, a neural-network Go engine. It plays the
         way people of a chosen rank play, from 30 kyu to 9 dan, and sits one

@@ -19,6 +19,8 @@ export interface Moment {
   loss: number; // points given up
   drop: number; // win chance given up, 0..1
 }
+/** One KataGo comparison, including checks that did not become key moments. */
+export type MoveCheck = [ply: number, played: number, steady: boolean];
 export interface Game {
   id: string; // online = code
   mode: "solo" | "local" | "live" | "correspondence";
@@ -30,6 +32,7 @@ export interface Game {
   scoring?: true; // pending agreement; absent on legacy final records
   dead?: number[]; // accepted removal, not a change to the move record
   moments?: Moment[];
+  checks?: MoveCheck[];
   online?: {
     me: Color;
     joined: boolean;

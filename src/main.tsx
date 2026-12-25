@@ -391,6 +391,7 @@ function App() {
       save({
         ...g,
         pos: replay(p.size, moves, p),
+        checks: g.checks?.filter(([ply]) => ply < moves.length),
         moments: g.moments?.filter((m) => m.ply < moves.length),
         updated: Date.now(),
       });
@@ -1160,6 +1161,7 @@ function App() {
           )}
           {panel === "profile" && (
             <Profile
+              games={games}
               knowRank={knowRank}
               rank={rank}
               level={level}

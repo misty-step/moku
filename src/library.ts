@@ -3,6 +3,7 @@ import { readGame } from "./online";
 import { finished, fresh } from "./study";
 import { unpack } from "./record";
 import { rulesOf } from "./go";
+import type { PuzzleStart } from "./skills";
 import type { Game } from "./types";
 
 /** A game as it is stored and synced: the move record, not the derived board. */
@@ -31,6 +32,7 @@ export function switchLibrary(account: string) {
     for (const [kept, shelf] of [
       ["games", "library:"],
       ["solved", "solved:"],
+      ["puzzleStarts", "puzzleStarts:"],
     ]) {
       localStorage[shelf + prior] = localStorage[kept] || "[]";
       localStorage[kept] = localStorage[shelf + account] || "[]";
@@ -49,6 +51,30 @@ const solvedHere = () => {
     return new Set<string>();
   }
 };
+export function puzzleStarts(): PuzzleStart[] {
+  try {
+    const starts = JSON.parse(localStorage.puzzleStarts || "[]");
+    return Array.isArray(starts) ? starts : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Freeze the first legal answer or hint, even across retries and reloads.
+ * A start is evidence only once its puzzle is also in the solved set. */
+export function startPuzzle(id: string, theme: string, first: boolean) {
+  const starts = puzzleStarts();
+  if (solvedHere().has(id) || starts.some((s) => s?.id === id)) return;
+  try {
+    localStorage.puzzleStarts = JSON.stringify([
+      ...starts,
+      { id, theme, first },
+    ]);
+  } catch {
+    // Without the first outcome the completion alone cannot be scored.
+  }
+}
+
 /** The puzzles this player has solved, by id, kept with their games. */
 export function useSolved() {
   const [solved, set] = useState(solvedHere);

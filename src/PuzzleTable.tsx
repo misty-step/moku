@@ -5,6 +5,7 @@ import { ArrowRight, Check, Lightbulb, RotateCcw, X } from "lucide-react";
 import { Board } from "./Board";
 import { themeName, tierName, words, type Say } from "./bank";
 import { Dock } from "./Dock";
+import { startPuzzle } from "./library";
 import { play } from "./go";
 import type { Finish, StoneStyle } from "./materials";
 import { track } from "./signals";
@@ -88,7 +89,9 @@ export function PuzzleTable({
     const after = play(start, i);
     if (!after) return setSaid({ say: "illegal", at: i });
     const trap = v?.traps.find((t) => t.line[0] === i);
-    if (puzzle.targets.includes(i)) {
+    const correct = puzzle.targets.includes(i);
+    if (v && !solved) startPuzzle(puzzle.id, v.theme, correct);
+    if (correct) {
       announce(after);
       setSaid({ say: "solved", at: i });
       put(v?.line ?? [i], 1);
@@ -202,9 +205,10 @@ export function PuzzleTable({
             <button
               className="plain tinted"
               disabled={said.say === "point"}
-              onClick={() =>
-                setSaid({ say: hinted ? "point" : "hint", at: -1 })
-              }
+              onClick={() => {
+                if (v && !solved) startPuzzle(puzzle.id, v.theme, false);
+                setSaid({ say: hinted ? "point" : "hint", at: -1 });
+              }}
             >
               <Lightbulb />
               {hinted ? "Show answer" : "Hint"}

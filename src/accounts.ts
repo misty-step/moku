@@ -3,6 +3,7 @@
 // belongs to lets friend games follow them from one device to the next.
 import type { Stored } from "./types";
 import { rulesOf, validRules } from "./go";
+import { moveChecks } from "./skills";
 import { habitSummary } from "./habits";
 
 export const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -68,6 +69,8 @@ export function clean(input: unknown): Stored | null {
       .filter((m) => [m?.ply, m?.best, m?.loss, m?.drop].every(Number.isFinite))
       .slice(0, 80)
       .map(({ ply, best, loss, drop }) => ({ ply, best, loss, drop }));
+  const checks = moveChecks(g);
+  if (checks.length) record.checks = checks;
   return record;
 }
 

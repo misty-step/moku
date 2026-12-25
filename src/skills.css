@@ -1,0 +1,106 @@
+@media (min-width: 640px) {
+  dialog:has(.skill-map) {
+    width: 390px;
+  }
+}
+.skill-map {
+  border-block: 1px solid var(--line);
+  margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.skill-map h3,
+.skill-map summary,
+.skill-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.skill-map h3 {
+  margin: 16px 0 12px;
+}
+.skill-map h3 span,
+.skill-need,
+.skill-sample {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.skill-radar {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto 12px;
+}
+.skill-radar text {
+  font-size: 13px;
+  fill: var(--ink);
+  font-weight: 500;
+}
+.skill-area {
+  fill: var(--accent);
+  fill-opacity: 0.15;
+  stroke: var(--accent);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+}
+.skill-row {
+  padding: 6px 0;
+  flex-wrap: wrap;
+  row-gap: 0;
+  font-size: 15px;
+  font-weight: 550;
+}
+.skill-sample {
+  width: 100%;
+}
+.skill-row dt {
+  flex: none;
+}
+.skill-value {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.skill-value span {
+  height: 5px;
+  background: var(--line);
+  flex: 1;
+  border-radius: 4px;
+}
+.skill-row:has(.skill-value) dt {
+  width: 96px;
+}
+.skill-value i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-radius: inherit;
+}
+.skill-need {
+  text-align: right;
+  flex: 1;
+}
+.skill-map summary {
+  cursor: pointer;
+  align-items: center;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.skill-map summary::-webkit-details-marker {
+  display: none;
+}
+.skill-map summary svg.lucide {
+  width: 16px;
+}
+.skill-map details[open] svg {
+  transform: rotate(180deg);
+}
+.skill-map details p {
+  font-size: 14px;
+  margin: 0 0 14px;
+}
