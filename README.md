@@ -31,6 +31,16 @@ about its play or its advice is hand-written.
   instead, from 30 kyu to 9 dan. This is a starting estimate, not a
   certified rank. The fifth choice sets a checkpoint without adding a game;
   only ranked results after that check adjust the new grade.
+- **Pass the position.** Review opens a finished game just before its
+  costliest marked move, or the last stone if no move was marked. Choose
+  **Share this position** under the slider at any recorded move. Your friend
+  can play or pass, compare with the game and any recorded KataGo choice,
+  then start a full game against Moku on the same board size.
+  The `#position=` fragment holds up to 140 URL-safe characters. It carries
+  the stones, rules, turn, forbidden repeats, move number, previous move and
+  comparison moves. No player names, account, invitation or game record
+  travel with it. Anyone with the link can decode the moves. The challenge
+  runs locally and leaves saved boards and rank alone.
 - **Puzzles.** Every position in `data/puzzles/` has one answer that KataGo rates
   clearly above every other move, by winning chances or, on 13 × 13 and 19 × 19,
   by points, and up to three tempting wrong moves with the line that refutes
@@ -192,6 +202,9 @@ Use Node 24, npm, Chrome and Docker. Run `npm ci`, `npm test`, `npm run build`
 and `npm run preview`; the first preview builds the engine image (about 900 MB
 of KataGo and networks, checksummed in `container/Dockerfile`). Restart the
 preview after rebuilding the client.
+
+After building, `npx tsx tests/position-browser.ts` runs the sharing flow
+in headless Chrome with local API fixtures. Screenshots go in `test-results/`.
 
 With the local Worker running:
 

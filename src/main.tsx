@@ -30,6 +30,7 @@ import "./style.css";
 import "./scoring.css";
 import "./dialogue.css";
 import "./budget.css";
+import "./position.css";
 import "./landscape.css";
 import { version } from "../package.json";
 import { Account, Keys } from "./Account";
@@ -63,7 +64,9 @@ import {
   VoiceSheet,
   type Setup,
 } from "./Sheets";
-import { Share } from "./Share";
+import { PositionChallenge } from "./PositionChallenge";
+import { positionPrefix, reviewStart } from "./positionLink";
+import { Share, SharePosition } from "./Share";
 import { cue, isBeginnerRank, showBeginnerCues } from "./tactics";
 import { track } from "./signals";
 import { announce, unlock } from "./sound";
@@ -120,7 +123,7 @@ const parent: Partial<Record<Panel, Panel>> = {
 
 // An emailed sign-in link or Stripe Checkout redirect lands back here: on
 // Account, saying how it went. Read once, then removed from the address bar.
-const arrived = (() => {
+function readArrival() {
   const query = new URLSearchParams(location.search);
   const signIn = query.has("signed-in")
     ? "in"
@@ -133,7 +136,7 @@ const arrived = (() => {
   const join = query.get("join") || "";
   if (signIn || pro || join) history.replaceState(null, "", location.pathname);
   return { signIn, pro, sessionId, join };
-})();
+}
 const here = (): Space =>
   location.hash === "#learn"
     ? "learn"
@@ -141,7 +144,8 @@ const here = (): Space =>
       ? "puzzles"
       : "play";
 
-function App() {
+function App({ opening }: { opening?: Game }) {
+  const [arrived] = useState(readArrival);
   const [space, setSpace] = useState(here);
   const [coordinates, showCoordinates] = useState(
     localStorage.coords !== "off",
@@ -150,7 +154,7 @@ function App() {
   const [beginnerCues, setBeginnerCues] = useState(
     localStorage.beginnerCues === "on",
   );
-  const { games, game: g, select, save, merge, warning } = useLibrary();
+  const { games, game: g, select, save, merge, warning } = useLibrary(opening);
   const sync = useSync(games, merge);
   const synced = !!sync.me?.user;
   const [panel, setPanel] = useState<Panel | null>(
@@ -332,7 +336,10 @@ function App() {
       });
     save(game);
   }
-  function analyze(index = g.pos.moves.length, withRead = false) {
+  function analyze(
+    index = done ? reviewStart(g) : g.pos.moves.length,
+    withRead = false,
+  ) {
     if (!review) track("review_opened", { size: g.pos.size });
     const keep = ask.asking || withRead;
     visit("play");
@@ -859,8 +866,16 @@ function App() {
           <Icon
             label="Latest move"
             icon={ChevronsRight}
-            act={() => analyze()}
+            act={() => analyze(g.pos.moves.length)}
           />
+          {next !== undefined && !ask.exploring && (
+            <SharePosition
+              key={g.id + ":" + review.index}
+              p={p}
+              played={next}
+              best={best?.move ?? moment?.best}
+            />
+          )}
         </div>
       )}
       <Dock
@@ -1199,4 +1214,31 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+function Root() {
+  const [hash, setHash] = useState(location.hash);
+  const [opening, setOpening] = useState<Game>();
+  useEffect(() => {
+    function changed() {
+      setOpening(undefined);
+      setHash(location.hash);
+    }
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  if (!hash.startsWith(positionPrefix)) return <App opening={opening} />;
+  return (
+    <PositionChallenge
+      key={hash}
+      token={hash.slice(positionPrefix.length)}
+      leave={(size) => {
+        history.replaceState(null, "", location.pathname);
+        if (size) {
+          setOpening(fresh("solo", size));
+          track("game_started", { mode: "solo", size });
+        }
+        setHash("");
+      }}
+    />
+  );
+}
+createRoot(document.getElementById("root")!).render(<Root />);

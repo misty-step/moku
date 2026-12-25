@@ -1,0 +1,214 @@
+.scrubber {
+  flex-wrap: wrap;
+}
+.scrubber .track input {
+  height: 44px;
+  width: 100%;
+}
+.share-position {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+.share-position button {
+  color: var(--accent);
+  gap: 6px;
+}
+.share-position button svg {
+  width: 17px;
+}
+.share-position > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.share-position input {
+  min-height: 44px;
+}
+@media (max-width: 355px), (min-width: 560px) and (max-height: 480px) {
+  .share-position > span {
+    display: none;
+  }
+}
+
+main.challenge {
+  margin: 0;
+  padding: 12px 16px;
+  text-align: center;
+}
+.challenge section {
+  width: min(100%, 520px);
+}
+.challenge .attempt {
+  width: min(100vw - 32px, max(260px, 100dvh - 268px), 740px);
+}
+.challenge header,
+.challenge footer,
+.challenge figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.challenge header {
+  border-bottom: 1px solid var(--line);
+  padding-block: 0 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.challenge header button {
+  font:
+    600 21px "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+  gap: 5px;
+}
+.challenge header .mark {
+  width: 28px;
+  height: 28px;
+}
+.challenge h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font: 400 clamp(34px, 5vw, 52px)/1.08 var(--mb-display);
+  letter-spacing: -0.025em;
+  margin: 22px 0;
+}
+.challenge h1 .stone {
+  width: 0.68em;
+}
+.challenge footer {
+  margin-top: 24px;
+}
+.challenge footer p {
+  text-align: left;
+  text-wrap: pretty;
+  max-width: 33ch;
+}
+.challenge footer .tinted {
+  flex: none;
+}
+.challenge section > p + button {
+  margin-top: 20px;
+}
+.challenge .comparison {
+  width: min(100vw - 32px, max(530px, 200dvh - 818px), 1120px);
+}
+.branches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2.4vw, 32px);
+  text-align: left;
+}
+.branches figure {
+  margin: 0;
+}
+.branches figcaption {
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+.branches strong {
+  font: 600 1em var(--mb-mono);
+  color: var(--accent);
+}
+.branches .last::after {
+  inset: 24%;
+  border: clamp(1px, 0.55cqw, 3px) solid var(--mb-accent);
+  background: var(--mb-accent);
+  box-shadow: 0 0 0 1px #fff9;
+}
+.branches small {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.compare-choice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 24px;
+  font-size: 15px;
+}
+.compare-choice:empty {
+  display: none;
+}
+.comparison footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 520px) {
+  .challenge footer,
+  .branches figcaption {
+    font-size: 14px;
+  }
+  .challenge footer {
+    gap: 4px;
+  }
+}
+@media (max-width: 350px) {
+  .challenge footer button {
+    padding: 0 8px;
+  }
+  .challenge footer .lucide {
+    display: none;
+  }
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  .challenge .attempt,
+  .challenge .comparison {
+    display: grid;
+    width: auto;
+    grid-template-columns: min(100vw - 300px, 100dvh - 32px) 236px;
+    column-gap: 22px;
+    align-items: center;
+  }
+  .challenge .comparison {
+    grid-template-columns: min(100vw - 300px, 200dvh - 204px) 236px;
+  }
+  .attempt > .board,
+  .comparison .branches {
+    grid-area: 1 / 1 / 6 / 2;
+  }
+  .challenge :is(header, h1, footer, .compare-choice) {
+    grid-column: 2;
+    margin: 0;
+  }
+  .challenge h1 {
+    font-size: 30px;
+  }
+  .challenge footer {
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 6px;
+    font-size: 14px;
+  }
+  .challenge footer p {
+    text-align: center;
+  }
+}
+.table:has(.scrubber) .companion,
+.table:has(.scrubber) .study-link,
+.scrubber + .dock button {
+  min-height: 44px;
+  min-width: 44px;
+}
+@media (max-width: 768px) {
+  .table .scrubber {
+    margin-inline: 0;
+  }
+  .scrubber + .dock {
+    margin-right: 0;
+  }
+}
+.table:has(.scrubber) .insight button:not(.coord-wrap button) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.table:has(.scrubber) .variation-bar {
+  flex-wrap: wrap;
+}

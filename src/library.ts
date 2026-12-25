@@ -10,16 +10,16 @@ export const pack = (g: Game) => ({
   ...g,
   pos: { size: g.pos.size, moves: g.pos.moves, ...rulesOf(g.pos) },
 });
-function load(): Game[] {
+function load(opening?: Game): Game[] {
   try {
     const saved: Game[] = JSON.parse(localStorage.games || "[]");
     // One record that can't be replayed must not cost the player the others.
     const games = saved.map(unpack).filter((g): g is Game => !!g);
-    if (games.length) return games;
+    if (games.length) return opening ? [opening, ...games] : games;
   } catch {
     /* Corrupt or unavailable browser storage: start a board in memory. */
   }
-  return [fresh("solo", 9)];
+  return [opening ?? fresh("solo", 9)];
 }
 
 // Keep the signed-out library available offline, but never import it into a
@@ -70,9 +70,9 @@ export function useSolved() {
   return { solved, solve };
 }
 
-export function useLibrary() {
-  const [games, setGames] = useState(load);
-  const [id, select] = useState(localStorage.current);
+export function useLibrary(opening?: Game) {
+  const [games, setGames] = useState(() => load(opening));
+  const [id, select] = useState(opening?.id ?? localStorage.current);
   const game = games.find((g) => g.id === id) ?? games[0];
   const [warning, warn] = useState("");
   const latest = useRef(games);
