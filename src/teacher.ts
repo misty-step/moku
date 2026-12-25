@@ -203,7 +203,7 @@ export async function streamGloss(
 
 /** A move the record keeps as a moment: it cost two points or 6% of the win
  * chance by the engine's count. */
-export const worthNoting = (v: Verdict) => v.loss >= 2 || v.drop >= 0.06;
+export { worthNoting } from "./skills";
 export const about = (n: number) =>
   n < 1.5 ? "about a point" : "about " + Math.round(n) + " points";
 

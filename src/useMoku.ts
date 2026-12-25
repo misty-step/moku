@@ -5,6 +5,7 @@ import { PassiveRequest } from "./coachState";
 import { play, replay } from "./go";
 import { isKeyMoment } from "./kata";
 import type { CoachingStatus } from "./billing";
+import { checkedMove } from "./skills";
 import { finished } from "./study";
 import { gloss, reply, wake, worthNoting, type Voice } from "./teacher";
 import type { Game, Verdict } from "./types";
@@ -92,7 +93,8 @@ export function useMoku({
             : earlier;
         setStall(null);
         setSaid(null);
-        const game = { ...g, pos, moments, updated: Date.now() };
+        const checks = you ? checkedMove(g, you) : g.checks;
+        const game = { ...g, pos, moments, checks, updated: Date.now() };
         commit(game);
         if (
           you &&
