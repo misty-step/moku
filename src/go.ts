@@ -114,10 +114,19 @@ export function play(p: Position, i: number): Position | null {
   return next;
 }
 
-/** Why a stone can't go on an empty point: it would have no liberties, or it
- * would bring back an earlier board (ko). */
-export const refusal = (p: Position, i: number) =>
-  play({ ...p, hashes: [] }, i) ? "ko" : "liberties";
+export type Refusal = "ended" | "invalid" | "occupied" | "liberties" | "ko";
+
+/** Why a move cannot be played: the game ended, the point is invalid or
+ * occupied, the stone would have no liberties, or it would repeat an earlier
+ * board (positional superko). Returns null when the move is legal. */
+export function refusal(p: Position, i: number): Refusal | null {
+  if (p.passes >= 2) return "ended";
+  if (i === -1) return null;
+  if (!Number.isInteger(i) || i < 0 || i >= p.board.length) return "invalid";
+  if (p.board[i] !== 0) return "occupied";
+  if (!play({ ...p, hashes: [] }, i)) return "liberties";
+  return play(p, i) ? null : "ko";
+}
 
 export function replay(
   size: Size,

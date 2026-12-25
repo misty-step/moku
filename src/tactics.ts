@@ -1,9 +1,9 @@
 // What the rules alone say is happening: captures, ataris, ko and which stones
 // actually touch. The coach is told these, the free cues and the hint use them,
 // so nobody has to guess a tactic from a list of coordinates.
-import { group, neighbors, play, refusal } from "./go";
+import { group, neighbors, play } from "./go";
 import { point as name } from "./geometry";
-import type { Color, Position } from "./types";
+import type { Color, Game, Position } from "./types";
 
 const color = (c: number) => (c === 1 ? "Black" : "White");
 
@@ -27,12 +27,52 @@ export function lastCaptured(p: Position): number[] {
   return p.board.flatMap((c, i) => (!c && before[i] !== "0" ? [i] : []));
 }
 
+/** Empty points forbidden by positional superko for the player to move,
+ * checking points cleared by the last move first. */
+export function koPoints(p: Position): number[] {
+  if (p.passes >= 2 || !p.hashes.length) return [];
+  const seen = new Set(p.hashes);
+  const noKo = { ...p, hashes: [] as string[] };
+  const taken = lastCaptured(p);
+  const order = [
+    ...taken,
+    ...p.board.flatMap((c, i) => (c === 0 && !taken.includes(i) ? [i] : [])),
+  ];
+  const banned: number[] = [];
+  for (const i of order) {
+    if (p.board[i] !== 0) continue;
+    const next = play(noKo, i);
+    if (next && seen.has(next.hashes[0])) banned.push(i);
+  }
+  return banned;
+}
+
 /** The point the player to move may not retake yet, if there is one. */
 export function koPoint(p: Position): number | undefined {
-  const taken = lastCaptured(p);
-  return taken.length === 1 && !play(p, taken[0]) && refusal(p, taken[0]) === "ko"
-    ? taken[0]
-    : undefined;
+  return koPoints(p)[0];
+}
+
+/** True when the opponent stone now at `taken` was placed by a single-stone
+ * capture of `p.turn`'s stone at `i` (opening a ko) and `i` stayed empty since. */
+function isKoRetake(p: Position, i: number, taken: number): boolean {
+  const me = String(p.turn);
+  const opp = String(3 - p.turn);
+  const { hashes } = p;
+  for (let k = hashes.length - 2; k >= 0; k--) {
+    const before = hashes[k];
+    const after = hashes[k + 1];
+    if (before[taken] === "0" && after[taken] === opp) {
+      if (before[i] !== me || after[i] !== "0") return false;
+      for (let j = 0; j < before.length; j++) {
+        if (j !== i && j !== taken && before[j] !== after[j]) return false;
+      }
+      for (let m = k + 1; m < hashes.length; m++) {
+        if (hashes[m][i] !== "0") return false;
+      }
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Diagonal points are near each other but do not touch along the lines. */
@@ -79,8 +119,8 @@ export function moveEffects(p: Position, i: number) {
     atari,
     selfAtari: own.liberties.length === 1,
     takesKo: ko,
-    // This point lost a stone of ours earlier: taking back a ko.
-    retakesKo: ko && p.moves.includes(i),
+    // The stone we capture here took our stone from `i` in a 1-stone ko.
+    retakesKo: ko && taken !== undefined && isKoRetake(p, i, taken),
     connects: chains(p).filter(
       (c) => c.color === me && c.stones.some((j) => near.includes(j)),
     ).length,
@@ -153,12 +193,42 @@ export function reason(p: Position, i: number, ahead: number): string {
     : "It claims open space. A few other moves are about as good.";
 }
 
+/** Beginner ranks are 30 kyu to 15 kyu (matching coach.ts levelOf), or unranked. */
+export const isBeginnerRank = (grade?: number, known = false): boolean =>
+  !known || grade === undefined || !Number.isFinite(grade) || grade > 14.5;
+
+export interface CuePolicy {
+  mode: Game["mode"];
+  review: boolean;
+  ended: boolean;
+  passes: number;
+  beginnerCues: boolean;
+  known: boolean;
+  grade?: number;
+}
+
+/** Threatened-stone highlights and beginner cues appear only in live solo games
+ * when Beginner cues are explicitly enabled and the player is unranked or at a
+ * beginner rank (30k-15k). Local 2-player, online friend games, stronger ranks
+ * and coaching voices never force highlights on. */
+export function showBeginnerCues(policy: CuePolicy): boolean {
+  return (
+    policy.mode === "solo" &&
+    !policy.review &&
+    !policy.ended &&
+    policy.passes < 2 &&
+    policy.beginnerCues &&
+    isBeginnerRank(policy.grade, policy.known)
+  );
+}
+
 /** The free, plain-language warning about captures, atari and ko. `me` is the
- * player's colour against Moku, or null when two people share the board. */
+ * player's colour against Moku, or null when two people share the board.
+ * Own threatened stones are kept distinct from opponent ataris so opponent
+ * stones are never marked identically to the player's own. */
 export function cue(p: Position, me: Color | null) {
   const taken = lastCaptured(p);
   const said: string[] = [];
-  const atari = new Set<number>();
   const last = (3 - p.turn) as Color;
   const owner = (c: Color, start = true) => {
     const s = me === null ? color(c) + "’s" : c === me ? "Your" : "Moku’s";
@@ -169,18 +239,31 @@ export function cue(p: Position, me: Color | null) {
       `${me === null ? color(last) : last === me ? "You" : "Moku"} captured ${count(taken.length)}.`,
     );
   const threatened = chains(p).filter((c) => c.liberties.length === 1);
-  threatened.forEach((c) => c.stones.forEach((i) => atari.add(i)));
   // The player to move cares about their own stones first.
   const mine = me ?? p.turn;
-  for (const c of [...threatened].sort(
-    (a, b) => Number(b.color === mine) - Number(a.color === mine),
-  )) {
-    if (said.length >= 2) break;
-    said.push(
-      `Atari: ${owner(c.color, false)} ${c.stones.length === 1 ? "stone" : "stones"} at ${list(p, c.stones)} ${c.stones.length === 1 ? "has" : "have"} one liberty left.`,
-    );
+  const ownThreatened = threatened.filter((c) => c.color === mine);
+  const oppThreatened = threatened.filter((c) => c.color !== mine);
+  const ownAtari = new Set<number>();
+  const opponentAtari = new Set<number>();
+  ownThreatened.forEach((c) => c.stones.forEach((i) => ownAtari.add(i)));
+  oppThreatened.forEach((c) => c.stones.forEach((i) => opponentAtari.add(i)));
+  const atariLine = (c: (typeof threatened)[number]) =>
+    `Atari: ${owner(c.color, false)} ${c.stones.length === 1 ? "stone" : "stones"} at ${list(p, c.stones)} ${c.stones.length === 1 ? "has" : "have"} one liberty left.`;
+  const ko = koPoint(p);
+  const showKo = ko !== undefined && (me === null || p.turn === me);
+  if (showKo) {
+    if (ownThreatened.length) said.push(atariLine(ownThreatened[0]));
+    said.push(`Ko: no retaking at ${name(ko, p.size)} yet.`);
+  } else {
+    for (const c of [...ownThreatened, ...oppThreatened]) {
+      if (said.length >= 2) break;
+      said.push(atariLine(c));
+    }
   }
-  if (koPoint(p) !== undefined && (me === null || p.turn === me))
-    said.splice(1, 1, `Ko: no retaking at ${name(koPoint(p)!, p.size)} yet.`);
-  return { text: said.join(" "), atari: [...atari] };
+  return {
+    text: said.join(" "),
+    atari: [...ownAtari],
+    ownAtari: [...ownAtari],
+    opponentAtari: [...opponentAtari],
+  };
 }

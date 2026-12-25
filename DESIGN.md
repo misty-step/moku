@@ -97,4 +97,4 @@ An invite is a QR code on white in every theme, then a link and the code. Until
 a guest's colour is known the page says only “Joining…”. A hint
 is one point and one reason; other candidates wait behind a disclosure.
 Imagined variation stones carry a dashed ring so they never pass for real ones.
-Atari is a ring and a plain sentence, shown in every voice but Silent.
+Threatened-stone rings and cues appear only in solo Beginner games when Beginner cues are turned on; stronger games and friend games stay a clean goban.

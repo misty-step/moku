@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { group, initial, play, replay, score } from "../src/go";
+import { group, initial, play, refusal, replay, score } from "../src/go";
 import { goHistory } from "./go-history";
 
 test("Tear: legal histories preserve stone accounting, liberties, passes and replay", () => {
@@ -55,4 +55,25 @@ test("A placement cancels a pass; review can branch from the earlier position", 
   assert.equal(play(p, -1)?.passes, 2);
   assert.equal(play(p, 1)?.passes, 0);
   assert.deepEqual(p.moves, [-1, 0, -1]);
+});
+
+test("refusal distinguishes ended games, occupied points, invalid indices, liberties, ko and legal moves", () => {
+  // Audit counterexample 4: ended games and occupied points are never "liberties".
+  const ended = replay(9, [48, 32, -1, -1]);
+  assert.equal(refusal(ended, 0), "ended");
+  assert.equal(refusal(ended, -1), "ended");
+
+  const opened = replay(9, [48]);
+  assert.equal(refusal(opened, 48), "occupied");
+  assert.equal(refusal(opened, 40), null);
+  assert.equal(refusal(opened, -1), null);
+  assert.equal(refusal(opened, -2), "invalid");
+  assert.equal(refusal(opened, 81), "invalid");
+  assert.equal(refusal(opened, 1.5), "invalid");
+
+  // Suicide and positional superko keep their exact labels.
+  const suicide = replay(9, [40, 9, 41, 1]);
+  assert.equal(refusal(suicide, 0), "liberties");
+  const ko = replay(9, [10, 11, 18, 21, 28, 29, 80, 19, 20]);
+  assert.equal(refusal(ko, 19), "ko");
 });

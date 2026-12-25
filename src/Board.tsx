@@ -95,8 +95,10 @@ export function Board({
   focusPoint,
   onHoverPoint,
   atari,
+  opponentAtari,
 }: {
-  atari?: number[]; // stones with one liberty left
+  atari?: number[]; // player's own stones with one liberty left (Beginner cues)
+  opponentAtari?: number[]; // opponent's stones in atari, styled distinctly if shown
   p: Position;
   finish: Finish;
   stones?: StoneStyle;
@@ -304,6 +306,8 @@ export function Board({
           const synced = focusPoint === i;
           const removed = dead?.includes(i);
           const flag = flags?.get(i);
+          const ownThreat = !!cell && !!atari?.includes(i);
+          const oppThreat = !ownThreat && !!cell && !!opponentAtari?.includes(i);
           return (
             <button
               key={i}
@@ -315,7 +319,11 @@ export function Board({
                 point(i, n) +
                 (cell === 1 ? ", Black" : cell === 2 ? ", White" : "") +
                 (removed ? ", marked dead" : "") +
-                (atari?.includes(i) ? ", in atari" : "") +
+                (ownThreat
+                  ? ", your stone in atari"
+                  : oppThreat
+                    ? ", opponent stone in atari"
+                    : "") +
                 (flag === "unsure"
                   ? ", unsettled"
                   : flag
@@ -383,7 +391,11 @@ export function Board({
                     "stone c" +
                     cell +
                     (p.moves.at(-1) === i ? " last" : "") +
-                    (atari?.includes(i) ? " atari" : "")
+                    (ownThreat
+                      ? " atari atari-own"
+                      : oppThreat
+                        ? " atari-opponent"
+                        : "")
                   }
                 />
               ) : territory?.[i] ? (
