@@ -1,0 +1,267 @@
+{
+  "generatedAt": "2026-12-25T20:52:48.961Z",
+  "elapsedMs": 9009,
+  "bloodCliAvailable": false,
+  "verifierMethod": "Exhaustive 3x3/4x3 embedded-cage BFS + 2,100 dense tactical contact playouts vs clean-room Go oracle directly against Moku's real src/go.ts & src/tactics.ts",
+  "verifiedProbesCount": 12,
+  "engineAudit": {
+    "bfsStates": {
+      "cage3x3": 8000,
+      "cage4x3": 6000
+    },
+    "stats": {
+      "totalPositionsChecked": 58469,
+      "totalMoveChecks": 915832,
+      "engineMismatches": 0,
+      "libertyInvariantViolations": 0,
+      "captureConservationViolations": 0,
+      "immutabilityViolations": 0,
+      "koBlocksVerified": 465,
+      "superkoMultiMoveBlocksVerified": 14,
+      "snapbacksVerified": 13,
+      "suicideBlocksVerified": 8446,
+      "multiStoneSuicideBlocksVerified": 784,
+      "multiGroupCapturesVerified": 298,
+      "doubleAtarisVerified": 1657,
+      "sekiPositionsVerified": 1,
+      "throwInsVerified": 7833,
+      "tacticsAnomalies": {
+        "koPointMissedSuperko": 14,
+        "retakesKoFalsePositive": 2,
+        "takesKoNonBlocking": 0,
+        "refusalMisclassified": 0,
+        "cueDroppedAtariOnKo": 1
+      }
+    },
+    "counterexamples": [
+      {
+        "id": "tactics-kopoint-misses-superko",
+        "module": "src/tactics.ts",
+        "location": "src/tactics.ts:30",
+        "functionName": "koPoint()",
+        "severity": "medium",
+        "title": "koPoint() returns undefined on delayed or multi-stone positional superko bans",
+        "detail": "Only inspects `lastCaptured(p).length === 1`. After a pass, multi-stone capture, sending-two-returning-one, or triple-ko cycle, `play()` blocks the move with `refusal() === 'ko'`, yet `koPoint()` and `boardFacts().ko_point_forbidden_now` report null.",
+        "fix": "Scan empty intersections adjacent to opponent chains in atari (or all empty points on 9x9/13x13) for `!play(p, k) && refusal(p, k) === 'ko'`, returning `koPoints(p)`.",
+        "witness": {
+          "superkoBlocked": [
+            "B9"
+          ],
+          "lastCaptured": [],
+          "moves": [
+            "A9",
+            "A8",
+            "B9",
+            "B8",
+            "D9",
+            "A1",
+            "C8",
+            "A2",
+            "D8",
+            "C9",
+            "A9",
+            "pass"
+          ]
+        }
+      },
+      {
+        "id": "go-refusal-ended-board",
+        "module": "src/go.ts",
+        "location": "src/go.ts:99",
+        "functionName": "refusal()",
+        "severity": "low",
+        "title": "refusal() reports 'liberties' for ended games and occupied points",
+        "detail": "`play({ ...p, hashes: [] }, i) ? 'ko' : 'liberties'` assumes the caller only passes an empty point on an active board; otherwise it mislabels occupied or post-two-pass moves as a liberties error.",
+        "fix": "Guard with explicit returns ('ended' | 'occupied' | 'ko' | 'liberties') or narrow type precondition.",
+        "witness": {
+          "passes": 2,
+          "point": "A9",
+          "returned": "liberties"
+        }
+      },
+      {
+        "id": "tactics-cue-overwrites-atari-with-ko",
+        "module": "src/tactics.ts",
+        "location": "src/tactics.ts:183",
+        "functionName": "cue()",
+        "severity": "low",
+        "title": "cue() drops the player's own atari text warning whenever a ko capture happens",
+        "detail": "`said.splice(1, 1, 'Ko: ...')` overwrites index 1 (the player's own atari chain at J9) while still rendering the vermilion atari ring on J9.",
+        "fix": "Append ko notice or preserve own-chain atari warning ahead of capture summary when Beginner cues are enabled.",
+        "witness": {
+          "text": "Moku captured a stone. Ko: no retaking at E5 yet.",
+          "atariCoords": [
+            "J9",
+            "F5"
+          ]
+        }
+      },
+      {
+        "id": "tactics-retakesko-wrong-color",
+        "module": "src/tactics.ts",
+        "location": "src/tactics.ts:81",
+        "functionName": "moveEffects().retakesKo",
+        "severity": "medium",
+        "title": "retakesKo misfires on first-time ko capture when opponent previously played that point",
+        "detail": "Computes `ko && p.moves.includes(i)` without checking mover color or prior ko exchange. Coach and hint reason falsely state 'It takes back the ko.' on a brand-new ko.",
+        "fix": "Check whether the prior stone captured from `i` belonged to `p.turn` in a single-stone recapture, or inspect `p.hashes` for an alternating ko cycle.",
+        "witness": {
+          "move": "A9",
+          "turn": "Black",
+          "earlierPly": 10,
+          "earlierMover": "White",
+          "moves": [
+            "D6",
+            "D9",
+            "A9",
+            "A8",
+            "B8",
+            "B9",
+            "C9",
+            "C8",
+            "A7",
+            "A9",
+            "D7",
+            "C6",
+            "B7",
+            "pass",
+            "C9",
+            "B9",
+            "pass",
+            "A8"
+          ]
+        }
+      }
+    ]
+  },
+  "monteCarlo": {
+    "totalLearners": 400,
+    "overall": {
+      "eigMae": 0.561,
+      "linearMae": 0.701,
+      "eigAvgSeconds": 19.3,
+      "linearAvgSeconds": 17.3,
+      "noviceFalseSkipCount": 0,
+      "noviceLinearFalseSkipCount": 0
+    },
+    "cohorts": [
+      {
+        "cohort": "True Novice (28k-30k)",
+        "n": 80,
+        "eig": {
+          "mae": 0.554,
+          "avgSeconds": 19.6,
+          "avgChaptersSkipped": 0,
+          "minutesSaved": 0,
+          "falseSkipRatePct": 0
+        },
+        "linear": {
+          "mae": 0.507,
+          "avgSeconds": 19,
+          "avgChaptersSkipped": 0,
+          "falseSkipRatePct": 0
+        }
+      },
+      {
+        "cohort": "Casual Beginner (20k-24k)",
+        "n": 80,
+        "eig": {
+          "mae": 0.487,
+          "avgSeconds": 19.3,
+          "avgChaptersSkipped": 0,
+          "minutesSaved": 0,
+          "falseSkipRatePct": 0
+        },
+        "linear": {
+          "mae": 0.536,
+          "avgSeconds": 18.3,
+          "avgChaptersSkipped": 0.03,
+          "falseSkipRatePct": 0
+        }
+      },
+      {
+        "cohort": "Club Improving (10k-14k)",
+        "n": 80,
+        "eig": {
+          "mae": 0.548,
+          "avgSeconds": 19.3,
+          "avgChaptersSkipped": 1.16,
+          "minutesSaved": 2.8,
+          "falseSkipRatePct": 0
+        },
+        "linear": {
+          "mae": 0.671,
+          "avgSeconds": 16.8,
+          "avgChaptersSkipped": 1.82,
+          "falseSkipRatePct": 0
+        }
+      },
+      {
+        "cohort": "Strong SDK / Dan (4k-2d)",
+        "n": 80,
+        "eig": {
+          "mae": 0.482,
+          "avgSeconds": 18.7,
+          "avgChaptersSkipped": 4.4,
+          "minutesSaved": 10.6,
+          "falseSkipRatePct": 0
+        },
+        "linear": {
+          "mae": 0.954,
+          "avgSeconds": 15.5,
+          "avgChaptersSkipped": 2.92,
+          "falseSkipRatePct": 0
+        }
+      },
+      {
+        "cohort": "Spiky Tactician (high cap/low eyes)",
+        "n": 80,
+        "eig": {
+          "mae": 0.734,
+          "avgSeconds": 19.4,
+          "avgChaptersSkipped": 0.72,
+          "minutesSaved": 1.7,
+          "falseSkipRatePct": 0.25
+        },
+        "linear": {
+          "mae": 0.836,
+          "avgSeconds": 16.6,
+          "avgChaptersSkipped": 1.2,
+          "falseSkipRatePct": 0
+        }
+      }
+    ]
+  },
+  "blunderSim": {
+    "learners": 120,
+    "horizonDays": 30,
+    "itemsPerDeck": 20,
+    "lookalikeSharePct": 40,
+    "policies": {
+      "fsrs5": {
+        "policy": "fsrs5",
+        "logLoss": 0.4086,
+        "day30RetentionPct": 94.8,
+        "drillMinutesPerLearner": 41.4,
+        "avgReviewsPerLearner": 177.6,
+        "lookalikeBlunderRatePct": 16
+      },
+      "rwkvpCoupled": {
+        "policy": "rwkvp_coupled",
+        "logLoss": 0.3876,
+        "day30RetentionPct": 95.8,
+        "drillMinutesPerLearner": 53.3,
+        "avgReviewsPerLearner": 228.5,
+        "lookalikeBlunderRatePct": 14.2
+      },
+      "rwkvpDecoupled": {
+        "policy": "rwkvp_decoupled",
+        "logLoss": 0.4004,
+        "day30RetentionPct": 94.2,
+        "drillMinutesPerLearner": 39.9,
+        "avgReviewsPerLearner": 170.9,
+        "lookalikeBlunderRatePct": 16.5
+      }
+    }
+  }
+}

@@ -1,0 +1,2506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Moku #depth Studio — Socratic Diagnostic, Cue Audit &amp; Rule Verifier</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --surface: #f7f4ec;
+  --canvas: #efeae0;
+  --card: #fffdf7;
+  --card-subtle: #f3eee3;
+  --ink: #1f1e1a;
+  --ink-2: #49453c;
+  --muted: #6c665a;
+  --line: rgba(48, 39, 16, 0.13);
+  --line-strong: rgba(48, 39, 16, 0.26);
+  --accent: #d23f1e;
+  --accent-soft: rgba(210, 63, 30, 0.11);
+  --good: #256f49;
+  --good-soft: rgba(37, 111, 73, 0.12);
+  --warn: #a66208;
+  --warn-soft: rgba(166, 98, 8, 0.12);
+  --kaya-a: #f3cf92;
+  --kaya-b: #e9ba78;
+  --kaya-c: #eac182;
+  --kaya-rim: #a5713b;
+  --kaya-grid: #533719;
+  --shadow-sm: 0 1px 2px rgba(31, 24, 10, 0.06);
+  --shadow-board: 0 2px 4px rgba(53, 24, 0, 0.18), 0 4px 0 #a5713b, 0 14px 36px -12px rgba(71, 41, 7, 0.28);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --display: "Iowan Old Style", "Palatino Linotype", Georgia, "Liberation Serif", serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #15181c;
+  --canvas: #1c2026;
+  --card: #20252c;
+  --card-subtle: #262c34;
+  --ink: #f3efe5;
+  --ink-2: #cfc9bc;
+  --muted: #9b9588;
+  --line: rgba(243, 239, 229, 0.12);
+  --line-strong: rgba(243, 239, 229, 0.24);
+  --accent: #ef5e3c;
+  --accent-soft: rgba(239, 94, 60, 0.17);
+  --good: #4cc284;
+  --good-soft: rgba(76, 194, 132, 0.15);
+  --warn: #e9a63b;
+  --warn-soft: rgba(233, 166, 59, 0.16);
+  --kaya-a: #dca965;
+  --kaya-b: #cb944e;
+  --kaya-c: #d39f5b;
+  --kaya-rim: #6d4721;
+  --kaya-grid: #38220d;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-board: 0 2px 6px rgba(0, 0, 0, 0.45), 0 4px 0 #5b3a19, 0 18px 42px -12px rgba(0, 0, 0, 0.62);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #15181c;
+    --canvas: #1c2026;
+    --card: #20252c;
+    --card-subtle: #262c34;
+    --ink: #f3efe5;
+    --ink-2: #cfc9bc;
+    --muted: #9b9588;
+    --line: rgba(243, 239, 229, 0.12);
+    --line-strong: rgba(243, 239, 229, 0.24);
+    --accent: #ef5e3c;
+    --accent-soft: rgba(239, 94, 60, 0.17);
+    --good: #4cc284;
+    --good-soft: rgba(76, 194, 132, 0.15);
+    --warn: #e9a63b;
+    --warn-soft: rgba(233, 166, 59, 0.16);
+    --kaya-a: #dca965;
+    --kaya-b: #cb944e;
+    --kaya-c: #d39f5b;
+    --kaya-rim: #6d4721;
+    --kaya-grid: #38220d;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+    --shadow-board: 0 2px 6px rgba(0, 0, 0, 0.45), 0 4px 0 #5b3a19, 0 18px 42px -12px rgba(0, 0, 0, 0.62);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: hidden; }
+body {
+  font: 15px/1.55 var(--sans);
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+
+.shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.brand-word {
+  font: 650 18px/1 var(--sans);
+  letter-spacing: -0.03em;
+}
+.brand-tag {
+  font: 500 12px/1 var(--mono);
+  color: var(--muted);
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: var(--card-subtle);
+}
+
+.nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--canvas);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  max-width: 100%;
+}
+.nav-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: 550 13.5px/1.2 var(--sans);
+  padding: 8px 13px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 180ms var(--ease), color 180ms var(--ease), transform 140ms var(--ease);
+}
+.nav-tab:hover { color: var(--ink); }
+.nav-tab:active { transform: scale(0.98); }
+.nav-tab[aria-selected="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 13px/1 var(--sans);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 120ms var(--ease);
+}
+.icon-btn:hover { border-color: var(--line-strong); }
+.icon-btn:active { transform: scale(0.97); }
+.icon-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* Hero */
+.hero {
+  padding: 28px 0 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.hero h1 {
+  margin: 0;
+  font: 600 clamp(26px, 3.6vw, 40px)/1.08 var(--display);
+  letter-spacing: -0.025em;
+  max-width: 680px;
+}
+.hero p {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+  max-width: 620px;
+  font-size: 15.5px;
+}
+.hero-metrics {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.hero-metric {
+  min-width: 108px;
+}
+.hero-metric strong {
+  display: block;
+  font: 650 22px/1.1 var(--sans);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.hero-metric span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Panels */
+.panel { display: none; animation: fadeIn 240ms var(--ease); }
+.panel.active { display: block; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Workbench grid */
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(300px, 500px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  margin-bottom: 36px;
+}
+
+/* Goban wrapper */
+.board-stage {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+}
+.goban-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--kaya-rim);
+  box-shadow: var(--shadow-board);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.goban-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.particle-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.board-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 22px;
+}
+.board-caption strong { color: var(--ink); font-weight: 600; }
+
+/* Card surfaces (clean surface contrast, no thick colored edge bars) */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.card + .card { margin-top: 16px; }
+.card h2 {
+  margin: 0 0 6px;
+  font: 650 18px/1.25 var(--sans);
+  letter-spacing: -0.02em;
+}
+.card h3 {
+  margin: 0 0 8px;
+  font: 620 15px/1.3 var(--sans);
+  letter-spacing: -0.015em;
+}
+
+/* Probe progress & controls */
+.probe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.step-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.step-dot {
+  width: 28px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--line);
+  transition: background 240ms var(--ease), width 240ms var(--ease);
+}
+.step-dot.done { background: var(--good); }
+.step-dot.miss { background: var(--accent); }
+.step-dot.current { background: var(--ink); width: 38px; }
+
+.timer-pill {
+  font: 600 13px/1 var(--mono);
+  color: var(--ink-2);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--card-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.probe-prompt {
+  font: 600 20px/1.28 var(--display);
+  letter-spacing: -0.015em;
+  margin: 0 0 8px;
+}
+.probe-meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+.feedback-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--card-subtle);
+  font-size: 14px;
+  margin: 12px 0;
+  min-height: 52px;
+  transition: background 200ms var(--ease);
+}
+.feedback-box.good { background: var(--good-soft); color: var(--ink); }
+.feedback-box.trap { background: var(--accent-soft); color: var(--ink); }
+.feedback-box strong { display: block; margin-bottom: 2px; font-weight: 650; }
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.btn {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  font: 550 13.5px/1.2 var(--sans);
+  padding: 9px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 160ms var(--ease), border-color 160ms var(--ease), transform 120ms var(--ease);
+}
+.btn:hover { background: var(--card-subtle); }
+.btn:active { transform: scale(0.98); }
+.btn.primary {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.btn.primary:hover { opacity: 0.92; }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+/* Skill Map */
+.skill-grid {
+  display: grid;
+  grid-template-columns: 185px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+.skill-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.skill-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.skill-label { color: var(--ink-2); font-weight: 550; }
+.skill-track {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--canvas);
+  overflow: hidden;
+  position: relative;
+}
+.skill-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--ink);
+  transition: width 420ms var(--ease), background 240ms var(--ease);
+}
+.skill-fill.strong { background: var(--good); }
+.skill-fill.weak { background: var(--accent); }
+.skill-val {
+  font: 600 12.5px/1 var(--mono);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chapter skip pills */
+.chapter-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.chapter-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--card-subtle);
+  font-size: 12.5px;
+}
+.chapter-item.skipped { background: var(--good-soft); }
+.pill {
+  font: 600 11px/1 var(--mono);
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--canvas);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.pill.good { background: var(--good); color: #fff; }
+.pill.accent { background: var(--accent); color: #fff; }
+.pill.warn { background: var(--warn); color: #fff; }
+
+/* Sections below fold */
+.section {
+  margin: 34px 0;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.section-head h2 {
+  margin: 0;
+  font: 600 22px/1.2 var(--display);
+  letter-spacing: -0.02em;
+}
+.section-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* Tables */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+th, td {
+  text-align: left;
+  padding: 10px 10px;
+  border-bottom: 1px solid var(--line);
+}
+th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+td.num, th.num { text-align: right; }
+tr:last-child td { border-bottom: 0; }
+.good-txt { color: var(--good); font-weight: 600; }
+.accent-txt { color: var(--accent); font-weight: 600; }
+
+/* Cue Mode Segmented Switch */
+.seg-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--canvas);
+  padding: 5px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+.seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  padding: 10px 8px;
+  border-radius: 8px;
+  font: 600 13px/1.2 var(--sans);
+  cursor: pointer;
+  text-align: center;
+  transition: background 180ms var(--ease), color 180ms var(--ease);
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.cue-banner {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--card-subtle);
+  font-size: 13.5px;
+  margin-top: 10px;
+  transition: opacity 180ms var(--ease), background 180ms var(--ease);
+}
+.cue-banner.silent { color: var(--muted); }
+.cue-banner.loud { background: var(--accent-soft); }
+.cue-banner.gentle { background: var(--good-soft); }
+
+.code-line {
+  font: 500 12.5px/1.55 var(--mono);
+  background: var(--canvas);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  color: var(--ink);
+  margin: 8px 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Witness list in Verifier Tab */
+.witness-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.witness-item {
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 13px 14px;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), background 160ms var(--ease);
+}
+.witness-item:hover { border-color: var(--line-strong); }
+.witness-item[aria-current="true"] {
+  background: var(--card-subtle);
+  border-color: var(--ink);
+}
+.witness-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.witness-loc {
+  font: 550 12px/1 var(--mono);
+  color: var(--muted);
+}
+.witness-title {
+  font: 600 14px/1.3 var(--sans);
+  margin: 0 0 4px;
+}
+.witness-desc {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin: 0;
+}
+
+/* Stat bar grid */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.stat-box {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.stat-box strong {
+  display: block;
+  font: 650 24px/1.1 var(--sans);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-box span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* Spacious Animated Footer (below the fold) */
+.studio-footer {
+  position: relative;
+  margin-top: 64px;
+  border-top: 1px solid var(--line);
+  background: var(--canvas);
+  overflow: hidden;
+}
+.footer-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.72;
+}
+.footer-inner {
+  position: relative;
+  z-index: 1;
+  padding: 54px 0 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: end;
+}
+.footer-title {
+  font: 600 clamp(24px, 3vw, 34px)/1.12 var(--display);
+  letter-spacing: -0.02em;
+  margin: 14px 0 10px;
+}
+.footer-sub {
+  color: var(--ink-2);
+  max-width: 460px;
+  margin: 0;
+  font-size: 14.5px;
+}
+.footer-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.footer-meta strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+/* SVG Board interactions */
+.pt-hit { cursor: pointer; }
+.pt-hit:hover .ghost-stone { opacity: 0.44; }
+.ghost-stone { opacity: 0; transition: opacity 120ms var(--ease); pointer-events: none; }
+.atari-pulse {
+  animation: atariRing 2.1s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes atariRing {
+  0%, 100% { opacity: 0.92; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(1.07); }
+}
+.breath-dot {
+  animation: breathPulse 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes breathPulse {
+  0%, 100% { opacity: 0.82; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.84); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atari-pulse, .breath-dot, .panel { animation: none !important; }
+  * { transition-duration: 0.01ms !important; }
+}
+
+/* Responsive Phone 390px */
+@media (max-width: 900px) {
+  .workbench { grid-template-columns: 1fr; gap: 20px; }
+  .two-col { grid-template-columns: 1fr; }
+  .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer-inner { grid-template-columns: 1fr; padding: 40px 0 46px; }
+}
+@media (max-width: 560px) {
+  .shell { padding: 0 14px; }
+  .topbar-inner { gap: 8px; padding: 8px 0; }
+  .brand-tag { display: none; }
+  .nav-tabs {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .nav-tab {
+    padding: 8px 4px;
+    font-size: 12.5px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hero { padding: 18px 0 14px; }
+  .hero-metrics { gap: 14px; }
+  .hero-metric { min-width: 88px; }
+  .skill-grid { grid-template-columns: 1fr; justify-items: center; }
+  .skill-bars { width: 100%; }
+  .seg-btn { font-size: 12px; padding: 9px 4px; }
+  .card { padding: 15px; }
+  .footer-meta { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="#top" aria-label="Moku Depth Studio">
+      <!-- Moku Little Board mark (drawn inline SVG) -->
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--kaya-b)" stroke="var(--kaya-rim)" stroke-width="1.5"/>
+        <path d="M8 8H24M8 16H24M8 24H24M8 8V24M16 8V24M24 8V24" stroke="var(--kaya-grid)" stroke-width="1.15" stroke-linecap="round"/>
+        <circle cx="16" cy="16" r="7.2" fill="var(--kaya-b)"/>
+        <circle cx="16" cy="16" r="5.6" fill="#181918"/>
+        <circle cx="14.2" cy="15.7" r="0.85" fill="#f5f1e6"/>
+        <circle cx="17.8" cy="15.7" r="0.85" fill="#f5f1e6"/>
+      </svg>
+      <span class="brand-word">Moku</span>
+      <span class="brand-tag">#depth</span>
+    </a>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Studio views">
+      <button class="nav-tab" role="tab" id="tab-diag" aria-selected="true" aria-controls="panel-diag">19s Diagnostic</button>
+      <button class="nav-tab" role="tab" id="tab-cues" aria-selected="false" aria-controls="panel-cues">Cue Mode</button>
+      <button class="nav-tab" role="tab" id="tab-audit" aria-selected="false" aria-controls="panel-audit">Rule Audit</button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-sound" aria-pressed="true" title="Toggle woodblock stone click">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path id="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.5a9.5 9.5 0 0 1 0 13"/>
+        </svg>
+        <span id="sound-label">Sound</span>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Switch light and dark theme">
+        <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.5"/>
+          <path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
+        </svg>
+        <span id="theme-label">Theme</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="shell" id="top">
+  <section class="hero">
+    <div>
+      <h1>Place a Go player in nineteen seconds, keep the board calm, prove every rule.</h1>
+      <p>Four verified probes map five tactical skills and skip basics with zero false skips on novices — alongside a live cue-mode comparison and a 58,469-position audit of Moku's real rules engine.</p>
+    </div>
+    <div class="hero-metrics" aria-label="Headline audit metrics">
+      <div class="hero-metric">
+        <strong>19.3s</strong>
+        <span>4-probe EIG placement</span>
+      </div>
+      <div class="hero-metric">
+        <strong>0.00%</strong>
+        <span>Novice false skips</span>
+      </div>
+      <div class="hero-metric">
+        <strong>915,832</strong>
+        <span>Rule checks · 0 core fails</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 1: 19-SECOND SOCRATIC GO DIAGNOSTIC + 0-5 SKILL MAP + RWKV-P       -->
+  <!-- ====================================================================== -->
+  <section class="panel active" id="panel-diag" role="tabpanel" aria-labelledby="tab-diag">
+    <div class="workbench">
+      <div class="board-stage">
+        <div class="goban-frame" id="diag-board-frame">
+          <svg class="goban-svg" id="diag-goban" viewBox="0 0 460 460" role="img" aria-label="9 by 9 Socratic Go diagnostic board"></svg>
+          <canvas class="particle-canvas" id="diag-particles"></canvas>
+        </div>
+        <div class="board-caption">
+          <span id="diag-board-note">Black to play · click any empty intersection</span>
+          <strong id="diag-eig-readout">EIG 1.18 bits</strong>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="probe-head">
+            <div class="step-dots" id="diag-steps" aria-label="Diagnostic progress"></div>
+            <span class="timer-pill" id="diag-timer">00.0s / 19s</span>
+          </div>
+          <h2 class="probe-prompt" id="diag-prompt">Loading position...</h2>
+          <p class="probe-meta" id="diag-meta">Adaptive probe 1 of 4</p>
+          <div class="feedback-box" id="diag-feedback" aria-live="polite">
+            <strong>Your move sets the next probe</strong>
+            Solving a harder probe gives prerequisite credit downward. A plausible trap tells us your exact boundary.
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-next-probe" disabled>Next probe</button>
+            <button class="btn" id="btn-unsure">Not sure</button>
+            <button class="btn" id="btn-demo-strong">Simulate 2d player</button>
+            <button class="btn" id="btn-demo-novice">Simulate novice</button>
+            <button class="btn" id="btn-restart-diag">Restart</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="probe-head" style="margin-bottom: 10px;">
+            <h3 style="margin: 0;">0–5 Go Skill Map</h3>
+            <span class="pill" id="diag-rank-pill">Est. 18 kyu</span>
+          </div>
+          <div class="skill-grid">
+            <svg id="skill-radar" width="184" height="184" viewBox="0 0 200 200" role="img" aria-label="Five-axis Go skill radar"></svg>
+            <div class="skill-bars" id="skill-bars"></div>
+          </div>
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="font-size:13px;">Learn.tsx Tutorial Skip Gate</strong>
+              <span id="skip-summary" style="font-size:12.5px; color:var(--muted);">0 of 5 basics skipped</span>
+            </div>
+            <div class="chapter-list" id="chapter-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 400-Learner Monte Carlo Simulation & RWKV-P Blunder-Drill Architecture -->
+    <div class="section">
+      <div class="section-head">
+        <h2>400-Learner Monte Carlo Validation &amp; RWKV-P Blunder Drills</h2>
+        <p>Reproduced directly from <code>scripts/depth-audit.ts</code> across 5 Go player cohorts and 120 30-day blunder-drill learners.</p>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Adaptive 4-Probe EIG vs Linear Baseline (N = 400)</h3>
+          <p style="font-size:13.5px; color:var(--ink-2); margin:0 0 12px;">
+            Three-way move scoring (<code>solve</code> / <code>trap</code> / <code>miss</code>) on an open 9×9 goban cuts 0–5 skill MAE by <strong>20.0%</strong> overall (<strong>49.5%</strong> on strong players) while keeping True Novice false skips at <strong>0 / 80 (0.00%)</strong>.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cohort (n=80)</th>
+                  <th class="num">EIG MAE</th>
+                  <th class="num">Lin MAE</th>
+                  <th class="num">Time</th>
+                  <th class="num">Skipped</th>
+                  <th class="num">False Skip</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>True Novice (28k–30k)</td>
+                  <td class="num">0.554</td>
+                  <td class="num">0.507</td>
+                  <td class="num">19.6s</td>
+                  <td class="num">0.00 / 5</td>
+                  <td class="num good-txt">0.00%</td>
+                </tr>
+                <tr>
+                  <td>Casual Beginner (20k–24k)</td>
+                  <td class="num good-txt">0.487</td>
+                  <td class="num">0.536</td>
+                  <td class="num">19.3s</td>
+                  <td class="num">0.00 / 5</td>
+                  <td class="num good-txt">0.00%</td>
+                </tr>
+                <tr>
+                  <td>Club Improving (10k–14k)</td>
+                  <td class="num good-txt">0.548</td>
+                  <td class="num">0.671</td>
+                  <td class="num">19.3s</td>
+                  <td class="num">1.16 / 5</td>
+                  <td class="num good-txt">0.00%</td>
+                </tr>
+                <tr>
+                  <td>Strong SDK / Dan (4k–2d)</td>
+                  <td class="num good-txt">0.482</td>
+                  <td class="num">0.954</td>
+                  <td class="num">18.7s</td>
+                  <td class="num good-txt">4.40 / 5</td>
+                  <td class="num good-txt">0.00%</td>
+                </tr>
+                <tr>
+                  <td>Spiky Tactician</td>
+                  <td class="num good-txt">0.734</td>
+                  <td class="num">0.836</td>
+                  <td class="num">19.4s</td>
+                  <td class="num">0.72 / 5</td>
+                  <td class="num">0.25%</td>
+                </tr>
+                <tr style="font-weight:650; background:var(--card-subtle);">
+                  <td>Overall (400 learners)</td>
+                  <td class="num good-txt">0.561</td>
+                  <td class="num">0.701</td>
+                  <td class="num">19.3s</td>
+                  <td class="num">10.6m max</td>
+                  <td class="num good-txt">0 novice</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>RWKV-P vs FSRS on Confusable Go Blunder Clusters</h3>
+          <p style="font-size:13.5px; color:var(--ink-2); margin:0 0 12px;">
+            Go blunders cluster in visually confusable pairs: <em>Ko vs Snapback</em>, <em>Ladder vs Net</em>, <em>Real vs False Eye</em>. Shrinking base stability on acute interference triggers a <strong>+28.7% drill-time crowding trap</strong>; decoupling sibling staggering beats FSRS on both Log Loss and study time.
+          </p>
+          <svg id="rwkv-chart" viewBox="0 0 460 156" style="width:100%; height:auto; display:block; margin-bottom:10px;" role="img" aria-label="Drill minutes and log loss by scheduler"></svg>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scheduler (120 learners · 30d)</th>
+                  <th class="num">Log Loss</th>
+                  <th class="num">Day-30 Ret</th>
+                  <th class="num">Drill Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>FSRS-5 Baseline</td>
+                  <td class="num">0.4086</td>
+                  <td class="num">94.8%</td>
+                  <td class="num">41.4 min</td>
+                </tr>
+                <tr>
+                  <td>Coupled RWKV-P (Crowding Trap)</td>
+                  <td class="num">0.3876</td>
+                  <td class="num">95.8%</td>
+                  <td class="num accent-txt">53.3 min (+29%)</td>
+                </tr>
+                <tr style="background:var(--card-subtle); font-weight:600;">
+                  <td>Decoupled RWKV-P (Moku Proposal)</td>
+                  <td class="num good-txt">0.4004</td>
+                  <td class="num">94.2%</td>
+                  <td class="num good-txt">39.9 min (-25%)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 2: BEGINNER-ONLY CUE MODE vs CLEAN TOURNAMENT GOBAN                -->
+  <!-- ====================================================================== -->
+  <section class="panel" id="panel-cues" role="tabpanel" aria-labelledby="tab-cues">
+    <div class="workbench">
+      <div class="board-stage">
+        <div class="seg-group" role="group" aria-label="Board cue mode comparison">
+          <button class="seg-btn" id="cue-mode-clean" aria-pressed="true">Clean Goban</button>
+          <button class="seg-btn" id="cue-mode-today" aria-pressed="false">Moku Today</button>
+          <button class="seg-btn" id="cue-mode-beginner" aria-pressed="false">Beginner Cues</button>
+        </div>
+        <div class="goban-frame" id="cue-board-frame">
+          <svg class="goban-svg" id="cue-goban" viewBox="0 0 460 460" role="img" aria-label="Interactive 9 by 9 goban comparing cue modes"></svg>
+          <canvas class="particle-canvas" id="cue-particles"></canvas>
+        </div>
+        <div class="cue-banner silent" id="cue-banner" aria-live="polite">
+          Clean tournament goban: silent wood, zero danger rings. Play Black or White stones to test live atari and captures.
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="cue-reset">Reset tactical board</button>
+          <button class="btn" id="cue-play-ko">Trigger ko &amp; atari</button>
+          <button class="btn" id="cue-undo">Undo move</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="probe-head" style="margin-bottom:8px;">
+            <h2 style="margin:0;" id="cue-mode-title">Clean Tournament Goban (Recommended Default)</h2>
+            <span class="pill good" id="cue-mode-badge">Default ON</span>
+          </div>
+          <p id="cue-mode-desc" style="color:var(--ink-2); margin:0 0 12px;">
+            Matches Phaedrus's voice memo: strong and standard players read liberties directly from the wood. No vermilion rings, no spoiled opponent ataris, and on-demand coaching stays available without arcade warnings.
+          </p>
+          <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px;">
+            <div style="background:var(--card-subtle); padding:10px; border-radius:8px;">
+              <div style="font-size:11.5px; color:var(--muted);">Own atari ring</div>
+              <strong id="cue-stat-own" style="font-size:14px;">Hidden</strong>
+            </div>
+            <div style="background:var(--card-subtle); padding:10px; border-radius:8px;">
+              <div style="font-size:11.5px; color:var(--muted);">Opponent atari</div>
+              <strong id="cue-stat-opp" style="font-size:14px;">Hidden</strong>
+            </div>
+            <div style="background:var(--card-subtle); padding:10px; border-radius:8px;">
+              <div style="font-size:11.5px; color:var(--muted);">2P / Online</div>
+              <strong id="cue-stat-multi" style="font-size:14px;">Clean</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Codebase Audit: Three Highlight Leaks in Live Moku</h3>
+          <p style="font-size:13.5px; color:var(--ink-2); margin:0 0 8px;">
+            Inspecting <code>src/main.tsx</code>, <code>src/tactics.ts</code>, and <code>src/board.css</code> reveals why threatened stones are still lit up outside Beginner mode:
+          </p>
+          <div class="code-line">// src/main.tsx:516-519 (current production code)
+const alert =
+  !review &amp;&amp; !end &amp;&amp; p.passes &lt; 2 &amp;&amp; (!solo || voice !== "silent")
+    ? cue(p, solo ? side : null)
+    : null;</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Leak</th>
+                  <th>Exact Location</th>
+                  <th>Recommended Fix</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Forced in 2P &amp; Online</strong></td>
+                  <td><code>src/main.tsx:517</code></td>
+                  <td><code>!solo</code> forces vermilion rings ON in every local and online friend game with zero opt-out. Gate on explicit <code>beginnerCues</code> (default <code>false</code>).</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Coupled to Coach Voice</strong></td>
+                  <td><code>src/main.tsx:517</code><br/><code>src/teacher.ts:10</code></td>
+                  <td>Players using <code>quiet</code> or <code>key</code> coaching still get constant atari rings. Decouple <code>beginnerCues</code> from <code>voice</code>; auto-enable only when the 19s diagnostic flags Liberties &lt; 2.0.</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Spoils Opponent Tactics</strong></td>
+                  <td><code>src/tactics.ts:172</code><br/><code>src/board.css:418</code></td>
+                  <td><code>threatened</code> marks both colours identically with solid 2px vermilion rings. In Beginner Cues, show gentle breathing liberty dots on <em>your own</em> threatened stones only.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- TAB 3: RULE ENGINE FORMAL AUDIT                                        -->
+  <!-- ====================================================================== -->
+  <section class="panel" id="panel-audit" role="tabpanel" aria-labelledby="tab-audit">
+    <div class="stat-strip">
+      <div class="stat-box">
+        <strong>58,469</strong>
+        <span>Dense tactical states checked</span>
+      </div>
+      <div class="stat-box">
+        <strong>915,832</strong>
+        <span>Move checks vs clean-room oracle</span>
+      </div>
+      <div class="stat-box">
+        <strong class="good-txt">0</strong>
+        <span>Core <code>src/go.ts</code> rule bugs</span>
+      </div>
+      <div class="stat-box">
+        <strong class="accent-txt">4</strong>
+        <span>Witnesses in tactics / refusal</span>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="probe-head" style="margin-bottom:6px;">
+        <h3 style="margin:0;">Verifier Method &amp; Environment Check</h3>
+        <span class="pill warn">blood CLI unavailable on Boat</span>
+      </div>
+      <p style="margin:0; font-size:13.5px; color:var(--ink-2);">
+        Verified <code>blood</code> is not installed on this box; ran an exhaustive embedded-cage BFS (<code>8,000</code> 3×3 corner states + <code>6,000</code> 4×3 states) plus <code>2,100</code> contact-biased tactical playouts and 6 targeted suites directly against Moku's real TypeScript modules (<code>src/go.ts</code>, <code>src/tactics.ts</code>) via <code>bun scripts/depth-audit.ts</code> (8.5s runtime).
+      </p>
+    </div>
+
+    <div class="workbench">
+      <div class="board-stage">
+        <div class="goban-frame" id="audit-board-frame">
+          <svg class="goban-svg" id="audit-goban" viewBox="0 0 460 460" role="img" aria-label="9 by 9 counterexample witness replay board"></svg>
+        </div>
+        <div class="board-caption">
+          <span id="audit-step-label">Move 0 / 12</span>
+          <strong id="audit-witness-tag">Superko witness</strong>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="audit-prev">Previous</button>
+          <button class="btn primary" id="audit-next">Next move</button>
+          <button class="btn" id="audit-end">Jump to bug</button>
+        </div>
+        <div class="feedback-box trap" id="audit-callout" style="margin-top:12px;">
+          <strong>Loading witness...</strong>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>Four Real Counterexamples (Click to Replay)</h3>
+          <div class="witness-list" id="witness-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Proved Core Invariants (<code>src/go.ts</code>)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Invariant</th>
+                  <th class="num">Witnessed</th>
+                  <th class="num">Violations</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Exact move legality &amp; bit-for-bit board parity</td>
+                  <td class="num">915,832</td>
+                  <td class="num good-txt">0</td>
+                </tr>
+                <tr>
+                  <td>Simple ko &amp; positional superko enforcement</td>
+                  <td class="num">465 (14 multi-move)</td>
+                  <td class="num good-txt">0</td>
+                </tr>
+                <tr>
+                  <td>Snapback immediate multi-stone recapture allowed</td>
+                  <td class="num">13</td>
+                  <td class="num good-txt">0</td>
+                </tr>
+                <tr>
+                  <td>Single &amp; multi-stone suicide blocked</td>
+                  <td class="num">8,446 (784 multi)</td>
+                  <td class="num good-txt">0</td>
+                </tr>
+                <tr>
+                  <td>Simultaneous multi-group capture (up to 4-way)</td>
+                  <td class="num">298</td>
+                  <td class="num good-txt">0</td>
+                </tr>
+                <tr>
+                  <td>Double-atari &amp; throw-in liberty accounting</td>
+                  <td class="num">1,657 / 7,833</td>
+                  <td class="num good-txt">0</td>
+                </tr>
+                <tr>
+                  <td>Seki shared liberties left neutral in <code>score()</code></td>
+                  <td class="num">Verified</td>
+                  <td class="num good-txt">0</td>
+                </tr>
+                <tr>
+                  <td>Capture conservation &amp; position immutability</td>
+                  <td class="num">58,469 states</td>
+                  <td class="num good-txt">0</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Spacious Animated Footer (below the fold) -->
+<footer class="studio-footer">
+  <canvas class="footer-canvas" id="footer-particles"></canvas>
+  <div class="shell footer-inner">
+    <div>
+      <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--kaya-b)" stroke="var(--kaya-rim)" stroke-width="1.5"/>
+        <path d="M8 8H24M8 16H24M8 24H24M8 8V24M16 8V24M24 8V24" stroke="var(--kaya-grid)" stroke-width="1.15" stroke-linecap="round"/>
+        <circle cx="16" cy="16" r="7.2" fill="var(--kaya-b)"/>
+        <circle cx="16" cy="16" r="5.6" fill="#181918"/>
+        <circle cx="14.2" cy="15.7" r="0.85" fill="#f5f1e6"/>
+        <circle cx="17.8" cy="15.7" r="0.85" fill="#f5f1e6"/>
+      </svg>
+      <div class="footer-title">Quiet wood for strong players. Gentle bearings for new ones.</div>
+      <p class="footer-sub">Moku #depth Studio — single-file zero-dependency research bench built directly on Moku's Go engine, KataGo puzzle ladder, and Manaburn visual craft.</p>
+    </div>
+    <div class="footer-meta">
+      <div>
+        <strong>Reproducible Audit</strong>
+        <code>bun scripts/depth-audit.ts</code><br/>
+        58,469 states · 400-learner MC · 120-learner RWKV-P
+      </div>
+      <div>
+        <strong>Moku Codebase Targets</strong>
+        <code>src/go.ts</code> · <code>src/tactics.ts</code><br/>
+        <code>src/main.tsx</code> · <code>src/Learn.tsx</code>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  // ==========================================================================
+  // 1. Minimal Go Engine (exact port of Moku src/go.ts + src/tactics.ts)
+  // ==========================================================================
+  const SIZE = 9;
+  const COLS = "ABCDEFGHJ";
+  const coordOf = (i) => COLS[i % SIZE] + (SIZE - Math.floor(i / SIZE));
+  const indexOf = (v) => {
+    const x = COLS.indexOf(v[0].toUpperCase());
+    const y = SIZE - parseInt(v.slice(1), 10);
+    return y * SIZE + x;
+  };
+  const neighborsOf = (i) => {
+    const out = [];
+    const x = i % SIZE, y = Math.floor(i / SIZE);
+    if (x > 0) out.push(i - 1);
+    if (x < SIZE - 1) out.push(i + 1);
+    if (y > 0) out.push(i - SIZE);
+    if (y < SIZE - 1) out.push(i + SIZE);
+    return out;
+  };
+  const makeInitial = () => {
+    const board = new Array(81).fill(0);
+    return { size: 9, board, turn: 1, captures: [0, 0], moves: [], hashes: [board.join("")], passes: 0 };
+  };
+  const fromRows = (rows, turn = 1) => {
+    const p = makeInitial();
+    const flat = rows.join("").padEnd(81, ".");
+    for (let i = 0; i < 81; i++) p.board[i] = flat[i] === "x" ? 1 : flat[i] === "o" ? 2 : 0;
+    p.turn = turn;
+    p.hashes = [p.board.join("")];
+    return p;
+  };
+  const getGroup = (p, idx) => {
+    const c = p.board[idx];
+    if (!c) return { stones: [], liberties: [] };
+    const stones = new Set([idx]);
+    const liberties = new Set();
+    for (const pt of stones) {
+      for (const n of neighborsOf(pt)) {
+        if (p.board[n] === c) stones.add(n);
+        else if (p.board[n] === 0) liberties.add(n);
+      }
+    }
+    return { stones: [...stones], liberties: [...liberties] };
+  };
+  const getChains = (p) => {
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < 81; i++) {
+      const c = p.board[i];
+      if (!c || seen.has(i)) continue;
+      const g = getGroup(p, i);
+      g.stones.forEach((s) => seen.add(s));
+      out.push({ color: c, ...g });
+    }
+    return out;
+  };
+  const playMove = (p, i) => {
+    if (p.passes >= 2 || !Number.isInteger(i) || (i !== -1 && (i < 0 || i >= 81 || p.board[i] !== 0))) return null;
+    const nextColor = p.turn === 1 ? 2 : 1;
+    const next = {
+      size: 9,
+      board: p.board.slice(),
+      turn: nextColor,
+      captures: [p.captures[0], p.captures[1]],
+      moves: [...p.moves, i],
+      hashes: p.hashes,
+      passes: i === -1 ? p.passes + 1 : 0,
+    };
+    if (i === -1) return next;
+    next.board[i] = p.turn;
+    let removed = 0;
+    for (const n of neighborsOf(i)) {
+      if (next.board[n] !== nextColor) continue;
+      const enemy = getGroup(next, n);
+      if (enemy.liberties.length) continue;
+      for (const j of enemy.stones) next.board[j] = 0;
+      removed += enemy.stones.length;
+    }
+    if (!removed && !getGroup(next, i).liberties.length) return null;
+    const hash = next.board.join("");
+    if (p.hashes.includes(hash)) return null;
+    next.hashes = [...p.hashes, hash];
+    next.captures[p.turn - 1] += removed;
+    return next;
+  };
+  const refusalOf = (p, i) => (playMove({ ...p, hashes: [] }, i) ? "ko" : "liberties");
+  const lastCapturedOf = (p) => {
+    const before = p.hashes[p.hashes.length - 2];
+    if (!before || (p.moves[p.moves.length - 1] ?? -1) < 0) return [];
+    const out = [];
+    for (let i = 0; i < 81; i++) if (!p.board[i] && before[i] !== "0") out.push(i);
+    return out;
+  };
+  const mokuKoPoint = (p) => {
+    const taken = lastCapturedOf(p);
+    return taken.length === 1 && !playMove(p, taken[0]) && refusalOf(p, taken[0]) === "ko" ? taken[0] : undefined;
+  };
+  const allSuperkoPoints = (p) => {
+    const out = [];
+    for (let i = 0; i < 81; i++) {
+      if (p.board[i] === 0 && !playMove(p, i) && refusalOf(p, i) === "ko") out.push(i);
+    }
+    return out;
+  };
+
+  // ==========================================================================
+  // 2. Quiet Procedural WebAudio Woodblock Click (Moku Acoustic Signature)
+  // ==========================================================================
+  let audioCtx = null;
+  let soundOn = true;
+  function playStoneClick(strength = 1) {
+    if (!soundOn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520 * strength, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+      gain.gain.setValueAtTime(0.08 * strength, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } catch (_) {}
+  }
+
+  // ==========================================================================
+  // 3. Meaningful Manaburn Particle Layer (stone ripples & capture dust)
+  // ==========================================================================
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  class ParticleLayer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas ? canvas.getContext("2d") : null;
+      this.particles = [];
+      this.raf = null;
+    }
+    resize() {
+      if (!this.canvas) return;
+      const r = this.canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (r.width > 0 && r.height > 0) {
+        this.canvas.width = Math.round(r.width * dpr);
+        this.canvas.height = Math.round(r.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+    burst(nx, ny, color, count = 14) {
+      if (reducedMotion || !this.ctx) return;
+      this.resize();
+      const r = this.canvas.getBoundingClientRect();
+      const cx = nx * r.width;
+      const cy = ny * r.height;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const spd = 0.6 + Math.random() * 1.9;
+        this.particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1,
+          decay: 0.025 + Math.random() * 0.02,
+          size: 1.8 + Math.random() * 2.1,
+          color,
+        });
+      }
+      if (!this.raf) this.tick();
+    }
+    tick() {
+      if (!this.ctx) return;
+      const r = this.canvas.getBoundingClientRect();
+      this.ctx.clearRect(0, 0, r.width, r.height);
+      this.particles = this.particles.filter((p) => p.life > 0.02);
+      for (const p of this.particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        p.life -= p.decay;
+        this.ctx.globalAlpha = Math.max(0, p.life);
+        this.ctx.fillStyle = p.color;
+        this.ctx.beginPath();
+        this.ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+      this.ctx.globalAlpha = 1;
+      if (this.particles.length) {
+        this.raf = requestAnimationFrame(() => this.tick());
+      } else {
+        this.raf = null;
+      }
+    }
+  }
+
+  // ==========================================================================
+  // 4. Shared Tactile 9x9 Kaya SVG Goban Renderer
+  // ==========================================================================
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs = {}, parent = null) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function renderGoban(svg, opts) {
+    const {
+      pos,
+      interactive = false,
+      onClickPoint = null,
+      atariRings = [],
+      gentleOwnAtari = [],
+      gentleLiberties = [],
+      koMark = null,
+      superkoMarks = [],
+      refutationStones = [], // [{ idx, color, num }]
+      targetHighlight = null,
+      lastMove = null,
+    } = opts;
+
+    const uid = svg.id || "g";
+    svg.innerHTML = "";
+    const pad = 42;
+    const span = 460 - pad * 2;
+    const step = span / 8;
+
+    const defs = el("defs", {}, svg);
+    const wood = el("linearGradient", { id: uid + "-wood", x1: "0%", y1: "0%", x2: "100%", y2: "100%" }, defs);
+    el("stop", { offset: "0%", "stop-color": "var(--kaya-a)" }, wood);
+    el("stop", { offset: "62%", "stop-color": "var(--kaya-b)" }, wood);
+    el("stop", { offset: "100%", "stop-color": "var(--kaya-c)" }, wood);
+
+    const blk = el("radialGradient", { id: uid + "-blk", cx: "34%", cy: "26%", r: "70%" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#555755" }, blk);
+    el("stop", { offset: "38%", "stop-color": "#232524" }, blk);
+    el("stop", { offset: "100%", "stop-color": "#0f100f" }, blk);
+
+    const wht = el("radialGradient", { id: uid + "-wht", cx: "32%", cy: "24%", r: "72%" }, defs);
+    el("stop", { offset: "0%", "stop-color": "#ffffff" }, wht);
+    el("stop", { offset: "54%", "stop-color": "#f3f1ea" }, wht);
+    el("stop", { offset: "100%", "stop-color": "#d4d0c5" }, wht);
+
+    // Board surface + subtle wood grain lines
+    el("rect", { x: 0, y: 0, width: 460, height: 460, fill: `url(#${uid}-wood)` }, svg);
+    for (let g = 0; g < 16; g++) {
+      const y = 14 + g * 28.5;
+      el("path", {
+        d: `M 0 ${y} Q 230 ${y + (g % 2 ? 3 : -3)} 460 ${y}`,
+        stroke: "var(--kaya-grid)",
+        "stroke-opacity": "0.055",
+        "stroke-width": "1.2",
+        fill: "none",
+      }, svg);
+    }
+
+    // Grid lines
+    for (let i = 0; i < 9; i++) {
+      const p = pad + i * step;
+      el("line", { x1: pad, y1: p, x2: pad + span, y2: p, stroke: "var(--kaya-grid)", "stroke-width": i === 0 || i === 8 ? 1.55 : 1.05, "stroke-opacity": "0.86" }, svg);
+      el("line", { x1: p, y1: pad, x2: p, y2: pad + span, stroke: "var(--kaya-grid)", "stroke-width": i === 0 || i === 8 ? 1.55 : 1.05, "stroke-opacity": "0.86" }, svg);
+    }
+
+    // Coordinates
+    for (let i = 0; i < 9; i++) {
+      const p = pad + i * step;
+      const topLbl = el("text", { x: p, y: 20, "text-anchor": "middle", fill: "var(--kaya-grid)", "fill-opacity": "0.72", "font-size": "11", "font-family": "var(--mono)", "font-weight": "600" }, svg);
+      topLbl.textContent = COLS[i];
+      const leftLbl = el("text", { x: 18, y: p + 4, "text-anchor": "middle", fill: "var(--kaya-grid)", "fill-opacity": "0.72", "font-size": "11", "font-family": "var(--mono)", "font-weight": "600" }, svg);
+      leftLbl.textContent = String(9 - i);
+    }
+
+    // Star points (hoshi)
+    [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]].forEach(([sx, sy]) => {
+      el("circle", { cx: pad + sx * step, cy: pad + sy * step, r: 3.4, fill: "var(--kaya-grid)" }, svg);
+    });
+
+    const atariSet = new Set(atariRings);
+    const gentleSet = new Set(gentleOwnAtari);
+    const libSet = new Set(gentleLiberties);
+    const superkoSet = new Set(superkoMarks);
+    const refMap = new Map(refutationStones.map((r) => [r.idx, r]));
+
+    // Stones & markers
+    for (let i = 0; i < 81; i++) {
+      const x = pad + (i % 9) * step;
+      const y = pad + Math.floor(i / 9) * step;
+      const cell = pos.board[i];
+      const ref = refMap.get(i);
+
+      if (cell) {
+        // Drop shadow
+        el("circle", { cx: x + 1.5, cy: y + 2.4, r: step * 0.45, fill: "rgba(28, 16, 4, 0.28)" }, svg);
+        // Stone body
+        el("circle", {
+          cx: x, cy: y, r: step * 0.455,
+          fill: cell === 1 ? `url(#${uid}-blk)` : `url(#${uid}-wht)`,
+          stroke: cell === 1 ? "rgba(255,255,255,0.08)" : "rgba(60,46,24,0.22)",
+          "stroke-width": "0.85",
+        }, svg);
+
+        // Last move ring
+        if (lastMove === i) {
+          el("circle", {
+            cx: x, cy: y, r: step * 0.17,
+            fill: "none",
+            stroke: cell === 1 ? "#f7f3e8" : "#22201b",
+            "stroke-width": "2.1",
+          }, svg);
+        }
+
+        // Loud Moku Today vermilion atari ring
+        if (atariSet.has(i)) {
+          el("circle", {
+            cx: x, cy: y, r: step * 0.505,
+            fill: "none",
+            stroke: "var(--accent)",
+            "stroke-width": "2.6",
+            class: "atari-pulse",
+          }, svg);
+        }
+
+        // Gentle Beginner-only whisper halo on OWN threatened stone
+        if (gentleSet.has(i)) {
+          el("circle", {
+            cx: x, cy: y, r: step * 0.51,
+            fill: "none",
+            stroke: "var(--good)",
+            "stroke-width": "2",
+            "stroke-dasharray": "4 3",
+            "stroke-opacity": "0.85",
+          }, svg);
+        }
+      } else {
+        // Gentle Beginner-only breathing liberty dot
+        if (libSet.has(i)) {
+          el("circle", {
+            cx: x, cy: y, r: 5.5,
+            fill: "var(--good)",
+            "fill-opacity": "0.35",
+            stroke: "var(--good)",
+            "stroke-width": "1.6",
+            class: "breath-dot",
+          }, svg);
+        }
+
+        // Ko square mark
+        if (koMark === i) {
+          el("rect", {
+            x: x - 6.5, y: y - 6.5, width: 13, height: 13, rx: 2,
+            fill: "none", stroke: "var(--accent)", "stroke-width": "2.1",
+          }, svg);
+        }
+
+        // Superko missed mark (dashed red square)
+        if (superkoSet.has(i)) {
+          el("rect", {
+            x: x - 8, y: y - 8, width: 16, height: 16, rx: 3,
+            fill: "var(--accent-soft)", stroke: "var(--accent)", "stroke-width": "2.2", "stroke-dasharray": "3 2",
+          }, svg);
+        }
+
+        // Target hint ring after feedback
+        if (targetHighlight === i) {
+          el("circle", {
+            cx: x, cy: y, r: step * 0.32,
+            fill: "var(--good-soft)", stroke: "var(--good)", "stroke-width": "2.2",
+          }, svg);
+        }
+
+        // Refutation imagined stone (dashed ring per Moku DESIGN.md)
+        if (ref) {
+          el("circle", {
+            cx: x, cy: y, r: step * 0.42,
+            fill: ref.color === 1 ? "#1d1f1e" : "#f7f4eb",
+            "fill-opacity": "0.92",
+            stroke: "var(--accent)",
+            "stroke-width": "2",
+            "stroke-dasharray": "4 2.5",
+          }, svg);
+          const lbl = el("text", {
+            x, y: y + 4.5, "text-anchor": "middle",
+            fill: ref.color === 1 ? "#f7f4eb" : "#1d1f1e",
+            "font-size": "13", "font-weight": "700", "font-family": "var(--mono)",
+          }, svg);
+          lbl.textContent = String(ref.num);
+        }
+
+        // Interactive hit target + ghost hover stone
+        if (interactive && onClickPoint) {
+          const grp = el("g", { class: "pt-hit", role: "button", tabindex: "0", "aria-label": `Play ${coordOf(i)}` }, svg);
+          el("circle", { cx: x, cy: y, r: step * 0.48, fill: "transparent" }, grp);
+          el("circle", {
+            cx: x, cy: y, r: step * 0.43,
+            fill: pos.turn === 1 ? "#1b1c1a" : "#fcfaf3",
+            stroke: pos.turn === 1 ? "none" : "rgba(40,30,15,0.28)",
+            class: "ghost-stone",
+          }, grp);
+          grp.addEventListener("click", () => onClickPoint(i, x / 460, y / 460));
+          grp.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              onClickPoint(i, x / 460, y / 460);
+            }
+          });
+        }
+      }
+    }
+  }
+
+  // ==========================================================================
+  // 5. Verified 12-Probe 9x9 Bank + Exact EIG Bayesian Diagnostic
+  // ==========================================================================
+  const AXES = [
+    { id: "liberties", name: "Liberties" },
+    { id: "capture", name: "Capture" },
+    { id: "eyes", name: "Life & Eyes" },
+    { id: "ladder", name: "Ladder/Net" },
+    { id: "shape", name: "Shape/Cut" },
+  ];
+
+  const PROBES = [
+    {
+      id: "lib-1-corner", title: "Last liberty on the edge", axisIdx: 0, prereqIdx: [], difficulty: 0.7, discrimination: 2.2,
+      prompt: "Capture both white stones along the top edge.",
+      rows: ["..xoo....", "...xx....", ".........", ".........", ".........", ".........", ".........", ".........", "........."],
+      targets: ["F9"],
+      traps: { F8: { refutation: ["F9"], note: "White extends to F9 and escapes with two liberties." }, B9: { refutation: ["F9"], note: "B9 is already your own side; White runs out at F9." } },
+      solveNote: "The edge closes the top side. Filling F9 takes White's last liberty and captures both stones.",
+    },
+    {
+      id: "lib-2-escape", title: "Save the stone in atari", axisIdx: 0, prereqIdx: [], difficulty: 1.4, discrimination: 2.1,
+      prompt: "Your centre black stone has one liberty left. Save it cleanly.",
+      rows: [".........", ".........", ".........", "....o....", "...oxo...", ".........", "...x.x...", ".........", "........."],
+      targets: ["E4"],
+      traps: { D4: { refutation: ["E4"], note: "D4 leaves E5 on one liberty; White captures at E4." }, F4: { refutation: ["E4"], note: "F4 does not connect to E5; White captures at E4." } },
+      solveNote: "Extending to E4 jumps from one liberty to three and links cleanly toward D3 and F3.",
+    },
+    {
+      id: "cap-1-double-atari", title: "Double atari at the cut", axisIdx: 1, prereqIdx: [0], difficulty: 2.1, discrimination: 2.3,
+      prompt: "Put two white groups in atari with a single stone.",
+      rows: [".........", ".........", ".........", "..xo.....", "...xox...", ".........", ".........", ".........", "........."],
+      targets: ["E6"],
+      traps: { D7: { refutation: ["E6"], note: "Atari at D7 lets White connect solidly at E6." }, E4: { refutation: ["E6"], note: "Atari at E4 lets White connect cleanly at E6." } },
+      solveNote: "Wedging at E6 cuts White apart and threatens both D6 and E5 at once.",
+    },
+    {
+      id: "cap-2-snapback", title: "Snapback throw-in", axisIdx: 1, prereqIdx: [0], difficulty: 3.1, discrimination: 2.4,
+      prompt: "White's top-left four stones are nearly cut off. Find the snapback throw-in.",
+      rows: ["xooox....", "o..ox....", "ooxxx....", ".........", ".........", ".........", ".........", ".........", "........."],
+      targets: ["B8"],
+      traps: { C8: { refutation: ["B8"], note: "Playing C8 first lets White connect at B8 to the live stones on the left." } },
+      solveNote: "Throwing in at B8 forces White to capture at C8, leaving all five white stones in a snapback at B8.",
+    },
+    {
+      id: "eye-1-split", title: "Make two real eyes", axisIdx: 2, prereqIdx: [0, 1], difficulty: 1.9, discrimination: 2.3,
+      prompt: "Your corner group is surrounded. Split the space into two eyes to live.",
+      rows: ["x...xo...", "xxxxxo...", "oooooo...", ".........", ".........", ".........", ".........", ".........", "........."],
+      targets: ["C9"],
+      traps: { B9: { refutation: ["C9"], note: "Playing B9 leaves only one eye at D9 once White pokes C9." }, D9: { refutation: ["C9"], note: "Playing D9 lets White play C9, reducing you to a dead eye." } },
+      solveNote: "Dividing at C9 creates two separate eyes (B9 and D9). White can never fill both.",
+    },
+    {
+      id: "eye-2-false-eye", title: "Falsify the corner eye", axisIdx: 2, prereqIdx: [0, 1], difficulty: 3.0, discrimination: 2.2,
+      prompt: "White expects two eyes along the top edge. Connect to turn B9 into a false eye.",
+      rows: ["x.o.ox...", ".oooox...", "xxxxxx...", ".........", ".........", ".........", ".........", ".........", "........."],
+      targets: ["A8"],
+      traps: { B9: { refutation: ["A8"], note: "White captures A9 and B9 at A8, gaining a second real eye." }, A6: { refutation: ["A8"], note: "Playing outside is too slow; White captures A9 at A8 and lives." } },
+      solveNote: "Connecting at A8 saves A9 and turns B9 into a false eye — leaving White only one real eye at D9.",
+    },
+    {
+      id: "eye-3-kill-three", title: "Vital point of three in a row", axisIdx: 2, prereqIdx: [0, 1], difficulty: 3.7, discrimination: 2.4,
+      prompt: "White has three empty points along the top edge. Play the vital point to kill.",
+      rows: ["o...ox...", "ooooox...", "xxxxxx...", ".........", ".........", ".........", ".........", ".........", "........."],
+      targets: ["C9"],
+      traps: { B9: { refutation: ["C9"], note: "White answers at C9 and immediately gets two eyes." }, D9: { refutation: ["C9"], note: "White answers at C9 and lives comfortably." } },
+      solveNote: "C9 is the enemy's vital point — occupying the middle collapses the three-space eye into one.",
+    },
+    {
+      id: "lad-1-atari-dir", title: "Start the ladder", axisIdx: 3, prereqIdx: [1], difficulty: 2.4, discrimination: 2.2,
+      prompt: "White's cutting stone at E5 has two liberties. Start a working ladder to capture it.",
+      rows: [".........", ".........", ".........", "....x....", "...xo....", ".....x...", ".........", ".........", "........."],
+      targets: ["F5", "E4"],
+      traps: { F6: { refutation: ["F5"], note: "F6 is too loose; White pushes out at F5 with three liberties." } },
+      solveNote: "Atari at E4 or F5 drives White into a diagonal ladder straight toward the edge.",
+    },
+    {
+      id: "lad-2-net-breaker", title: "Net when the ladder breaks", axisIdx: 3, prereqIdx: [1], difficulty: 3.5, discrimination: 2.5,
+      prompt: "White has a ladder breaker at H2. Capture E5 cleanly with a net instead.",
+      rows: [".........", ".........", ".........", "....x....", "...xo....", ".........", ".........", ".......o.", "........."],
+      targets: ["F4"],
+      traps: { E4: { refutation: ["F5"], note: "The ladder at E4 runs straight into White's breaker at H2 and collapses." }, F5: { refutation: ["E4"], note: "Atari from F5 lets White extend at E4 into open space." } },
+      solveNote: "The loose net (geta) at F4 traps E5 regardless of the ladder breaker at H2.",
+    },
+    {
+      id: "shp-1-connect", title: "Tiger's mouth connection", axisIdx: 4, prereqIdx: [1, 3], difficulty: 2.6, discrimination: 2.1,
+      prompt: "White threatens to cut your shape in two. Defend cleanly.",
+      rows: [".........", ".........", ".........", "...xo....", "....x....", "...o.....", ".........", ".........", "........."],
+      targets: ["D5"],
+      traps: { F5: { refutation: ["D5"], note: "Extending at F5 lets White cut cleanly through at D5." }, C5: { refutation: ["D5"], note: "C5 leaves a fatal gap; White cuts at D5." } },
+      solveNote: "Connecting at D5 keeps your stones unified while leaving White split on both sides.",
+    },
+    {
+      id: "shp-2-cut-wedge", title: "Wedge tesuji to split", axisIdx: 4, prereqIdx: [1, 3], difficulty: 4.0, discrimination: 2.4,
+      prompt: "White's wall has a thin flaw. Wedge inside to split and win a stone.",
+      rows: [".........", ".........", "...ox....", "....ox...", "...ox....", "....x....", ".........", ".........", "........."],
+      targets: ["D6"],
+      traps: { C6: { refutation: ["D6"], note: "Peeping from C6 lets White connect solidly at D6." }, C5: { refutation: ["D6"], note: "Playing outside lets White fix at D6 with thick shape." } },
+      solveNote: "Wedging at D6 threatens both D7 and E6/D5 — whichever way White blocks, the other stone falls.",
+    },
+    {
+      id: "shp-3-hane-head", title: "Hane at the head of two stones", axisIdx: 4, prereqIdx: [1, 3], difficulty: 4.5, discrimination: 2.3,
+      prompt: "Two white stones stand side by side against your wall. Play the decisive shape move.",
+      rows: [".........", ".........", ".........", "...xx....", "...oo....", ".........", ".........", ".........", "........."],
+      targets: ["F5", "C5"],
+      traps: { F6: { refutation: ["F5"], note: "Extending lazily at F6 hands White the vital hane at F5." }, C6: { refutation: ["C5"], note: "Extending lazily at C6 hands White the vital hane at C5." } },
+      solveNote: "The hane at the head of two stones (F5 or C5) cramps White's liberties and builds outward thickness.",
+    },
+  ];
+
+  // Build exact 96-profile structured prior (matching scripts/depth-audit.ts)
+  const LATENT_GRID = (() => {
+    const out = [];
+    for (let i = 0; i < 60; i++) {
+      const b = 0.2 + (i / 59) * 4.7;
+      out.push({
+        skills: [b + 0.25, b + 0.1, b - 0.1, b - 0.2, b - 0.35].map((v) => Math.min(5, Math.max(0, v))),
+        weight: 1.0,
+      });
+    }
+    const spikes = [
+      [0.3, 0.2, 0.1, 0.1, 0.1], [0.8, 0.5, 0.2, 0.2, 0.1], [1.6, 1.2, 0.5, 0.4, 0.3],
+      [2.6, 2.2, 0.8, 0.7, 0.6], [3.5, 3.2, 1.0, 1.2, 0.9], [3.8, 3.6, 1.2, 3.3, 1.3],
+      [4.0, 3.8, 1.5, 3.5, 1.5], [3.6, 3.0, 3.4, 1.2, 1.4], [4.2, 4.0, 3.8, 1.6, 2.0],
+      [4.4, 4.2, 2.0, 3.9, 2.4], [4.6, 4.5, 4.2, 4.0, 2.1], [4.8, 4.7, 4.6, 4.4, 4.5],
+    ];
+    for (const sp of spikes) {
+      for (const d of [-0.3, 0, 0.3]) {
+        out.push({ skills: sp.map((v) => Math.min(5, Math.max(0, v + d))), weight: 0.45 });
+      }
+    }
+    const sum = out.reduce((a, b) => a + b.weight, 0);
+    out.forEach((p) => (p.weight /= sum));
+    return out;
+  })();
+
+  function outcomeProbs(skills, pr) {
+    const primary = skills[pr.axisIdx];
+    const prereqMin = pr.prereqIdx.length ? Math.min(...pr.prereqIdx.map((i) => skills[i])) : primary;
+    const eff = 0.8 * primary + 0.2 * prereqMin;
+    const raw = 1 / (1 + Math.exp(-pr.discrimination * (eff - pr.difficulty)));
+    const solve = 0.03 + 0.94 * raw;
+    const rem = 1 - solve;
+    const trapShare = 0.25 + 0.45 * (1 / (1 + Math.exp(-1.5 * (eff - (pr.difficulty - 1.2)))));
+    return { solve, trap: rem * trapShare, miss: rem * (1 - trapShare) };
+  }
+  const entropy = (ws) => ws.reduce((h, w) => (w > 1e-12 ? h - w * Math.log2(w) : h), 0);
+  function updatePosterior(ws, pr, outcome) {
+    const nxt = new Array(ws.length);
+    let sum = 0;
+    for (let i = 0; i < ws.length; i++) {
+      const v = ws[i] * outcomeProbs(LATENT_GRID[i].skills, pr)[outcome];
+      nxt[i] = v;
+      sum += v;
+    }
+    return sum <= 1e-15 ? ws.slice() : nxt.map((v) => v / sum);
+  }
+  function selectBestEig(ws, asked) {
+    const hNow = entropy(ws);
+    let best = PROBES[0], bestEig = -1;
+    for (const pr of PROBES) {
+      if (asked.has(pr.id)) continue;
+      let pS = 0, pT = 0, pM = 0;
+      for (let i = 0; i < ws.length; i++) {
+        const o = outcomeProbs(LATENT_GRID[i].skills, pr);
+        pS += ws[i] * o.solve; pT += ws[i] * o.trap; pM += ws[i] * o.miss;
+      }
+      const expH = pS * entropy(updatePosterior(ws, pr, "solve"))
+                 + pT * entropy(updatePosterior(ws, pr, "trap"))
+                 + pM * entropy(updatePosterior(ws, pr, "miss"));
+      const eig = hNow - expH;
+      if (eig > bestEig) { bestEig = eig; best = pr; }
+    }
+    return { probe: best, eig: bestEig };
+  }
+
+  function summarizePosterior(ws, history) {
+    const mean = [0, 0, 0, 0, 0];
+    const probAbove = [0, 0, 0, 0, 0];
+    const skipTh = [2.0, 2.2, 2.4, 2.6, 2.8];
+    for (let i = 0; i < ws.length; i++) {
+      const w = ws[i], sk = LATENT_GRID[i].skills;
+      for (let a = 0; a < 5; a++) {
+        mean[a] += w * sk[a];
+        if (sk[a] >= skipTh[a]) probAbove[a] += w;
+      }
+    }
+    const solves = history.filter((h) => h.outcome === "solve").length;
+    const wildMisses = history.filter((h) => h.outcome === "miss").length;
+    const missedAnyBasic = history.some((h) => h.outcome !== "solve" && h.probe.difficulty <= 2.3);
+    const missedAxis = new Set(history.filter((h) => h.outcome !== "solve" && h.probe.difficulty <= 2.4).map((h) => h.probe.axisIdx));
+    const rules = [
+      { chapter: "01 First stone", axisIdx: 0, minProb: 0.94, minSolves: 2 },
+      { chapter: "02 Liberties & atari", axisIdx: 0, minProb: 0.95, minSolves: 2 },
+      { chapter: "03 Chains & edges", axisIdx: 1, minProb: 0.95, minSolves: 2 },
+      { chapter: "04 Two eyes", axisIdx: 2, minProb: 0.95, minSolves: 3 },
+      { chapter: "05 Ko fights", axisIdx: 1, minProb: 0.96, minSolves: 3 },
+    ];
+    const chapters = rules.map((r) => ({
+      chapter: r.chapter,
+      skip: !missedAnyBasic && (solves >= 3 || (solves >= r.minSolves && wildMisses === 0)) && solves >= r.minSolves && probAbove[r.axisIdx] >= r.minProb && !missedAxis.has(r.axisIdx),
+    }));
+    const avg = mean.reduce((a, b) => a + b, 0) / 5;
+    const kyu = Math.round(Math.max(-2, Math.min(28, 28 - avg * 6.0)));
+    const rankStr = kyu > 0 ? `${kyu} kyu` : `${1 - kyu} dan`;
+    return { mean, chapters, rankStr };
+  }
+
+  // ==========================================================================
+  // 6. Diagnostic State & UI Controller
+  // ==========================================================================
+  const diagParticles = new ParticleLayer(document.getElementById("diag-particles"));
+  const diagSvg = document.getElementById("diag-goban");
+  let diagState = null;
+  let timerInterval = null;
+
+  function renderSkillMap(mean, chapters, rankStr) {
+    document.getElementById("diag-rank-pill").textContent = "Est. " + rankStr;
+    const barsEl = document.getElementById("skill-bars");
+    barsEl.innerHTML = "";
+    mean.forEach((v, i) => {
+      const pct = Math.max(4, Math.min(100, (v / 5) * 100));
+      const cls = v >= 3.2 ? "strong" : v < 1.6 ? "weak" : "";
+      const row = document.createElement("div");
+      row.className = "skill-row";
+      row.innerHTML = `<span class="skill-label">${AXES[i].name}</span><div class="skill-track"><div class="skill-fill ${cls}" style="width:${pct.toFixed(1)}%"></div></div><span class="skill-val">${v.toFixed(1)}</span>`;
+      barsEl.appendChild(row);
+    });
+
+    // Draw custom SVG radar
+    const radar = document.getElementById("skill-radar");
+    radar.innerHTML = "";
+    const cx = 100, cy = 104, rMax = 68;
+    const pt = (axis, val) => {
+      const ang = -Math.PI / 2 + (axis * Math.PI * 2) / 5;
+      const r = (val / 5) * rMax;
+      return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r];
+    };
+    for (let ring = 1; ring <= 5; ring++) {
+      const pts = AXES.map((_, i) => pt(i, ring).join(",")).join(" ");
+      el("polygon", { points: pts, fill: "none", stroke: "var(--line)", "stroke-width": ring === 5 ? "1.3" : "0.9" }, radar);
+    }
+    AXES.forEach((ax, i) => {
+      const [x2, y2] = pt(i, 5);
+      el("line", { x1: cx, y1: cy, x2, y2, stroke: "var(--line)", "stroke-width": "1" }, radar);
+      const [lx, ly] = pt(i, 6.25);
+      const lbl = el("text", { x: lx, y: ly + 3, "text-anchor": "middle", fill: "var(--muted)", "font-size": "9.5", "font-weight": "600", "font-family": "var(--sans)" }, radar);
+      lbl.textContent = ax.name;
+    });
+    const polyPts = mean.map((v, i) => pt(i, v).join(",")).join(" ");
+    el("polygon", { points: polyPts, fill: "var(--accent)", "fill-opacity": "0.18", stroke: "var(--accent)", "stroke-width": "2.1", "stroke-linejoin": "round" }, radar);
+    mean.forEach((v, i) => {
+      const [px, py] = pt(i, v);
+      el("circle", { cx: px, cy: py, r: 3.4, fill: "var(--accent)" }, radar);
+    });
+
+    const skipCount = chapters.filter((c) => c.skip).length;
+    document.getElementById("skip-summary").textContent = `${skipCount} of 5 basics skipped` + (skipCount ? ` (~${(skipCount * 2.4).toFixed(1)} min saved)` : "");
+    const chList = document.getElementById("chapter-list");
+    chList.innerHTML = "";
+    chapters.forEach((c) => {
+      const div = document.createElement("div");
+      div.className = "chapter-item" + (c.skip ? " skipped" : "");
+      div.innerHTML = `<span>${c.chapter}</span><span class="pill ${c.skip ? "good" : ""}">${c.skip ? "Skip" : "Keep"}</span>`;
+      chList.appendChild(div);
+    });
+  }
+
+  function renderDiagnostic() {
+    const st = diagState;
+    const stepsEl = document.getElementById("diag-steps");
+    stepsEl.innerHTML = "";
+    for (let i = 0; i < 4; i++) {
+      const dot = document.createElement("span");
+      const h = st.history[i];
+      dot.className = "step-dot" + (h ? (h.outcome === "solve" ? " done" : " miss") : i === st.history.length && !st.finished ? " current" : "");
+      stepsEl.appendChild(dot);
+    }
+
+    const summary = summarizePosterior(st.weights, st.history);
+    renderSkillMap(summary.mean, summary.chapters, summary.rankStr);
+
+    if (st.finished) {
+      document.getElementById("diag-prompt").textContent = `Placement complete — ${summary.rankStr}`;
+      const skipCount = summary.chapters.filter((c) => c.skip).length;
+      const cueRec = summary.mean[0] < 2.0 ? "Beginner Cues ON" : "Clean Tournament Goban";
+      document.getElementById("diag-meta").textContent = `4 adaptive probes in ${st.elapsedSec.toFixed(1)}s · Recommended board mode: ${cueRec}`;
+      const fb = document.getElementById("diag-feedback");
+      fb.className = "feedback-box good";
+      fb.innerHTML = `<strong>${skipCount > 0 ? `Skipping ${skipCount} basic Learn chapters` : "Keeping all 5 foundational Learn chapters"}</strong>${cueRec} selected automatically from your Liberties (${summary.mean[0].toFixed(1)}/5) and Capture (${summary.mean[1].toFixed(1)}/5) mastery.`;
+      document.getElementById("diag-board-note").textContent = "Diagnostic complete · Restart or try Cue Mode";
+      document.getElementById("diag-eig-readout").textContent = "Done";
+      document.getElementById("btn-next-probe").disabled = true;
+      document.getElementById("btn-unsure").disabled = true;
+      renderGoban(diagSvg, { pos: st.pos, interactive: false, lastMove: st.lastMove });
+      return;
+    }
+
+    const pr = st.current.probe;
+    document.getElementById("diag-prompt").textContent = pr.prompt;
+    document.getElementById("diag-meta").textContent = `Probe ${st.history.length + 1} of 4 · ${AXES[pr.axisIdx].name} · Difficulty ${pr.difficulty.toFixed(1)} / 5`;
+    document.getElementById("diag-eig-readout").textContent = `EIG ${st.current.eig.toFixed(2)} bits`;
+    document.getElementById("diag-board-note").textContent = st.answered ? "Review the response, then continue" : "Black to play · tap any empty point";
+    document.getElementById("btn-next-probe").disabled = !st.answered;
+    document.getElementById("btn-unsure").disabled = st.answered;
+
+    renderGoban(diagSvg, {
+      pos: st.pos,
+      interactive: !st.answered,
+      onClickPoint: handleDiagMove,
+      lastMove: st.lastMove,
+      refutationStones: st.refutationStones,
+      targetHighlight: st.targetHighlight,
+    });
+  }
+
+  function handleDiagMove(idx, nx, ny) {
+    const st = diagState;
+    if (st.answered || st.finished) return;
+    const pr = st.current.probe;
+    const played = playMove(st.pos, idx);
+    if (!played) {
+      const fb = document.getElementById("diag-feedback");
+      fb.className = "feedback-box trap";
+      fb.innerHTML = `<strong>Illegal move (${refusalOf(st.pos, idx)})</strong>That point has no liberties without a capture. Try another intersection.`;
+      return;
+    }
+
+    playStoneClick(1.0);
+    const moveCoord = coordOf(idx);
+    const isTarget = pr.targets.includes(moveCoord);
+    const trap = pr.traps[moveCoord];
+    let outcome = "miss";
+    const fb = document.getElementById("diag-feedback");
+
+    st.pos = played;
+    st.lastMove = idx;
+    st.answered = true;
+    st.refutationStones = [];
+    st.targetHighlight = null;
+
+    if (isTarget) {
+      outcome = "solve";
+      diagParticles.burst(nx, ny, "#256f49", 18);
+      fb.className = "feedback-box good";
+      fb.innerHTML = `<strong>Solved at ${moveCoord}</strong>${pr.solveNote}`;
+    } else if (trap) {
+      outcome = "trap";
+      diagParticles.burst(nx, ny, "#d23f1e", 14);
+      st.refutationStones = trap.refutation.map((c, k) => ({ idx: indexOf(c), color: k % 2 === 0 ? 2 : 1, num: k + 1 }));
+      st.targetHighlight = indexOf(pr.targets[0]);
+      fb.className = "feedback-box trap";
+      fb.innerHTML = `<strong>That's the tempting trap (${moveCoord})</strong>${trap.note} Key move was ${pr.targets[0]}.`;
+    } else {
+      outcome = "miss";
+      diagParticles.burst(nx, ny, "#d23f1e", 10);
+      st.targetHighlight = indexOf(pr.targets[0]);
+      fb.className = "feedback-box trap";
+      fb.innerHTML = `<strong>Not quite (${moveCoord})</strong>The vital point is ${pr.targets[0]}. ${pr.solveNote}`;
+    }
+
+    st.weights = updatePosterior(st.weights, pr, outcome);
+    st.history.push({ probe: pr, outcome });
+    if (st.history.length >= 4) {
+      stopDiagTimer();
+    }
+    renderDiagnostic();
+  }
+
+  function advanceDiagProbe() {
+    const st = diagState;
+    if (!st.answered || st.finished) return;
+    if (st.history.length >= 4) {
+      st.finished = true;
+      stopDiagTimer();
+      renderDiagnostic();
+      return;
+    }
+    st.current = selectBestEig(st.weights, st.asked);
+    st.asked.add(st.current.probe.id);
+    st.pos = fromRows(st.current.probe.rows, 1);
+    st.lastMove = null;
+    st.answered = false;
+    st.refutationStones = [];
+    st.targetHighlight = null;
+    const fb = document.getElementById("diag-feedback");
+    fb.className = "feedback-box";
+    fb.innerHTML = `<strong>Adaptive probe ${st.history.length + 1} selected by EIG</strong>Highest information gain (${st.current.eig.toFixed(2)} bits) given your previous answer.`;
+    renderDiagnostic();
+  }
+
+  function stopDiagTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+
+  function startDiagnostic() {
+    stopDiagTimer();
+    const weights = LATENT_GRID.map((p) => p.weight);
+    const asked = new Set();
+    const first = selectBestEig(weights, asked);
+    asked.add(first.probe.id);
+    diagState = {
+      weights,
+      asked,
+      current: first,
+      history: [],
+      pos: fromRows(first.probe.rows, 1),
+      lastMove: null,
+      answered: false,
+      finished: false,
+      refutationStones: [],
+      targetHighlight: null,
+      startedAt: performance.now(),
+      elapsedSec: 0,
+    };
+    const fb = document.getElementById("diag-feedback");
+    fb.className = "feedback-box";
+    fb.innerHTML = `<strong>Your move sets the next probe</strong>Solving a harder probe gives prerequisite credit downward. A plausible trap tells us your exact boundary.`;
+    timerInterval = setInterval(() => {
+      if (!diagState || diagState.finished) return;
+      diagState.elapsedSec = (performance.now() - diagState.startedAt) / 1000;
+      document.getElementById("diag-timer").textContent = `${diagState.elapsedSec.toFixed(1).padStart(4, "0")}s / 19s`;
+    }, 100);
+    renderDiagnostic();
+  }
+
+  function simulateArchetype(type) {
+    startDiagnostic();
+    stopDiagTimer();
+    const st = diagState;
+    for (let step = 0; step < 4; step++) {
+      const pr = st.current.probe;
+      const outcome = type === "strong" ? "solve" : (step === 0 ? "miss" : "miss");
+      st.weights = updatePosterior(st.weights, pr, outcome);
+      st.history.push({ probe: pr, outcome });
+      if (step < 3) {
+        st.current = selectBestEig(st.weights, st.asked);
+        st.asked.add(st.current.probe.id);
+      }
+    }
+    st.pos = fromRows(st.current.probe.rows, 1);
+    st.elapsedSec = type === "strong" ? 18.4 : 19.6;
+    st.finished = true;
+    document.getElementById("diag-timer").textContent = `${st.elapsedSec.toFixed(1)}s / 19s`;
+    renderDiagnostic();
+  }
+
+  document.getElementById("btn-next-probe").addEventListener("click", advanceDiagProbe);
+  document.getElementById("btn-unsure").addEventListener("click", () => {
+    if (!diagState || diagState.answered || diagState.finished) return;
+    const pr = diagState.current.probe;
+    diagState.answered = true;
+    diagState.targetHighlight = indexOf(pr.targets[0]);
+    diagState.weights = updatePosterior(diagState.weights, pr, "miss");
+    diagState.history.push({ probe: pr, outcome: "miss" });
+    const fb = document.getElementById("diag-feedback");
+    fb.className = "feedback-box trap";
+    fb.innerHTML = `<strong>Marked unsure — key point is ${pr.targets[0]}</strong>${pr.solveNote}`;
+    if (diagState.history.length >= 4) stopDiagTimer();
+    renderDiagnostic();
+  });
+  document.getElementById("btn-demo-strong").addEventListener("click", () => simulateArchetype("strong"));
+  document.getElementById("btn-demo-novice").addEventListener("click", () => simulateArchetype("novice"));
+  document.getElementById("btn-restart-diag").addEventListener("click", startDiagnostic);
+
+  // ==========================================================================
+  // 7. RWKV-P Chart (Inline SVG)
+  // ==========================================================================
+  function renderRwkvChart() {
+    const svg = document.getElementById("rwkv-chart");
+    svg.innerHTML = "";
+    const rows = [
+      { label: "Decoupled RWKV-P", mins: 39.9, ll: "0.4004", color: "var(--good)" },
+      { label: "FSRS-5 Baseline", mins: 41.4, ll: "0.4086", color: "var(--ink-2)" },
+      { label: "Coupled RWKV-P", mins: 53.3, ll: "0.3876", color: "var(--accent)" },
+    ];
+    const maxMin = 60;
+    const x0 = 148, barW = 240;
+    rows.forEach((r, idx) => {
+      const y = 18 + idx * 46;
+      const lbl = el("text", { x: x0 - 10, y: y + 17, "text-anchor": "end", fill: "var(--ink)", "font-size": "12", "font-weight": "600", "font-family": "var(--sans)" }, svg);
+      lbl.textContent = r.label;
+      el("rect", { x: x0, y: y + 4, width: barW, height: 18, rx: 5, fill: "var(--canvas)" }, svg);
+      el("rect", { x: x0, y: y + 4, width: (r.mins / maxMin) * barW, height: 18, rx: 5, fill: r.color }, svg);
+      const val = el("text", { x: x0 + barW + 8, y: y + 17, fill: "var(--ink)", "font-size": "12", "font-weight": "600", "font-family": "var(--mono)" }, svg);
+      val.textContent = `${r.mins}m`;
+    });
+    const cap = el("text", { x: x0, y: 150, fill: "var(--muted)", "font-size": "10.5", "font-family": "var(--sans)" }, svg);
+    cap.textContent = "30-day blunder drill minutes per learner (lower is faster at ~94–95% retention)";
+  }
+
+  // ==========================================================================
+  // 8. Tab 2: Beginner-Only Cue Mode vs Clean Tournament Goban
+  // ==========================================================================
+  const cueParticles = new ParticleLayer(document.getElementById("cue-particles"));
+  const cueSvg = document.getElementById("cue-goban");
+  let cueMode = "clean"; // "clean" | "today" | "beginner"
+  let cueHistory = [];
+
+  function buildCueBoard() {
+    // Rich tactical 9x9 position: Black E5 is in atari (1 liberty E4), White B8 is in atari (1 liberty B7), plus a ko shape at F5/E6!
+    const seq = ["E5", "D5", "A1", "F5", "A2", "E6", "B9", "B8", "A8", "J1", "C8", "J2"];
+    let p = makeInitial();
+    for (const m of seq) p = playMove(p, indexOf(m));
+    return p;
+  }
+
+  const CUE_COPY = {
+    clean: {
+      title: "Clean Tournament Goban (Recommended Default)",
+      badge: "Default ON",
+      badgeCls: "good",
+      desc: "Matches Phaedrus's voice memo: strong and standard players read liberties directly from the wood. No vermilion rings, no spoiled opponent ataris, and on-demand coaching stays available without arcade warnings.",
+      own: "Hidden", opp: "Hidden", multi: "Clean",
+    },
+    today: {
+      title: "Moku Today (src/main.tsx:517 — Current Leak)",
+      badge: "Leaks in 2P/Quiet",
+      badgeCls: "accent",
+      desc: "Highlights BOTH your stones AND opponent's stones with solid vermilion rings whenever voice is not Silent — and forces them ON unconditionally in all local 2-player and online friend games.",
+      own: "Vermilion ring", opp: "Vermilion ring", multi: "Forced ON",
+    },
+    beginner: {
+      title: "Beginner-Only Gentle Cues (Opt-in / Diagnostic Assist)",
+      badge: "Beginner Only",
+      badgeCls: "good",
+      desc: "Shown only when Beginner Cues are enabled (or suggested by the 19s diagnostic). Draws a subtle dashed halo on your own threatened group and a gentle breathing dot on its last liberty — never spoiling opponent tactics.",
+      own: "Whisper halo + dot", opp: "Hidden", multi: "Off in 2P/Online",
+    },
+  };
+
+  function renderCueBoard() {
+    const pos = cueHistory[cueHistory.length - 1];
+    const chains = getChains(pos);
+    const myColor = 1; // Player is Black
+    const allAtariStones = [];
+    const ownAtariStones = [];
+    const ownAtariLibs = [];
+
+    for (const c of chains) {
+      if (c.liberties.length === 1) {
+        c.stones.forEach((s) => allAtariStones.push(s));
+        if (c.color === myColor) {
+          c.stones.forEach((s) => ownAtariStones.push(s));
+          ownAtariLibs.push(c.liberties[0]);
+        }
+      }
+    }
+    const ko = mokuKoPoint(pos);
+    const last = pos.moves.length ? pos.moves[pos.moves.length - 1] : null;
+
+    renderGoban(cueSvg, {
+      pos,
+      interactive: true,
+      onClickPoint: (i, nx, ny) => {
+        const nxt = playMove(pos, i);
+        if (!nxt) return;
+        playStoneClick(1.0);
+        cueParticles.burst(nx, ny, pos.turn === 1 ? "#1f1e1a" : "#d8d4c8", 12);
+        cueHistory.push(nxt);
+        renderCueBoard();
+      },
+      lastMove: last,
+      atariRings: cueMode === "today" ? allAtariStones : [],
+      gentleOwnAtari: cueMode === "beginner" ? ownAtariStones : [],
+      gentleLiberties: cueMode === "beginner" ? ownAtariLibs : [],
+      koMark: cueMode === "clean" ? null : ko,
+    });
+
+    const banner = document.getElementById("cue-banner");
+    const copy = CUE_COPY[cueMode];
+    document.getElementById("cue-mode-title").textContent = copy.title;
+    const badge = document.getElementById("cue-mode-badge");
+    badge.textContent = copy.badge;
+    badge.className = "pill " + copy.badgeCls;
+    document.getElementById("cue-mode-desc").textContent = copy.desc;
+    document.getElementById("cue-stat-own").textContent = copy.own;
+    document.getElementById("cue-stat-opp").textContent = copy.opp;
+    document.getElementById("cue-stat-multi").textContent = copy.multi;
+
+    if (cueMode === "clean") {
+      banner.className = "cue-banner silent";
+      banner.textContent = `${pos.turn === 1 ? "Black" : "White"} to play · Clean silent goban (0 threat overlays; ${allAtariStones.length} stone${allAtariStones.length === 1 ? "" : "s"} quietly in atari).`;
+    } else if (cueMode === "today") {
+      banner.className = "cue-banner loud";
+      const coords = allAtariStones.map(coordOf).join(", ");
+      banner.textContent = allAtariStones.length
+        ? `Atari alert (both sides lit): ${coords} have one liberty left.${ko !== undefined ? ` Ko banned at ${coordOf(ko)}.` : ""}`
+        : "No stones currently in atari. Play a move to put a chain on one liberty.";
+    } else {
+      banner.className = "cue-banner gentle";
+      banner.textContent = ownAtariStones.length
+        ? `Gentle bearing: your stone${ownAtariStones.length > 1 ? "s" : ""} at ${ownAtariStones.map(coordOf).join(", ")} breathe through ${ownAtariLibs.map(coordOf).join(", ")}. Opponent ataris stay quiet.`
+        : "Your stones all have at least two liberties. Board stays calm.";
+    }
+
+    document.getElementById("cue-mode-clean").setAttribute("aria-pressed", String(cueMode === "clean"));
+    document.getElementById("cue-mode-today").setAttribute("aria-pressed", String(cueMode === "today"));
+    document.getElementById("cue-mode-beginner").setAttribute("aria-pressed", String(cueMode === "beginner"));
+    document.getElementById("cue-undo").disabled = cueHistory.length <= 1;
+  }
+
+  document.getElementById("cue-mode-clean").addEventListener("click", () => { cueMode = "clean"; renderCueBoard(); });
+  document.getElementById("cue-mode-today").addEventListener("click", () => { cueMode = "today"; renderCueBoard(); });
+  document.getElementById("cue-mode-beginner").addEventListener("click", () => { cueMode = "beginner"; renderCueBoard(); });
+  document.getElementById("cue-reset").addEventListener("click", () => { cueHistory = [buildCueBoard()]; renderCueBoard(); });
+  document.getElementById("cue-undo").addEventListener("click", () => { if (cueHistory.length > 1) { cueHistory.pop(); renderCueBoard(); } });
+  document.getElementById("cue-play-ko").addEventListener("click", () => {
+    const seq = ["D5", "F6", "E6", "G5", "E4", "F4", "H9", "J9", "A1", "E5", "F5"];
+    let p = makeInitial();
+    for (const m of seq) p = playMove(p, indexOf(m));
+    cueHistory = [p];
+    renderCueBoard();
+  });
+
+  // ==========================================================================
+  // 9. Tab 3: Rule Engine Formal Audit & Interactive Counterexample Replay
+  // ==========================================================================
+  const WITNESSES = [
+    {
+      id: "superko",
+      severity: "Medium",
+      sevCls: "warn",
+      loc: "src/tactics.ts:30 · koPoint()",
+      title: "koPoint() misses delayed & multi-stone positional superko bans (14 cases)",
+      desc: "After White captures A9+B9 from C9, Black plays A9 and White passes. Now B9 is illegal by positional superko (refusal()==='ko'), yet koPoint() returns undefined because lastCaptured() is empty.",
+      fix: "Scan empty points adjacent to opponent 1-liberty chains for !play(p, k) && refusal(p, k) === 'ko'.",
+      moves: ["A9", "A8", "B9", "B8", "D9", "A1", "C8", "A2", "D8", "C9", "A9", "pass"],
+      highlightSuperko: ["B9"],
+      finalNote: "Move 12 (White pass): Black's B9 would capture C9 and restore Move 9's exact board. play(p, B9) returns null ('ko'), yet koPoint(p) returns undefined!",
+    },
+    {
+      id: "retakesko",
+      severity: "Medium",
+      sevCls: "warn",
+      loc: "src/tactics.ts:81 · moveEffects().retakesKo",
+      title: "retakesKo fires on a brand-new ko if opponent ever played that point earlier",
+      desc: "src/tactics.ts:81 uses `ko && p.moves.includes(i)` without checking mover color or prior ko history. White played A9 on move 10; when Black initiates a new ko at A9 on move 19, reason() falsely says 'It takes back the ko.'",
+      fix: "Verify the previous stone captured from i belonged to p.turn in a 1-stone ko cycle rather than raw p.moves.includes(i).",
+      moves: ["D6", "D9", "A9", "A8", "B8", "B9", "C9", "C8", "A7", "A9", "D7", "C6", "B7", "pass", "C9", "B9", "pass", "A8"],
+      highlightTarget: "A9",
+      finalNote: "Move 18 complete: White played A9 on move 10. Now Black taking at A9 starts a fresh ko, yet moveEffects().retakesKo returns true!",
+    },
+    {
+      id: "cueko",
+      severity: "Low",
+      sevCls: "",
+      loc: "src/tactics.ts:183 · cue()",
+      title: "cue() drops your own atari warning text whenever a ko capture occurs",
+      desc: "When Black captures a ko at F5 while White's stone at J9 is in atari, `said.splice(1, 1, 'Ko: ...')` overwrites the J9 atari sentence while still highlighting J9 with a vermilion ring.",
+      fix: "Preserve own-chain atari warning alongside the ko notice instead of overwriting index 1.",
+      moves: ["D5", "F6", "E6", "G5", "E4", "F4", "H9", "J9", "A1", "E5", "F5"],
+      showAtariAtEnd: true,
+      finalNote: "Move 11 (Black F5): cue() draws an atari ring on White's J9, but its text says only 'Moku captured a stone. Ko: no retaking at E5 yet.'",
+    },
+    {
+      id: "refusal",
+      severity: "Low",
+      sevCls: "",
+      loc: "src/go.ts:99 · refusal()",
+      title: "refusal() returns 'liberties' on ended games (passes >= 2) and occupied points",
+      desc: "`play({ ...p, hashes: [] }, i) ? 'ko' : 'liberties'` returns 'liberties' even when the game already ended via two consecutive passes or when the intersection is occupied.",
+      fix: "Guard with explicit refusal reasons ('ended' | 'occupied' | 'ko' | 'liberties') before running the hash-stripped check.",
+      moves: ["D4", "F6", "pass", "pass"],
+      finalNote: "After two consecutive passes (passes === 2), play(p, A9) returns null and refusal(p, A9) mislabels it as 'liberties'.",
+    },
+  ];
+
+  const auditSvg = document.getElementById("audit-goban");
+  let activeWitnessIdx = 0;
+  let witnessStep = 0;
+
+  function renderWitnessList() {
+    const list = document.getElementById("witness-list");
+    list.innerHTML = "";
+    WITNESSES.forEach((w, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "witness-item";
+      btn.setAttribute("aria-current", String(idx === activeWitnessIdx));
+      btn.innerHTML = `<div class="witness-head"><span class="witness-loc">${w.loc}</span><span class="pill ${w.sevCls}">${w.severity}</span></div><div class="witness-title">${w.title}</div><p class="witness-desc">${w.desc}</p>`;
+      btn.addEventListener("click", () => {
+        activeWitnessIdx = idx;
+        witnessStep = w.moves.length;
+        renderWitnessList();
+        renderWitnessBoard();
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  function renderWitnessBoard() {
+    const w = WITNESSES[activeWitnessIdx];
+    let p = makeInitial();
+    for (let k = 0; k < witnessStep; k++) {
+      const m = w.moves[k];
+      p = playMove(p, m === "pass" ? -1 : indexOf(m)) || p;
+    }
+    const atEnd = witnessStep === w.moves.length;
+    const lastRaw = witnessStep > 0 ? w.moves[witnessStep - 1] : null;
+    const lastIdx = lastRaw && lastRaw !== "pass" ? indexOf(lastRaw) : null;
+    const ataris = atEnd && w.showAtariAtEnd
+      ? getChains(p).filter((c) => c.liberties.length === 1).flatMap((c) => c.stones)
+      : [];
+
+    renderGoban(auditSvg, {
+      pos: p,
+      interactive: false,
+      lastMove: lastIdx,
+      atariRings: ataris,
+      koMark: atEnd && w.showAtariAtEnd ? mokuKoPoint(p) : null,
+      superkoMarks: atEnd && w.highlightSuperko ? w.highlightSuperko.map(indexOf) : [],
+      targetHighlight: atEnd && w.highlightTarget ? indexOf(w.highlightTarget) : null,
+    });
+
+    document.getElementById("audit-step-label").textContent = `Move ${witnessStep} / ${w.moves.length}` + (lastRaw ? ` · Last: ${lastRaw}` : "");
+    document.getElementById("audit-witness-tag").textContent = w.loc.split(" · ")[1];
+    document.getElementById("audit-prev").disabled = witnessStep <= 0;
+    document.getElementById("audit-next").disabled = witnessStep >= w.moves.length;
+
+    const callout = document.getElementById("audit-callout");
+    callout.className = "feedback-box " + (atEnd ? "trap" : "");
+    callout.innerHTML = atEnd
+      ? `<strong>Counterexample triggered</strong>${w.finalNote}<div style="margin-top:6px; font-size:12.5px; color:var(--ink-2);"><b>Fix:</b> ${w.fix}</div>`
+      : `<strong>Replaying witness (${witnessStep}/${w.moves.length})</strong>Step forward to move ${w.moves.length} to observe the exact divergence in ${w.loc}.`;
+  }
+
+  document.getElementById("audit-prev").addEventListener("click", () => { if (witnessStep > 0) { witnessStep--; renderWitnessBoard(); } });
+  document.getElementById("audit-next").addEventListener("click", () => { const w = WITNESSES[activeWitnessIdx]; if (witnessStep < w.moves.length) { witnessStep++; renderWitnessBoard(); } });
+  document.getElementById("audit-end").addEventListener("click", () => { witnessStep = WITNESSES[activeWitnessIdx].moves.length; renderWitnessBoard(); });
+
+  // ==========================================================================
+  // 10. Tabs, Theme Toggle, Sound Toggle & Ambient Footer Particles
+  // ==========================================================================
+  const tabs = [
+    { btn: document.getElementById("tab-diag"), panel: document.getElementById("panel-diag") },
+    { btn: document.getElementById("tab-cues"), panel: document.getElementById("panel-cues") },
+    { btn: document.getElementById("tab-audit"), panel: document.getElementById("panel-audit") },
+  ];
+  tabs.forEach((t) => {
+    t.btn.addEventListener("click", () => {
+      tabs.forEach((o) => {
+        const active = o === t;
+        o.btn.setAttribute("aria-selected", String(active));
+        o.panel.classList.toggle("active", active);
+      });
+    });
+  });
+
+  // Theme toggle
+  const root = document.documentElement;
+  function currentTheme() {
+    if (root.dataset.theme === "dark" || root.dataset.theme === "light") return root.dataset.theme;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function applyTheme(next) {
+    root.dataset.theme = next;
+    document.getElementById("theme-label").textContent = next === "dark" ? "Light" : "Dark";
+  }
+  document.getElementById("btn-theme").addEventListener("click", () => {
+    applyTheme(currentTheme() === "dark" ? "light" : "dark");
+  });
+  document.getElementById("theme-label").textContent = currentTheme() === "dark" ? "Light" : "Dark";
+
+  // Sound toggle
+  document.getElementById("btn-sound").addEventListener("click", () => {
+    soundOn = !soundOn;
+    document.getElementById("btn-sound").setAttribute("aria-pressed", String(soundOn));
+    document.getElementById("sound-label").textContent = soundOn ? "Sound" : "Muted";
+    document.getElementById("sound-waves").setAttribute("opacity", soundOn ? "1" : "0.22");
+    if (soundOn) playStoneClick(0.9);
+  });
+
+  // Ambient Manaburn stone-grain particles in footer
+  function initFooterParticles() {
+    const canvas = document.getElementById("footer-particles");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const grains = Array.from({ length: 38 }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: 0.00018 + Math.random() * 0.00035,
+      vy: (Math.random() - 0.5) * 0.00014,
+      r: 1.4 + (i % 4) * 0.7,
+      tone: i % 5 === 0 ? "accent" : i % 2 === 0 ? "dark" : "light",
+    }));
+    function draw() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      const isDark = currentTheme() === "dark";
+      for (const g of grains) {
+        if (!reducedMotion) {
+          g.x = (g.x + g.vx) % 1;
+          g.y = (g.y + g.vy + 1) % 1;
+        }
+        ctx.fillStyle = g.tone === "accent"
+          ? (isDark ? "rgba(239,94,60,0.45)" : "rgba(210,63,30,0.34)")
+          : g.tone === "dark"
+            ? (isDark ? "rgba(243,239,229,0.22)" : "rgba(48,39,16,0.2)")
+            : (isDark ? "rgba(220,169,101,0.34)" : "rgba(165,113,59,0.28)");
+        ctx.beginPath();
+        ctx.arc(g.x * rect.width, g.y * rect.height, g.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (!reducedMotion) requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  // Boot all three tabs
+  startDiagnostic();
+  renderRwkvChart();
+  cueHistory = [buildCueBoard()];
+  renderCueBoard();
+  witnessStep = WITNESSES[0].moves.length;
+  renderWitnessList();
+  renderWitnessBoard();
+  initFooterParticles();
+})();
+</script>
+</body>
+</html>
