@@ -320,10 +320,7 @@
     animation: voice-arrive var(--mb-lift-time) var(--mb-ease-out);
   }
   :is(button.primary, .pass, .coordinate-toggle, .game-review button) {
-    transition:
-      scale var(--mb-press-time) var(--mb-ease-out),
-      background-color var(--mb-tint-time),
-      color var(--mb-tint-time);
+    transition: scale var(--mb-press-time) var(--mb-ease-out);
   }
   :is(
       button.primary,

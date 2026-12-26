@@ -330,7 +330,10 @@ test("a coach that fails is reported, and Moku just says nothing", async (t) => 
     voice: "coach",
   });
   assert.equal(response.status, 200);
-  const payload = (await response.json()) as { text: string | null; coaching: { freeUsed: number } };
+  const payload = (await response.json()) as {
+    text: string | null;
+    coaching: { freeUsed: number };
+  };
   assert.equal(payload.text, null);
   assert.equal(payload.coaching.freeUsed, 0);
   const envelope = s.sent.find((x) => x.url.includes("sentry.io"))!;
@@ -340,12 +343,18 @@ test("a coach that fails is reported, and Moku just says nothing", async (t) => 
 });
 
 test("the coach is given KataGo's reading, and its words are checked against it", async (t) => {
-  const s = station({ OPENROUTER_API_KEY: "sk-test", FREE_COACH_LIMIT: "10" }, engine);
+  const s = station(
+    { OPENROUTER_API_KEY: "sk-test", FREE_COACH_LIMIT: "10" },
+    engine,
+  );
   let model = scripted("E7 keeps the corner; G3 gives up 3 points.");
-  t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) =>
-    String(url).includes("/api/alpha/decisions")
-      ? guardPass()
-      : model.reply(JSON.parse(init.body as string)),
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL | string, init: RequestInit) =>
+      String(url).includes("/api/alpha/decisions")
+        ? guardPass()
+        : model.reply(JSON.parse(init.body as string)),
   );
   const ask = async (moves: number[], voice = "coach", played = 60) =>
     (
@@ -426,10 +435,13 @@ test("haiku and sonnet are never used, whatever the deployment asks for", async 
       engine,
     );
     const model = scripted("E7 is better than G3.");
-    t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) =>
-      String(url).includes("/api/alpha/decisions")
-        ? guardPass()
-        : model.reply(JSON.parse(init.body as string)),
+    t.mock.method(
+      globalThis,
+      "fetch",
+      async (url: URL | string, init: RequestInit) =>
+        String(url).includes("/api/alpha/decisions")
+          ? guardPass()
+          : model.reply(JSON.parse(init.body as string)),
     );
     await s.call("/moku/explain", {
       size: 9,
@@ -534,8 +546,13 @@ test("a coaching turn is paid for once per move, within a visitor's limit and th
 test("health says which optional services a deployment has, never their values", async () => {
   const bare = (await (await station().get("/health")).json()) as object;
   assert.deepEqual(bare, {
+    ok: true,
+    service: "moku",
     version: pkg.version,
+    release: "abc123",
     sha: "abc123",
+    openapi: "/openapi.json",
+    llms: "/llms.txt",
     posthog: false,
     sentry: false,
     coach: false,
@@ -556,8 +573,13 @@ test("health says which optional services a deployment has, never their values",
     }).get("/health")
   ).text();
   assert.deepEqual(JSON.parse(full), {
+    ok: true,
+    service: "moku",
     version: pkg.version,
+    release: "abc123",
     sha: "abc123",
+    openapi: "/openapi.json",
+    llms: "/llms.txt",
     posthog: true,
     sentry: true,
     coach: true,
@@ -604,14 +626,18 @@ test("a hint is checked before a word of it is shown: no draft that hands over t
   const s = station({ OPENROUTER_API_KEY: "sk-test" }, engine);
   let answers: string[] = [];
   let step = 0;
-  t.mock.method(globalThis, "fetch", async (url: URL | string, init: RequestInit) => {
-    if (String(url).includes("/api/alpha/decisions")) return guardPass();
-    assert.equal(JSON.parse(init.body as string).stream, undefined);
-    return Response.json({
-      choices: [{ message: { content: answers[step++] } }],
-      usage: { prompt_tokens: 200, completion_tokens: 10, cost: 0.0005 },
-    });
-  });
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL | string, init: RequestInit) => {
+      if (String(url).includes("/api/alpha/decisions")) return guardPass();
+      assert.equal(JSON.parse(init.body as string).stream, undefined);
+      return Response.json({
+        choices: [{ message: { content: answers[step++] } }],
+        usage: { prompt_tokens: 200, completion_tokens: 10, cost: 0.0005 },
+      });
+    },
+  );
   const hint = async (moves: number[]) => {
     const response = await s.call("/moku/explain", {
       size: 9,
@@ -653,7 +679,10 @@ test("a hint is checked before a word of it is shown: no draft that hands over t
   step = 0;
   answers = ["White answers E7 here.", "White takes E7 next."];
   const dropped = await hint([40, 21]);
-  assert.equal(dropped.some((e) => e.type === "delta"), false);
+  assert.equal(
+    dropped.some((e) => e.type === "delta"),
+    false,
+  );
   assert.equal(dropped.at(-1).text, null);
   assert.equal(dropped.at(-1).why, "ungrounded");
 });
