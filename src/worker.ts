@@ -1243,7 +1243,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext) {
     const better = authFor(request, env);
     return path.startsWith("/api/auth/")
       ? better.handler(request)
-      : v1(request, env.DB, better, env.ORIGIN || new URL(request.url).origin);
+      : v1(request, env.DB, better, publicOrigin(request, env));
   }
 
   // The browser's own signals: product events and uncaught errors.

@@ -8,13 +8,20 @@ const jsonContent = (schema: Record<string, unknown>) => ({
 
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 
+const headerRef = (name: string) => ({ $ref: `#/components/headers/${name}` });
+
+const noStoreHeaders = { "Cache-Control": headerRef("CacheControlNoStore") };
+const publicCacheHeaders = { "Cache-Control": headerRef("CacheControlPublic") };
+
 const errorResponse = (description: string) => ({
   description,
+  headers: noStoreHeaders,
   content: jsonContent(ref("ErrorResponse")),
 });
 
 const v1ErrorResponse = (description: string) => ({
   description,
+  headers: noStoreHeaders,
   content: jsonContent(ref("V1ErrorResponse")),
 });
 
@@ -139,6 +146,29 @@ export function openApiDocument(origin: string, release = "preview") {
           in: "header",
           name: "stripe-signature",
           description: "Stripe webhook HMAC signature header.",
+        },
+      },
+      headers: {
+        CacheControlNoStore: {
+          description: "Dynamic API responses are never cached.",
+          required: true,
+          schema: { type: "string", const: "no-store" },
+        },
+        CacheControlPublic: {
+          description: "Short-lived public cache for discovery documents.",
+          required: true,
+          schema: { type: "string", const: "public, max-age=60" },
+        },
+        SetTrialCookie: {
+          description:
+            "Sets an HttpOnly Secure __Host-moku-trial cookie on first guest /api/me call.",
+          required: false,
+          schema: { type: "string" },
+        },
+        SetSessionCookie: {
+          description: "Sets or clears Better Auth session cookies.",
+          required: false,
+          schema: { type: "string" },
         },
       },
       schemas: {
@@ -925,6 +955,23 @@ export function openApiDocument(origin: string, release = "preview") {
             },
           },
         },
+        ApiKeyCreated: {
+          type: "object",
+          required: ["id", "name", "start", "created", "used", "scopes", "key"],
+          additionalProperties: false,
+          properties: {
+            id: { type: "string" },
+            name: { type: ["string", "null"] },
+            start: { type: ["string", "null"] },
+            created: { type: "integer" },
+            used: { type: ["integer", "null"] },
+            scopes: {
+              type: "array",
+              items: { type: "string", enum: ["profile", "games", "analysis"] },
+            },
+            key: { type: "string" },
+          },
+        },
         V1IndexResponse: {
           type: "object",
           required: ["name", "about", "docs", "authentication", "endpoints"],
@@ -1003,6 +1050,26 @@ export function openApiDocument(origin: string, release = "preview") {
             },
           },
         },
+        V1GameResult: {
+          oneOf: [
+            {
+              type: "object",
+              required: ["winner", "by", "margin", "text", "you_won"],
+              additionalProperties: false,
+              properties: {
+                winner: { type: "string", enum: ["Black", "White"] },
+                by: {
+                  type: "string",
+                  enum: ["points", "resignation", "time"],
+                },
+                margin: { type: ["number", "null"] },
+                text: { type: "string" },
+                you_won: { type: ["boolean", "null"] },
+              },
+            },
+            { type: "null" },
+          ],
+        },
         V1GameSummary: {
           type: "object",
           required: [
@@ -1022,42 +1089,139 @@ export function openApiDocument(origin: string, release = "preview") {
             "key_moments",
             "url",
           ],
-          additionalProperties: true,
+          additionalProperties: false,
           properties: {
             id: { type: "string" },
-            opponent: { type: "string" },
-            board_size: ref("BoardSize"),
-            you_played: { type: ["string", "null"] },
-            status: { type: "string", enum: ["in_progress", "finished"] },
-            moves_played: { type: "integer" },
-            started_at: { type: ["string", "null"] },
-            updated_at: { type: "string" },
-            result: {
-              oneOf: [
-                {
-                  type: "object",
-                  required: ["winner", "by", "margin", "text", "you_won"],
-                  additionalProperties: false,
-                  properties: {
-                    winner: { type: "string", enum: ["Black", "White"] },
-                    by: {
-                      type: "string",
-                      enum: ["points", "resignation", "time"],
-                    },
-                    margin: { type: ["number", "null"] },
-                    text: { type: "string" },
-                    you_won: { type: ["boolean", "null"] },
-                  },
-                },
-                { type: "null" },
+            opponent: {
+              type: "string",
+              enum: [
+                "Moku",
+                "shared board",
+                "friend, live",
+                "friend, correspondence",
               ],
             },
+            board_size: ref("BoardSize"),
+            you_played: {
+              type: "string",
+              enum: ["Black", "White", "both colours"],
+            },
+            status: { type: "string", enum: ["in progress", "finished"] },
+            moves_played: { type: "integer", minimum: 0 },
+            started_at: { type: ["string", "null"] },
+            updated_at: { type: ["string", "null"] },
+            result: ref("V1GameResult"),
             ranked: { type: "boolean" },
             rank_before: { type: ["string", "null"] },
             rank_after: { type: ["string", "null"] },
             rank_change_stones: { type: ["number", "null"] },
-            key_moments: { type: "integer" },
+            key_moments: { type: "integer", minimum: 0 },
             url: { type: "string" },
+          },
+        },
+        V1GameDetail: {
+          type: "object",
+          required: [
+            "id",
+            "opponent",
+            "board_size",
+            "you_played",
+            "status",
+            "moves_played",
+            "started_at",
+            "updated_at",
+            "result",
+            "ranked",
+            "rank_before",
+            "rank_after",
+            "rank_change_stones",
+            "key_moments",
+            "url",
+            "rules",
+            "moves",
+            "sgf",
+            "analysis",
+          ],
+          additionalProperties: false,
+          properties: {
+            id: { type: "string" },
+            opponent: {
+              type: "string",
+              enum: [
+                "Moku",
+                "shared board",
+                "friend, live",
+                "friend, correspondence",
+              ],
+            },
+            board_size: ref("BoardSize"),
+            you_played: {
+              type: "string",
+              enum: ["Black", "White", "both colours"],
+            },
+            status: { type: "string", enum: ["in progress", "finished"] },
+            moves_played: { type: "integer", minimum: 0 },
+            started_at: { type: ["string", "null"] },
+            updated_at: { type: ["string", "null"] },
+            result: ref("V1GameResult"),
+            ranked: { type: "boolean" },
+            rank_before: { type: ["string", "null"] },
+            rank_after: { type: ["string", "null"] },
+            rank_change_stones: { type: ["number", "null"] },
+            key_moments: { type: "integer", minimum: 0 },
+            url: { type: "string" },
+            rules: { type: "string" },
+            moves: {
+              type: "array",
+              items: {
+                type: "object",
+                required: ["number", "colour", "point"],
+                additionalProperties: false,
+                properties: {
+                  number: { type: "integer", minimum: 1 },
+                  colour: { type: "string", enum: ["Black", "White"] },
+                  point: { type: "string" },
+                },
+              },
+            },
+            sgf: { type: "string" },
+            analysis: {
+              oneOf: [
+                { type: "string" },
+                {
+                  type: "object",
+                  required: ["engine", "about", "key_moments"],
+                  additionalProperties: false,
+                  properties: {
+                    engine: { type: "string" },
+                    about: { type: "string" },
+                    key_moments: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        required: [
+                          "move_number",
+                          "colour",
+                          "played",
+                          "engine_choice",
+                          "points_lost",
+                          "winrate_lost_percent",
+                        ],
+                        additionalProperties: false,
+                        properties: {
+                          move_number: { type: "integer", minimum: 1 },
+                          colour: { type: "string", enum: ["Black", "White"] },
+                          played: { type: "string" },
+                          engine_choice: { type: "string" },
+                          points_lost: { type: "number" },
+                          winrate_lost_percent: { type: "integer" },
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
           },
         },
       },
@@ -1074,6 +1238,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Healthy service metadata.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("HealthResponse")),
             },
             "405": errorResponse("Method not allowed (use GET or HEAD)."),
@@ -1090,6 +1255,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "OpenAPI 3.1.0 JSON specification.",
+              headers: publicCacheHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["openapi", "info", "paths"],
@@ -1116,6 +1282,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Plain-text agent guide.",
+              headers: publicCacheHeaders,
               content: {
                 "text/plain": { schema: { type: "string" } },
               },
@@ -1135,6 +1302,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Daily coach usage statistics.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("CoachUsageResponse")),
             },
             "405": errorResponse("Method not allowed (use GET or HEAD)."),
@@ -1164,6 +1332,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Delivery status map.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["delivered"],
@@ -1192,6 +1361,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Created match state.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("OnlineGame")),
             },
             "400": errorResponse(
@@ -1215,6 +1385,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Current match state.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("OnlineGame")),
             },
             "401": errorResponse("Missing or malformed seat Bearer token."),
@@ -1243,6 +1414,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Updated match state after joining.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("OnlineGame")),
             },
             "401": errorResponse("Missing or malformed seat Bearer token."),
@@ -1267,6 +1439,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Updated match state.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("OnlineGame")),
             },
             "400": errorResponse(
@@ -1293,6 +1466,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Deterministic legal state snapshot.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("LegalStateResponse")),
             },
             "401": errorResponse("Missing or malformed seat Bearer token."),
@@ -1313,6 +1487,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Deterministic area score and match result.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("GameScoreResponse")),
             },
             "401": errorResponse("Missing or malformed seat Bearer token."),
@@ -1334,6 +1509,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Deterministic area score after dead stone removal.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("GameScoreResponse")),
             },
             "400": errorResponse("Invalid or empty dead-stone coordinate."),
@@ -1398,6 +1574,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Spoiler-free paginated puzzle list.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("PuzzleListResponse")),
             },
             "400": errorResponse("Invalid query parameter."),
@@ -1416,6 +1593,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Spoiler-free puzzle board state.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("PuzzleDetailResponse")),
             },
             "404": errorResponse("Puzzle not found."),
@@ -1443,6 +1621,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Hint and optional revealed answer.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("PuzzleHintResponse")),
             },
             "404": errorResponse("Puzzle not found."),
@@ -1466,6 +1645,7 @@ export function openApiDocument(origin: string, release = "preview") {
             "200": {
               description:
                 "Attempt verdict (`solved`, `trap`, `wrong`, or `illegal`).",
+              headers: noStoreHeaders,
               content: jsonContent(ref("PuzzleAttemptResponse")),
             },
             "400": errorResponse("Invalid JSON body or off-board coordinate."),
@@ -1522,6 +1702,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Selected move and optional verdict.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["move"],
@@ -1570,6 +1751,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Canonical KataGo reading.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("EngineReadResponse")),
             },
             "400": errorResponse("Invalid position."),
@@ -1595,6 +1777,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Per-intersection ownership vector in [-1, 1].",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["ownership"],
@@ -1647,6 +1830,7 @@ export function openApiDocument(origin: string, release = "preview") {
             "200": {
               description:
                 "Coach reply and updated coaching quota status (or SSE event stream).",
+              headers: noStoreHeaders,
               content: {
                 "application/json": {
                   schema: {
@@ -1707,6 +1891,7 @@ export function openApiDocument(origin: string, release = "preview") {
             "200": {
               description:
                 "Verified follow-up line comparison and coach explanation.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["text", "coaching"],
@@ -1756,6 +1941,10 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Current guest or account state.",
+              headers: {
+                ...noStoreHeaders,
+                "Set-Cookie": headerRef("SetTrialCookie"),
+              },
               content: jsonContent(ref("MeResponse")),
             },
             "401": errorResponse("Missing or malformed seat Bearer token."),
@@ -1789,6 +1978,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Games stored.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("OkResponse")),
             },
             "400": errorResponse("Invalid request body."),
@@ -1833,6 +2023,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Updated puzzle progress delta.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("PuzzleProgressUpdate")),
             },
             "400": errorResponse(
@@ -1859,6 +2050,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Checkpoint saved.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("OkResponse")),
             },
             "400": errorResponse("Invalid placement checkpoint."),
@@ -1879,6 +2071,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Habit evidence report.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["games", "patterns"],
@@ -1921,6 +2114,7 @@ export function openApiDocument(origin: string, release = "preview") {
             "200": {
               description:
                 "Habit report with optional coaching focus/practice.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["games", "patterns"],
@@ -1955,6 +2149,10 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Signed out.",
+              headers: {
+                ...noStoreHeaders,
+                "Set-Cookie": headerRef("SetSessionCookie"),
+              },
               content: jsonContent(ref("OkResponse")),
             },
             "401": errorResponse("Sign in required."),
@@ -1974,6 +2172,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Personal API key list.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["keys"],
@@ -2016,16 +2215,8 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Newly created API key (secret returned once).",
-              content: jsonContent({
-                allOf: [
-                  ref("ApiKeyMeta"),
-                  {
-                    type: "object",
-                    required: ["key"],
-                    properties: { key: { type: "string" } },
-                  },
-                ],
-              }),
+              headers: noStoreHeaders,
+              content: jsonContent(ref("ApiKeyCreated")),
             },
             "400": errorResponse("Invalid key name or scopes."),
             "401": errorResponse("Sign in required."),
@@ -2053,6 +2244,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Key revoked.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("OkResponse")),
             },
             "401": errorResponse("Sign in required."),
@@ -2070,6 +2262,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Personal API v1 index.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("V1IndexResponse")),
             },
             "405": v1ErrorResponse("This API is read-only. Use GET."),
@@ -2089,6 +2282,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Player profile and standing.",
+              headers: noStoreHeaders,
               content: jsonContent(ref("V1MeResponse")),
             },
             "401": v1ErrorResponse("Missing or invalid API key."),
@@ -2128,6 +2322,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Paginated personal game history.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["games", "total", "next_cursor"],
@@ -2141,7 +2336,9 @@ export function openApiDocument(origin: string, release = "preview") {
             },
             "401": v1ErrorResponse("Missing or invalid API key."),
             "403": v1ErrorResponse("Key lacks the `games` scope."),
+            "405": v1ErrorResponse("This API is read-only. Use GET."),
             "429": v1ErrorResponse("Rate limit exceeded."),
+            "503": errorResponse("Sign-in is not configured."),
           },
         },
       },
@@ -2166,80 +2363,15 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Full game record with moves, SGF, and analysis.",
-              content: jsonContent({
-                allOf: [
-                  ref("V1GameSummary"),
-                  {
-                    type: "object",
-                    required: ["rules", "moves", "sgf", "analysis"],
-                    properties: {
-                      rules: { type: "string" },
-                      moves: {
-                        type: "array",
-                        items: {
-                          type: "object",
-                          required: ["number", "colour", "point"],
-                          additionalProperties: false,
-                          properties: {
-                            number: { type: "integer" },
-                            colour: {
-                              type: "string",
-                              enum: ["Black", "White"],
-                            },
-                            point: { type: "string" },
-                          },
-                        },
-                      },
-                      sgf: { type: "string" },
-                      analysis: {
-                        oneOf: [
-                          { type: "string" },
-                          {
-                            type: "object",
-                            required: ["engine", "about", "key_moments"],
-                            additionalProperties: false,
-                            properties: {
-                              engine: { type: "string" },
-                              about: { type: "string" },
-                              key_moments: {
-                                type: "array",
-                                items: {
-                                  type: "object",
-                                  required: [
-                                    "move_number",
-                                    "colour",
-                                    "played",
-                                    "engine_choice",
-                                    "points_lost",
-                                    "winrate_lost_percent",
-                                  ],
-                                  additionalProperties: false,
-                                  properties: {
-                                    move_number: { type: "integer" },
-                                    colour: {
-                                      type: "string",
-                                      enum: ["Black", "White"],
-                                    },
-                                    played: { type: "string" },
-                                    engine_choice: { type: "string" },
-                                    points_lost: { type: "number" },
-                                    winrate_lost_percent: { type: "integer" },
-                                  },
-                                },
-                              },
-                            },
-                          },
-                        ],
-                      },
-                    },
-                  },
-                ],
-              }),
+              headers: noStoreHeaders,
+              content: jsonContent(ref("V1GameDetail")),
             },
             "401": v1ErrorResponse("Missing or invalid API key."),
             "403": v1ErrorResponse("Key lacks the `games` scope."),
             "404": v1ErrorResponse("Game not found."),
+            "405": v1ErrorResponse("This API is read-only. Use GET."),
             "429": v1ErrorResponse("Rate limit exceeded."),
+            "503": errorResponse("Sign-in is not configured."),
           },
         },
       },
@@ -2266,6 +2398,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Stripe Checkout or Portal URL.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["url"],
@@ -2294,6 +2427,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Portal URL.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["url", "portal"],
@@ -2320,6 +2454,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Portal URL.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["url", "portal"],
@@ -2346,6 +2481,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Portal URL.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["url", "portal"],
@@ -2372,6 +2508,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Updated coaching status.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["ok", "coaching"],
@@ -2409,6 +2546,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Confirmation status and updated coaching status.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["ok", "coaching"],
@@ -2442,6 +2580,7 @@ export function openApiDocument(origin: string, release = "preview") {
           responses: {
             "200": {
               description: "Webhook processed.",
+              headers: noStoreHeaders,
               content: jsonContent({
                 type: "object",
                 required: ["received", "event"],

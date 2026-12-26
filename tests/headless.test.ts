@@ -171,6 +171,32 @@ function assertMatchesSchema(
   }
 }
 
+/** Verify declared OpenAPI response headers against an actual HTTP Response. */
+function assertMatchesHeaders(
+  doc: any,
+  responseSpec: any,
+  res: Response,
+  label: string,
+): void {
+  const declared = responseSpec?.headers;
+  if (!declared) return;
+  for (const [name, rawDef] of Object.entries<any>(declared)) {
+    const def = rawDef.$ref
+      ? doc.components?.headers?.[
+          rawDef.$ref.replace("#/components/headers/", "")
+        ]
+      : rawDef;
+    assert.ok(def, `Unresolved header ${name} on ${label}`);
+    const actual = res.headers.get(name);
+    if (def.required) {
+      assert.ok(actual !== null, `${label} missing required header "${name}"`);
+    }
+    if (actual !== null && def.schema) {
+      assertMatchesSchema(doc, def.schema, actual, `${label}.headers[${name}]`);
+    }
+  }
+}
+
 test("GET /api/health returns ok:true, version/release metadata, and discovery links matching OpenAPI", async (t) => {
   const { fetchApi, close } = harness();
   t.after(close);
@@ -230,9 +256,10 @@ test("GET /openapi.json is strict OpenAPI 3.1.0 with explicit security on every 
     const obj = node as Record<string, unknown>;
     assert.ok(!("nullable" in obj), `OpenAPI 3.0 "nullable" found at ${loc}`);
     if (typeof obj.$ref === "string") {
-      const name = obj.$ref.replace("#/components/schemas/", "");
+      const match = obj.$ref.match(/^#\/components\/([^/]+)\/([^/]+)$/);
+      assert.ok(match, `Unsupported $ref ${obj.$ref} at ${loc}`);
       assert.ok(
-        spec.components?.schemas?.[name],
+        spec.components?.[match[1]]?.[match[2]],
         `Broken $ref ${obj.$ref} at ${loc}`,
       );
     }
@@ -819,32 +846,334 @@ test("account, personal API v1, and coach usage responses match OpenAPI schemas 
     "$.syncedPuzzles",
   );
 
-  // Create personal API key and verify /api/v1 & /api/v1/me match schemas.
-  const keyRes = await fetchApi("/api/me/keys", {
+  // Save both a finished game (with KataGo key moment) and an unfinished game,
+  // plus placement checkpoint, then verify /api/me/* and /api/v1/* schemas & headers.
+  const finishedMoves = [
+    40, 20, 30, 50, 22, 60, 41, 31, 49, 39, 12, 68, 24, 56, 33, 47, 14, 66, 26,
+    54,
+  ];
+  const saveGamesRes = await fetchApi("/api/me/games", {
+    method: "PUT",
     bearer: SEAT_BLACK,
     cookie,
-    body: { name: "Contract Test", scopes: ["profile", "games"] },
+    headers: { "x-moku-account": authedMe.user.id },
+    body: {
+      games: [
+        {
+          id: "g-finished",
+          mode: "solo",
+          side: 1,
+          pos: { size: 9, moves: finishedMoves },
+          started: 1_700_000_000_000,
+          updated: 1_700_000_060_000,
+          resigned: 2,
+          moments: [{ ply: 2, best: 49, loss: 3.3, drop: 0.08 }],
+        },
+        {
+          id: "g-unfinished",
+          mode: "solo",
+          side: 1,
+          pos: { size: 9, moves: [40, 20, 30] },
+          started: 1_700_000_100_000,
+          updated: 1_700_000_120_000,
+        },
+      ],
+    },
   });
-  assert.equal(keyRes.status, 200);
-  const keyData = (await keyRes.json()) as any;
+  assert.equal(saveGamesRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/me/games"].put.responses["200"],
+    saveGamesRes,
+    "PUT /api/me/games",
+  );
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/me/games"].put.responses["200"].content["application/json"]
+      .schema,
+    (await saveGamesRes.json()) as any,
+    "$.saveGames",
+  );
 
-  const v1Index = (await (await fetchApi("/api/v1")).json()) as any;
+  const placementRes = await fetchApi("/api/me/placement", {
+    method: "PUT",
+    bearer: SEAT_BLACK,
+    cookie,
+    headers: { "x-moku-account": authedMe.user.id },
+    body: { grade: 18, updated: 1_700_000_000_000 },
+  });
+  assert.equal(placementRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/me/placement"].put.responses["200"],
+    placementRes,
+    "PUT /api/me/placement",
+  );
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/me/placement"].put.responses["200"].content[
+      "application/json"
+    ].schema,
+    (await placementRes.json()) as any,
+    "$.placement",
+  );
+
+  const habitsRes = await fetchApi("/api/me/habits", {
+    bearer: SEAT_BLACK,
+    cookie,
+  });
+  assert.equal(habitsRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/me/habits"].get.responses["200"],
+    habitsRes,
+    "GET /api/me/habits",
+  );
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/me/habits"].get.responses["200"].content[
+      "application/json"
+    ].schema,
+    (await habitsRes.json()) as any,
+    "$.habits",
+  );
+
+  // Create personal API keys (full and games-only) and verify ApiKeyCreated + GET /api/me/keys.
+  const fullKeyRes = await fetchApi("/api/me/keys", {
+    bearer: SEAT_BLACK,
+    cookie,
+    body: {
+      name: "Full Contract Key",
+      scopes: ["profile", "games", "analysis"],
+    },
+  });
+  assert.equal(fullKeyRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/me/keys"].post.responses["200"],
+    fullKeyRes,
+    "POST /api/me/keys",
+  );
+  const fullKey = (await fullKeyRes.json()) as any;
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/me/keys"].post.responses["200"].content["application/json"]
+      .schema,
+    fullKey,
+    "$.fullKey",
+  );
+
+  const gamesOnlyKeyRes = await fetchApi("/api/me/keys", {
+    bearer: SEAT_BLACK,
+    cookie,
+    body: { name: "Games Only Key", scopes: ["games"] },
+  });
+  assert.equal(gamesOnlyKeyRes.status, 200);
+  const gamesOnlyKey = (await gamesOnlyKeyRes.json()) as any;
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/me/keys"].post.responses["200"].content["application/json"]
+      .schema,
+    gamesOnlyKey,
+    "$.gamesOnlyKey",
+  );
+
+  const listKeysRes = await fetchApi("/api/me/keys", {
+    bearer: SEAT_BLACK,
+    cookie,
+  });
+  assert.equal(listKeysRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/me/keys"].get.responses["200"],
+    listKeysRes,
+    "GET /api/me/keys",
+  );
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/me/keys"].get.responses["200"].content["application/json"]
+      .schema,
+    (await listKeysRes.json()) as any,
+    "$.listKeys",
+  );
+
+  const v1IndexRes = await fetchApi("/api/v1");
+  assert.equal(v1IndexRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/v1"].get.responses["200"],
+    v1IndexRes,
+    "GET /api/v1",
+  );
   assertMatchesSchema(
     spec,
     spec.paths["/api/v1"].get.responses["200"].content["application/json"]
       .schema,
-    v1Index,
+    (await v1IndexRes.json()) as any,
     "$.v1Index",
   );
 
-  const v1Me = (await (
-    await fetchApi("/api/v1/me", { bearer: keyData.key })
-  ).json()) as any;
+  const v1MeRes = await fetchApi("/api/v1/me", { bearer: fullKey.key });
+  assert.equal(v1MeRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/v1/me"].get.responses["200"],
+    v1MeRes,
+    "GET /api/v1/me",
+  );
+  const v1Me = (await v1MeRes.json()) as any;
   assertMatchesSchema(
     spec,
     spec.paths["/api/v1/me"].get.responses["200"].content["application/json"]
       .schema,
     v1Me,
     "$.v1Me",
+  );
+  assert.equal(v1Me.games.finished, 1);
+  assert.equal(v1Me.games.in_progress, 1);
+
+  // GET /api/v1/games with both finished and unfinished games.
+  const v1GamesRes = await fetchApi("/api/v1/games", { bearer: fullKey.key });
+  assert.equal(v1GamesRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/v1/games"].get.responses["200"],
+    v1GamesRes,
+    "GET /api/v1/games",
+  );
+  const v1Games = (await v1GamesRes.json()) as any;
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/v1/games"].get.responses["200"].content["application/json"]
+      .schema,
+    v1Games,
+    "$.v1Games",
+  );
+  assert.equal(v1Games.total, 2);
+  const listedUnfinished = v1Games.games.find(
+    (g: any) => g.id === "g-unfinished",
+  );
+  const listedFinished = v1Games.games.find((g: any) => g.id === "g-finished");
+  assert.equal(listedUnfinished.status, "in progress");
+  assert.equal(listedUnfinished.result, null);
+  assert.equal(listedUnfinished.url, `${ORIGIN}/api/v1/games/g-unfinished`);
+  assert.equal(listedFinished.status, "finished");
+  assert.equal(listedFinished.url, `${ORIGIN}/api/v1/games/g-finished`);
+
+  // GET /api/v1/games/{id} for BOTH finished and unfinished games (with & without analysis scope).
+  const v1FinishedRes = await fetchApi("/api/v1/games/g-finished", {
+    bearer: fullKey.key,
+  });
+  assert.equal(v1FinishedRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/v1/games/{id}"].get.responses["200"],
+    v1FinishedRes,
+    "GET /api/v1/games/g-finished",
+  );
+  const v1Finished = (await v1FinishedRes.json()) as any;
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/v1/games/{id}"].get.responses["200"].content[
+      "application/json"
+    ].schema,
+    v1Finished,
+    "$.v1Finished",
+  );
+  assert.equal(v1Finished.url, `${ORIGIN}/api/v1/games/g-finished`);
+  assert.equal(v1Finished.status, "finished");
+  assert.equal(v1Finished.analysis.key_moments.length, 1);
+
+  const v1UnfinishedRes = await fetchApi("/api/v1/games/g-unfinished", {
+    bearer: fullKey.key,
+  });
+  assert.equal(v1UnfinishedRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/v1/games/{id}"].get.responses["200"],
+    v1UnfinishedRes,
+    "GET /api/v1/games/g-unfinished",
+  );
+  const v1Unfinished = (await v1UnfinishedRes.json()) as any;
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/v1/games/{id}"].get.responses["200"].content[
+      "application/json"
+    ].schema,
+    v1Unfinished,
+    "$.v1Unfinished",
+  );
+  assert.equal(v1Unfinished.url, `${ORIGIN}/api/v1/games/g-unfinished`);
+  assert.equal(v1Unfinished.status, "in progress");
+  assert.equal(v1Unfinished.result, null);
+
+  const v1NoAnalysisRes = await fetchApi("/api/v1/games/g-finished", {
+    bearer: gamesOnlyKey.key,
+  });
+  assert.equal(v1NoAnalysisRes.status, 200);
+  const v1NoAnalysis = (await v1NoAnalysisRes.json()) as any;
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/v1/games/{id}"].get.responses["200"].content[
+      "application/json"
+    ].schema,
+    v1NoAnalysis,
+    "$.v1NoAnalysis",
+  );
+  assert.equal(typeof v1NoAnalysis.analysis, "string");
+  assert.equal(v1NoAnalysis.url, `${ORIGIN}/api/v1/games/g-finished`);
+
+  // Verify v1 error responses (401, 403, 404, 405) match V1ErrorResponse & headers.
+  for (const [label, res, code] of [
+    ["401", await fetchApi("/api/v1/games"), "401"],
+    ["403", await fetchApi("/api/v1/me", { bearer: gamesOnlyKey.key }), "403"],
+    [
+      "404",
+      await fetchApi("/api/v1/games/missing-id", { bearer: fullKey.key }),
+      "404",
+    ],
+    [
+      "405",
+      await fetchApi("/api/v1/games", { method: "POST", bearer: fullKey.key }),
+      "405",
+    ],
+  ] as const) {
+    assert.equal(res.status, Number(code));
+    assertMatchesHeaders(
+      spec,
+      spec.paths["/api/v1/games/{id}"].get.responses[code],
+      res,
+      `v1 ${label}`,
+    );
+    assertMatchesSchema(
+      spec,
+      spec.paths["/api/v1/games/{id}"].get.responses[code].content[
+        "application/json"
+      ].schema,
+      (await res.json()) as any,
+      `$.v1Error_${label}`,
+    );
+  }
+
+  // Revoke a key and check DELETE /api/me/keys/{id} schema & headers.
+  const revokeRes = await fetchApi(`/api/me/keys/${gamesOnlyKey.id}`, {
+    method: "DELETE",
+    bearer: SEAT_BLACK,
+    cookie,
+  });
+  assert.equal(revokeRes.status, 200);
+  assertMatchesHeaders(
+    spec,
+    spec.paths["/api/me/keys/{id}"].delete.responses["200"],
+    revokeRes,
+    "DELETE /api/me/keys/{id}",
+  );
+  assertMatchesSchema(
+    spec,
+    spec.paths["/api/me/keys/{id}"].delete.responses["200"].content[
+      "application/json"
+    ].schema,
+    (await revokeRes.json()) as any,
+    "$.revokeKey",
   );
 });

@@ -154,6 +154,7 @@ export async function v1(
   const { size, moves } = g.pos;
   return json({
     ...summary(g, book.steps),
+    url: `${origin}/api/v1/games/${g.id}`,
     rules: `Area scoring, positional superko, no suicide, komi ${g.pos.komi ?? 6.5}${g.pos.handicap ? `, handicap ${g.pos.handicap}` : ""}`,
     moves: moves.map((m, i) => ({
       number: i + 1,
