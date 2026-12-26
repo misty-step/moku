@@ -238,6 +238,10 @@
   padding-left: 9px;
   font: inherit;
 }
+.composer input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
 .composer button {
   width: 34px;
   height: 34px;
