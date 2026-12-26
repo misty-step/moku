@@ -8,7 +8,7 @@
   "assets": {
     "directory": "dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/docs/coach-eval-report.md", "/docs/coach-eval-report"],
+    "run_worker_first": ["/openapi.json", "/llms.txt", "/docs/coach-eval-report.md", "/docs/coach-eval-report"],
   },
   "vars": {
     "REVISION": "preview",

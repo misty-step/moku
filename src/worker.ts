@@ -1,9 +1,20 @@
 import pkg from "../package.json" with { type: "json" };
 import { discussion, extend } from "./branch";
 import { exercises, habits } from "./habits";
-import { finished } from "./study";
+import { color, finished, points } from "./study";
 import { gameReview } from "./review";
-import { initial, play, replay, score, validRules } from "./go";
+import { point as vertexName } from "./geometry";
+import {
+  komi as defaultKomi,
+  initial,
+  play,
+  replay,
+  score,
+  validRules,
+} from "./go";
+import { openApiDocument } from "./openapi";
+import { llmsText } from "./llms";
+import { handlePuzzles, legalState, parseMove } from "./puzzlesApi";
 import { checkpoint, saveCheckpoint } from "./checkpoint";
 import * as accounts from "./accounts";
 import {
@@ -1111,12 +1122,27 @@ async function billing(
   return error("Not found.", 404);
 }
 
+function publicOrigin(request: Request, env: Env) {
+  if (env.ORIGIN) return env.ORIGIN;
+  const u = new URL(request.url);
+  return u.hostname === "moku.mistystep.io"
+    ? "https://moku.mistystep.io"
+    : u.origin;
+}
+
 async function route(request: Request, env: Env, ctx: ExecutionContext) {
   const path = new URL(request.url).pathname;
-  if (path === "/api/health")
-    return json({
+  if (path === "/api/health") {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return error("Method not allowed.", 405);
+    const res = json({
+      ok: true,
+      service: "moku",
       version: pkg.version,
+      release: env.REVISION,
       sha: env.REVISION,
+      openapi: "/openapi.json",
+      llms: "/llms.txt",
       // Which optional services this deployment has been given.
       posthog: !!env.POSTHOG_KEY,
       sentry: !!env.SENTRY_DSN,
@@ -1125,9 +1151,49 @@ async function route(request: Request, env: Env, ctx: ExecutionContext) {
       billing: { on: billingOn(env) },
       signIn: signIn(env),
     });
+    return request.method === "HEAD"
+      ? new Response(null, { status: res.status, headers: res.headers })
+      : res;
+  }
+  if (path === "/openapi.json") {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return error("Method not allowed.", 405);
+    const origin = publicOrigin(request, env);
+    const bodyText =
+      JSON.stringify(openApiDocument(origin, env.REVISION), null, 2) + "\n";
+    return new Response(request.method === "HEAD" ? null : bodyText, {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "public, max-age=60",
+      },
+    });
+  }
+  if (path === "/llms.txt") {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return error("Method not allowed.", 405);
+    const origin = publicOrigin(request, env);
+    const bodyText = llmsText(origin, env.REVISION);
+    return new Response(request.method === "HEAD" ? null : bodyText, {
+      status: 200,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "public, max-age=60",
+      },
+    });
+  }
+  if (path === "/api/puzzles" || path.startsWith("/api/puzzles/")) {
+    return handlePuzzles(request, (req, cap) => record(req, cap));
+  }
   // Translator use by day, for whoever watches the spend. Counts only.
-  if (path === "/api/coach/usage" && request.method === "GET")
-    return json(await usage(env, env.DB));
+  if (path === "/api/coach/usage") {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return error("Method not allowed.", 405);
+    const res = json(await usage(env, env.DB));
+    return request.method === "HEAD"
+      ? new Response(null, { status: res.status, headers: res.headers })
+      : res;
+  }
   if (path === "/api/billing/webhook" && request.method === "POST") {
     const raw = await rawText(request, 262_144);
     if (raw === null) return error("Payload too large.", 413);
@@ -1214,17 +1280,28 @@ async function route(request: Request, env: Env, ctx: ExecutionContext) {
 
   const create = path === "/api/games" && request.method === "POST";
   const match = path.match(
-    /^\/api\/games\/([A-HJ-NP-Z2-9]{8})(?:\/(join|move))?$/,
+    /^\/api\/games\/([A-HJ-NP-Z2-9]{8})(?:\/(join|move|legal|score))?$/,
   );
-  if (!create && (!match || request.method !== (match[2] ? "POST" : "GET"))) {
+  const sub = match?.[2];
+  const methodOk = !match
+    ? false
+    : sub === "join" || sub === "move"
+      ? request.method === "POST"
+      : sub === "score"
+        ? request.method === "GET" || request.method === "POST"
+        : request.method === "GET";
+  if (!create && (!match || !methodOk)) {
     return error("No game found. Check the code.", 404);
   }
   const id = create ? accounts.code() : match![1];
-  const action = create ? "create" : (match![2] ?? "read");
+  const action = create ? "create" : (sub ?? "read");
   let data: unknown;
   if (action === "create" || action === "move") {
     data = await record(request, 256);
     if (!data) return error("Invalid game request.");
+  } else if (action === "score" && request.method === "POST") {
+    data = await record(request, 4096, true);
+    if (!data) return error("Invalid score request.");
   }
   return env.MATCHES.getByName(id).fetch("https://match/", {
     method: "POST",
@@ -1253,16 +1330,17 @@ interface SavedMatch {
 
 interface Command {
   id: string;
-  action: "create" | "join" | "move" | "read";
+  action: "create" | "join" | "move" | "read" | "legal" | "score";
   seats: string[]; // the caller's account, device and linked devices
-  data: {
+  data?: {
     mode: Game["mode"];
     size: Size;
     handicap?: number;
     komi?: number;
     color?: Color; // the host's choice
-    move: number | "resign";
+    move: number | string;
     ply: number;
+    dead?: (number | string)[];
   };
 }
 
@@ -1292,6 +1370,7 @@ export class Match {
     if (action === "create") {
       if (row) return error("That code is in use. Create a new invite.", 409);
       if (
+        !data ||
         !["live", "correspondence"].includes(data.mode) ||
         ![9, 13, 19].includes(data.size) ||
         !validRules(data.handicap, data.komi) ||
@@ -1339,24 +1418,25 @@ export class Match {
       saved.deadline = null;
     }
     if (action === "move") {
+      if (!data) return error("Invalid game request.");
       if (game.resigned || saved.timeout || game.pos.passes >= 2)
         return error("This game is over.", 409);
       if (data.ply !== game.pos.moves.length)
         return error("The board changed. Check the last move.", 409);
-      if (data.move === "resign") {
+      if (
+        typeof data.move === "string" &&
+        data.move.trim().toLowerCase() === "resign"
+      ) {
         game.resigned = me;
       } else {
         if (!saved.black || !saved.white)
           return error("Wait for your friend to join.", 409);
         if (game.pos.turn !== me) return error("It’s your friend’s turn.", 409);
-        if (
-          !Number.isInteger(data.move) ||
-          data.move < -1 ||
-          data.move >= game.pos.board.length
-        ) {
+        const parsedMove = parseMove(data.move, game.pos.size);
+        if (parsedMove === null) {
           return error("Choose an intersection on the board.");
         }
-        const next = play(game.pos, data.move);
+        const next = play(game.pos, parsedMove);
         if (!next) return error("That move isn’t legal. Try another point.");
         game.pos = next;
       }
@@ -1368,9 +1448,99 @@ export class Match {
     const value = JSON.stringify(saved);
     if (value !== row?.value)
       this.sql.exec("INSERT OR REPLACE INTO match_state VALUES (1, ?)", value);
+    const joined = Boolean(saved.black && saved.white);
+    const isFinished = Boolean(
+      game.resigned || saved.timeout || game.pos.passes >= 2,
+    );
+    if (action === "legal") {
+      const legal =
+        joined && !isFinished
+          ? legalState(game.pos)
+          : {
+              legalMoves: [],
+              legalVertices: [],
+              koPoint: null,
+              koVertex: null,
+            };
+      return json({
+        id: game.id,
+        mode: game.mode,
+        size: game.pos.size,
+        ply: game.pos.moves.length,
+        turn: game.pos.turn,
+        turnColor: color(game.pos.turn),
+        me,
+        yourTurn: joined && !isFinished && game.pos.turn === me,
+        joined,
+        finished: isFinished,
+        passes: game.pos.passes,
+        resigned: game.resigned ?? null,
+        timeout: saved.timeout ?? null,
+        komi: game.pos.komi ?? defaultKomi,
+        handicap: game.pos.handicap ?? 0,
+        captures: game.pos.captures,
+        koPoint: legal.koPoint,
+        koVertex: legal.koVertex,
+        legalMoves: legal.legalMoves,
+        legalVertices: legal.legalVertices,
+        board: game.pos.board,
+      });
+    }
+    if (action === "score") {
+      const deadSet = new Set<number>();
+      if (data?.dead !== undefined) {
+        if (
+          !Array.isArray(data.dead) ||
+          data.dead.length > game.pos.board.length
+        )
+          return error("Dead stones must be a list of occupied intersections.");
+        for (const entry of data.dead) {
+          const idx = parseMove(entry, game.pos.size);
+          if (idx === null || idx < 0 || game.pos.board[idx] === 0)
+            return error("Dead stones must refer to occupied intersections.");
+          deadSet.add(idx);
+        }
+      }
+      const dead = [...deadSet].sort((a, b) => a - b);
+      const area = score(game.pos, dead);
+      let winner: "Black" | "White" | null = null;
+      let by: "points" | "resignation" | "time" | null = null;
+      let margin: number | null = null;
+      let resultText: string | null = null;
+      if (isFinished) {
+        const loss = game.resigned || saved.timeout;
+        if (loss) {
+          winner = color(3 - loss) as "Black" | "White";
+          by = game.resigned ? "resignation" : "time";
+          resultText = winner + " wins · " + by;
+        } else {
+          winner = area.black > area.white ? "Black" : "White";
+          by = "points";
+          margin = Math.abs(area.black - area.white);
+          resultText = winner + " wins by " + points(margin);
+        }
+      }
+      return json({
+        id: game.id,
+        size: game.pos.size,
+        ply: game.pos.moves.length,
+        komi: game.pos.komi ?? defaultKomi,
+        finished: isFinished,
+        status: isFinished ? "finished" : "in_progress",
+        winner,
+        by,
+        margin,
+        result: resultText,
+        black: area.black,
+        white: area.white,
+        dead,
+        deadVertices: dead.map((i) => vertexName(i, game.pos.size)),
+        territory: area.territory,
+      });
+    }
     const online: Game["online"] = {
       me,
-      joined: Boolean(saved.black && saved.white),
+      joined,
       deadline: saved.deadline,
       timeout: saved.timeout,
     };

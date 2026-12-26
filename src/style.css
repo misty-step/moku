@@ -13,7 +13,7 @@
   --line: var(--mb-line);
   --layer: light-dark(#fffdf7, #22262a);
   --tint: light-dark(#3027100d, #fffcee10);
-  --accent: var(--mb-accent-text);
+  --accent: light-dark(var(--mb-accent-text), #ff7f5e);
   --primary: var(--mb-cta-bg);
   --reverse: var(--mb-cta-fg);
   --rail: 76px;
@@ -29,19 +29,17 @@
   --dock: 74px;
   font: 16px/1.4 var(--mb-sans);
   letter-spacing: -0.02em;
-  color-scheme: light;
+  color-scheme: light dark;
   background: var(--room), var(--bg);
   background-attachment: fixed;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
 :root[data-theme="dark"] {
   color-scheme: dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-  }
 }
 /* Rooms: the surface the board rests on. Each is a quiet material, never a
    picture, and each has a light and a dark state. */
@@ -140,9 +138,7 @@ button {
   min-height: 44px;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    background 0.16s,
-    color 0.16s;
+  /* Never transition color/background with light-dark(): Chromium freezes button surfaces and ink on live theme switches. */
 }
 button:disabled {
   opacity: 0.38;
@@ -972,9 +968,7 @@ p,
   text-decoration: underline 1.5px
     color-mix(in srgb, var(--accent) 55%, transparent);
   text-underline-offset: 2px;
-  transition:
-    background 0.14s,
-    color 0.14s;
+  /* No background/color transition so light-dark() updates cleanly on theme switches. */
 }
 .coord-ref:hover,
 .coord-ref:focus-visible,
