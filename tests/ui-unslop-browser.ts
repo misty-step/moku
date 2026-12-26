@@ -5,7 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium, type Page } from "playwright";
 import { preview } from "vite";
 import worker from "../src/worker";
-import { d1 } from "./d1";
+import { harness } from "./coaching-harness";
 
 const outDir = process.env.MOKU_PROOF_DIR || "/tmp/moku-ui-audit";
 const strict = process.env.MOKU_UI_STRICT === "1";
@@ -14,16 +14,13 @@ await mkdir(outDir, { recursive: true });
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 const baseUrl = server.resolvedUrls!.local[0].replace(/\/$/, "");
 
+const { DB, ENGINE } = harness().env;
 const env = {
   REVISION: "audit-local",
-  DB: d1(),
+  DB,
+  ENGINE,
   LIMIT: { limit: async () => ({ success: true }) },
   COACH_LIMIT: { limit: async () => ({ success: true }) },
-  ENGINE: {
-    getByName: () => ({
-      fetch: async () => Response.json({ ok: true }),
-    }),
-  },
 } as unknown as Parameters<typeof worker.fetch>[1];
 
 const browser = await chromium.launch({
@@ -94,20 +91,23 @@ const AUDIT_SCRIPT = `(() => {
     if (rect.width < 2 || rect.height < 2) continue;
     const st = getComputedStyle(el);
     if (st.visibility === "hidden" || st.display === "none" || Number(st.opacity) < 0.05) continue;
-    const directText = [...el.childNodes]
+    const placeholder = el.matches(":placeholder-shown") ? el.placeholder : "";
+    const directText = placeholder || [...el.childNodes]
       .filter((n) => n.nodeType === 3)
       .map((n) => (n.textContent || "").trim())
       .join(" ")
       .trim();
     if (!directText) continue;
     if (el.closest(".coords")) continue;
-    const fg = parse(st.color);
+    const ink = placeholder ? getComputedStyle(el, "::placeholder") : st;
+    const fg = parse(ink.color);
     if (!fg) continue;
+    if (placeholder) fg[3] *= Number(ink.opacity);
     const bg = effectiveBg(el);
     const fgBlended = fg[3] < 1 ? blend(fg, bg) : fg;
     const ratio = contrast(fgBlended, bg);
-    const fontSize = parseFloat(st.fontSize);
-    const isLarge = fontSize >= 24 || (fontSize >= 18.66 && Number(st.fontWeight) >= 700);
+    const fontSize = parseFloat(ink.fontSize);
+    const isLarge = fontSize >= 24 || (fontSize >= 18.66 && Number(ink.fontWeight) >= 700);
     const threshold = isLarge ? 3.0 : 4.5;
     if (ratio < threshold) {
       const key = el.tagName + "." + el.className + ":" + directText.slice(0, 20);
@@ -118,7 +118,7 @@ const AUDIT_SCRIPT = `(() => {
           tag: el.tagName,
           cls: String(el.className).slice(0, 40),
           ratio: Number(ratio.toFixed(2)),
-          color: st.color,
+          color: ink.color,
           bg: "rgb(" + Math.round(bg[0]) + "," + Math.round(bg[1]) + "," + Math.round(bg[2]) + ")",
           fontSize: Math.round(fontSize),
         });
@@ -229,6 +229,14 @@ try {
     for (const scheme of ["light", "dark"] as const) {
       await auditPage(page, "home", width, height, scheme);
     }
+
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("button", { name: "Ask Moku for a hint" }).click();
+    await page.getByPlaceholder("What if I play…").waitFor();
+    for (const scheme of ["light", "dark"] as const) {
+      await auditPage(page, "hint", width, height, scheme);
+    }
+    await page.getByRole("button", { name: "Close Moku’s read" }).click();
 
     // Open Settings drawer too to inspect dialog typography & contrast
     await page.getByRole("button", { name: "Settings", exact: true }).click();
