@@ -28,7 +28,7 @@ Moku is Misty Step's quiet, modern Go platform with deterministic rules (9x9, 13
 
 \`\`\`sh
 curl -sS ${base}/api/health
-curl -sS ${base}/openapi.json | head -c 400
+curl -sS ${base}/openapi.json | { head -c 400 && cat >/dev/null; }
 \`\`\`
 
 ## Workflow 2: Deterministic Go Game Loop (No Account or Engine Required)
