@@ -1,6 +1,5 @@
 // Who this browser belongs to. A guest keeps everything in local storage.
-// Signing in stores games in the player's account, so rank and history follow
-// them to any device they sign in on.
+// Signing in lets games, rank and puzzle progress follow the player.
 import { useEffect, useRef, useState } from "react";
 import { createAuthClient } from "better-auth/client";
 import { magicLinkClient } from "better-auth/client/plugins";
@@ -8,7 +7,14 @@ import { passkeyClient } from "@better-auth/passkey/client";
 import type { CoachingStatus } from "./billing";
 import { api } from "./online";
 import type { Checkpoint } from "./rank";
-import { pack, switchLibrary } from "./library";
+import {
+  mergePuzzles,
+  pack,
+  pendingPuzzles,
+  puzzleChange,
+  switchLibrary,
+} from "./library";
+import type { PuzzleResult, PuzzleUpdate } from "./puzzleProgress";
 import { track } from "./signals";
 import type { Game } from "./types";
 
@@ -22,6 +28,7 @@ export interface Me {
     passkeys: number;
   } | null;
   games?: Game[];
+  puzzles?: PuzzleUpdate;
   coach: boolean;
   coaching?: CoachingStatus;
   /** Whether this copy of Moku can sign people in, and whether by email. */
@@ -63,6 +70,10 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
   const [syncedAt, setSyncedAt] = useState(0);
   const sent = useRef(new Map<string, number>());
   const cursor = useRef(0);
+  const puzzles = useRef({
+    revision: 0,
+    known: new Map<string, PuzzleResult>(),
+  });
   const account = me?.user?.id;
   const signedIn = !!account;
   const [seed, setSeed] = useState<Checkpoint | null>(() => {
@@ -97,28 +108,46 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
     }
   }, [account, seed, me, rankKey]);
 
+  // Only advance after the browser has kept the new records. A full disk
+  // must not prevent the rest of the account from loading.
+  function receive(update: PuzzleUpdate) {
+    if (update.revision <= puzzles.current.revision) return;
+    try {
+      mergePuzzles(update.results);
+    } catch {
+      return;
+    }
+    for (const r of update.results) puzzles.current.known.set(r.id, r);
+    puzzles.current.revision = update.revision;
+  }
+
   function take(state: Me) {
     if (state.user && switchLibrary(state.user.id)) {
       location.replace("/?signed-in");
       return;
     }
+    if (!state.user) puzzles.current = { revision: 0, known: new Map() };
+    else if (state.puzzles) receive(state.puzzles);
     for (const g of state.games ?? []) {
       sent.current.set(g.id, Math.max(sent.current.get(g.id) ?? 0, g.updated));
       cursor.current = Math.max(cursor.current, g.updated);
     }
     if (state.games?.length) merge(state.games);
-    setMe({ ...state, games: undefined });
+    setMe({ ...state, games: undefined, puzzles: undefined });
     if (state.user) setSyncedAt(Date.now());
   }
-  const refresh = async () =>
-    take(await api<Me>("/me?since=" + cursor.current));
+  const read = () =>
+    api<Me>(
+      `/me?since=${cursor.current}&puzzlesSince=${puzzles.current.revision}`,
+    );
+  const refresh = async () => take(await read());
 
   // Learn who we are, then keep pulling changes from other devices.
   useEffect(() => {
     let live = true;
     const pull = () =>
       document.hidden ||
-      api<Me>("/me?since=" + cursor.current).then(
+      read().then(
         (state) => live && take(state),
         () => {},
       );
@@ -133,6 +162,37 @@ export function useSync(games: Game[], merge: (games: Game[]) => void) {
       document.removeEventListener("visibilitychange", back);
     };
   }, [signedIn]);
+
+  // Hints and first moves can happen without any game changing. Send both
+  // parts of a solve together and retry unsent evidence on each account pull.
+  const puzzleQueue = useRef(Promise.resolve());
+  useEffect(() => {
+    if (!account) return;
+    const library = puzzles.current;
+    const active = () =>
+      library === puzzles.current && account === localStorage.libraryOwner;
+    const send = async () => {
+      if (!active()) return;
+      const changes = pendingPuzzles(library.known);
+      for (let i = 0; i < changes.length && active(); i += 500) {
+        const update = await api<PuzzleUpdate>(
+          "/me/puzzles?puzzlesSince=" + library.revision,
+          {
+            method: "PUT",
+            headers: { "x-moku-account": account },
+            data: { results: changes.slice(i, i + 500) },
+          },
+        );
+        if (active()) receive(update);
+      }
+    };
+    const push = () => {
+      puzzleQueue.current = puzzleQueue.current.then(send).catch(() => {});
+    };
+    push();
+    addEventListener(puzzleChange, push);
+    return () => removeEventListener(puzzleChange, push);
+  }, [account, me]);
 
   // Push local changes a moment after they settle. Just after signing in that
   // is every game this browser holds, which is how a guest's games come along.

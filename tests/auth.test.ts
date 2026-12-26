@@ -23,7 +23,12 @@ function site() {
   /** One browser: its own key and its own cookie jar. */
   function browser(seat: string) {
     let cookie = "";
-    const send = async (path: string, method = "GET", data?: object) => {
+    const send = async (
+      path: string,
+      method = "GET",
+      data?: object,
+      account?: string,
+    ) => {
       const response = await worker.fetch(
         new Request(origin + path, {
           method,
@@ -34,6 +39,7 @@ function site() {
             "cf-connecting-ip": "203.0.113." + seat.charCodeAt(0),
             "content-type": "application/json",
             authorization: "Bearer " + seat.repeat(64),
+            ...(account ? { "x-moku-account": account } : {}),
           },
           body: data && JSON.stringify(data),
         }),
@@ -371,4 +377,63 @@ test("Only a signed-in player's newest valid placement follows them and later ga
   const other = s.browser("c");
   await other.signIn("ben@example.com");
   assert.equal((await other.json("/api/me")).placement, null);
+});
+
+test("puzzles merge across devices independently of games and only for their signed-in owner", async () => {
+  const s = site();
+  const a = s.browser("a"),
+    b = s.browser("b"),
+    other = s.browser("c");
+  const path = "/api/me/puzzles";
+  const id = "moku-9x9-fbadbd6bd5";
+  const start = { id, theme: "atari-capture", first: false };
+  const hint = { id, solved: false, start };
+  const legacy = { id: "learn-ko", solved: true };
+  const data = { results: [hint, legacy] };
+  assert.equal((await a.json("/api/me")).puzzles, undefined);
+  assert.equal((await a.send(path, "PUT", data, "unknown")).status, 401);
+  await a.signIn("ana@example.com");
+  await b.signIn("ana@example.com");
+  await other.signIn("ben@example.com");
+  const owner = (await a.json("/api/me")).user.id;
+  assert.equal((await other.send(path, "PUT", data, owner)).status, 409);
+  assert.equal((await a.send(path, "PUT", data)).status, 400);
+  for (const bad of [
+    null,
+    { ...hint, solved: 1 },
+    { ...hint, id: "learn-ko" },
+    { ...hint, start: { ...start, first: "true" } },
+    { ...hint, start: { ...start, theme: "anything" } },
+    { id: "some private words", solved: true },
+  ]) {
+    assert.equal(
+      (await a.send(path, "PUT", { results: [bad] }, owner)).status,
+      400,
+    );
+  }
+  assert.equal((await a.send(path, "PUT", data, owner)).status, 200);
+  const first = (await b.json("/api/me?since=9999999999999")).puzzles;
+  assert.deepEqual(first, { revision: 1, results: [hint, legacy] });
+  const retry = { ...hint, solved: true, start: { ...start, first: true } };
+  const update = await b.send(
+    path + "?puzzlesSince=1",
+    "PUT",
+    { results: [retry] },
+    owner,
+  );
+  assert.deepEqual(await update.json(), {
+    revision: 2,
+    results: [{ ...hint, solved: true }],
+  });
+  // An old copy and a duplicate solve neither change the outcome nor move the cursor.
+  await a.send(path, "PUT", data, owner);
+  await b.send(path, "PUT", { results: [retry] }, owner);
+  assert.deepEqual((await a.json("/api/me?puzzlesSince=2")).puzzles, {
+    revision: 2,
+    results: [],
+  });
+  assert.deepEqual((await other.json("/api/me")).puzzles, {
+    revision: 0,
+    results: [],
+  });
 });

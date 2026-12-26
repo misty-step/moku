@@ -4,6 +4,7 @@
 import type { Stored } from "./types";
 import { rulesOf, validRules } from "./go";
 import { moveChecks } from "./skills";
+import { validResult, type PuzzleUpdate } from "./puzzleProgress";
 import { habitSummary } from "./habits";
 
 export const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -128,4 +129,66 @@ export async function store(db: D1Database, account: string, games: unknown[]) {
     ),
   );
   return records.length;
+}
+
+/** Puzzle changes have their own account revision, independent of game clocks. */
+export async function puzzles(
+  db: D1Database,
+  account: string,
+  since: number,
+): Promise<PuzzleUpdate> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, solved, theme, first_try, revision FROM puzzle_progress
+       WHERE account = ? AND revision > ? ORDER BY revision`,
+    )
+    .bind(account, since)
+    .all<{
+      id: string;
+      solved: number;
+      theme: string | null;
+      first_try: number | null;
+      revision: number;
+    }>();
+  return {
+    revision: results.at(-1)?.revision ?? since,
+    results: results.map(({ id, solved, theme, first_try }) => ({
+      id,
+      solved: !!solved,
+      start: theme ? { id, theme, first: !!first_try } : undefined,
+    })),
+  };
+}
+
+/** A completion sticks. The first outcome accepted by the account also
+ * sticks, even if a stale device later reports a different answer. */
+export async function storePuzzles(
+  db: D1Database,
+  account: string,
+  results: unknown,
+) {
+  if (
+    !Array.isArray(results) ||
+    !results.length ||
+    results.length > 500 ||
+    !results.every(validResult)
+  )
+    return false;
+  await db
+    .prepare(
+      `INSERT INTO puzzle_progress (account, id, solved, theme, first_try, revision)
+       SELECT ?1, json_extract(value, '$.id'), json_extract(value, '$.solved'),
+              json_extract(value, '$.start.theme'), json_extract(value, '$.start.first'),
+              (SELECT COALESCE(MAX(revision), 0) + 1 FROM puzzle_progress WHERE account = ?1)
+       FROM json_each(?2) WHERE true
+       ON CONFLICT(account, id) DO UPDATE SET
+         solved = MAX(solved, excluded.solved),
+         theme = COALESCE(theme, excluded.theme),
+         first_try = COALESCE(first_try, excluded.first_try),
+         revision = excluded.revision
+       WHERE excluded.solved > solved OR (first_try IS NULL AND excluded.first_try IS NOT NULL)`,
+    )
+    .bind(account, JSON.stringify(results))
+    .run();
+  return true;
 }
