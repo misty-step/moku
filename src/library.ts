@@ -3,6 +3,7 @@ import { readGame } from "./online";
 import { finished, fresh } from "./study";
 import { unpack } from "./record";
 import { rulesOf } from "./go";
+import { validResult, validStart, type PuzzleResult } from "./puzzleProgress";
 import type { PuzzleStart } from "./skills";
 import type { Game } from "./types";
 
@@ -60,6 +61,50 @@ export function puzzleStarts(): PuzzleStart[] {
   }
 }
 
+// A storage event only reaches the other tabs. Update the open profile or
+// puzzle here too, even if the only new evidence is a first try.
+export const puzzleChange = "moku-puzzles";
+const notifyPuzzles = () => dispatchEvent(new Event(puzzleChange));
+
+export function pendingPuzzles(known: Map<string, PuzzleResult>) {
+  const local = new Map<string, PuzzleResult>();
+  for (const id of solvedHere()) local.set(id, { id, solved: true });
+  for (const start of puzzleStarts()) {
+    if (!validStart(start) || local.get(start.id)?.start) continue;
+    const { id, theme, first } = start;
+    local.set(id, { id, solved: local.has(id), start: { id, theme, first } });
+  }
+  return [...local.values()].filter((r) => {
+    const saved = known.get(r.id);
+    return (
+      validResult(r) &&
+      ((r.solved && !saved?.solved) || (r.start && !saved?.start))
+    );
+  });
+}
+
+export function mergePuzzles(results: PuzzleResult[]) {
+  if (!results.length) return;
+  const solved = solvedHere();
+  const starts = new Map(puzzleStarts().map((s) => [s?.id, s]));
+  let changed = false;
+  for (const { id, solved: done, start } of results) {
+    if (done && !solved.has(id)) {
+      solved.add(id);
+      changed = true;
+    }
+    const here = starts.get(id);
+    if (start && (here?.first !== start.first || here?.theme !== start.theme)) {
+      starts.set(id, start);
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  localStorage.puzzleStarts = JSON.stringify([...starts.values()]);
+  localStorage.solved = JSON.stringify([...solved]);
+  notifyPuzzles();
+}
+
 /** Freeze the first legal answer or hint, even across retries and reloads.
  * A start is evidence only once its puzzle is also in the solved set. */
 export function startPuzzle(id: string, theme: string, first: boolean) {
@@ -70,6 +115,7 @@ export function startPuzzle(id: string, theme: string, first: boolean) {
       ...starts,
       { id, theme, first },
     ]);
+    notifyPuzzles();
   } catch {
     // Without the first outcome the completion alone cannot be scored.
   }
@@ -79,17 +125,25 @@ export function startPuzzle(id: string, theme: string, first: boolean) {
 export function useSolved() {
   const [solved, set] = useState(solvedHere);
   useEffect(() => {
-    const heard = (e: StorageEvent) => e.key === "solved" && set(solvedHere());
+    const update = () => set(solvedHere());
+    const heard = (e: StorageEvent) => {
+      if (e.key === "solved" || e.key === "puzzleStarts") update();
+    };
     addEventListener("storage", heard);
-    return () => removeEventListener("storage", heard);
+    addEventListener(puzzleChange, update);
+    return () => {
+      removeEventListener("storage", heard);
+      removeEventListener(puzzleChange, update);
+    };
   }, []);
   function solve(id: string) {
     // Read again first: another tab may have solved some since.
     const all = solvedHere().add(id);
-    set(all);
     try {
       localStorage.solved = JSON.stringify([...all]);
+      notifyPuzzles();
     } catch {
+      set(all);
       /* Storage is full or off: the badge lasts until the page closes. */
     }
   }

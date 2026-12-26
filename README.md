@@ -10,8 +10,8 @@ the board and lets you choose, including your colour, handicap and komi. **Play 
 shows a “Scan to play me” code and a link that opens the game directly.
 **More**
 holds a hint and review, **Games** your boards and new games, **Learn** a short book, **Puzzles** positions checked by KataGo and ones from your own games,
-and the **Account** chip shows whether your rank and games live in this browser
-or in an account that follows you between devices.
+and **Account** shows whether your games, rank and puzzle progress stay in
+this browser or sync across devices.
 
 Use **A1** (Board coordinates) to show or hide the letters and numbers around the board. **Settings** holds the board, room, voice and account. Pass ends your turn; the count starts when both players pass in a row.
 
@@ -45,8 +45,12 @@ about its play or its advice is hand-written.
   clearly above every other move, by winning chances or, on 13 × 13 and 19 × 19,
   by points, and up to three tempting wrong moves with the line that refutes
   each. Climb the ranks, or filter by board and theme. A listed wrong move plays
-  its refutation on the board and says what it costs. Solved puzzles are kept in this browser,
-  separately for each account. `scripts/generate_moku_puzzles_katago.py` makes
+  its refutation on the board and says what it costs. Solved IDs and first tries
+  stay in this browser for guests and sync across devices when signed in.
+  A hint or miss travels even before a solve.
+  Each account keeps the first outcome it receives for a puzzle. Older solves
+  without an outcome retain their badge and contribute no score.
+  `scripts/generate_moku_puzzles_katago.py` makes
   more on a Colab GPU: put its JSON file in `data/puzzles/` and run `npm test`,
   which replays every line. The list loads when Puzzles opens, not with the board.
   The Colab script ranks a puzzle by how soon KataGo settles on the answer.
@@ -150,7 +154,9 @@ The Cloudflare Worker (`src/worker.ts`) serves the Vite build and the API.
 | Signals      | `src/telemetry.ts`, `src/signals.ts`        | Browser → `/api/events` → PostHog and Sentry.                                                                                                                                    |
 
 **Accounts and sync.** Every browser has a random key; the server knows only
-its hash. A first-party cookie retains the original free coaching bucket for a year, without granting access to games. A guest's rank and games live in that browser. Sign-in is
+its hash. A first-party cookie retains the original free coaching bucket for a
+year, without granting access to games. A guest's rank, games and puzzle
+progress live in that browser. Sign-in is
 [Better Auth](https://better-auth.com) running on the same D1 database. A
 player enters an email address and opens the one-time link Moku sends (through
 Cloudflare Email Sending, valid for ten minutes); the first link creates the
@@ -161,10 +167,10 @@ signed in, a player can add a passkey and use it instead of email next time.
 A guest can also make an account with a passkey alone, no email: it works
 wherever that passkey does, and cannot be recovered by mail if the passkey is
 lost.
-_Sign out_ makes the browser a guest again and leaves its games where they
-are. Signing in to a different account switches libraries instead of copying
-the previous account’s games into the new one. Sign-in needs the `BETTER_AUTH_SECRET` secret; without it the Account
-drawer says sign-in isn't set up and play is unaffected.
+_Sign out_ makes the browser a guest again and leaves games and puzzle
+progress on the device. Signing in to a different account switches libraries.
+Sign-in needs the `BETTER_AUTH_SECRET` secret. Without it the Account drawer
+says sign-in isn't set up and play is unaffected.
 
 **Personal API.** Under Account, a signed-in player can create up to ten
 personal API keys, each named and limited to what it may read (profile, game
@@ -223,6 +229,8 @@ With the local Worker running:
 - `npx tsx tests/scoring-browser.ts` checks live ownership, agreement and
   manual fallback on desktop and phone, in both themes. It needs no account.
   Name widths (`390 1280`) to run only those.
+- `npx tsx tests/puzzle-sync-browser.ts` checks guest import, cross-device
+  puzzle scoring, retries and account switching with a local Worker and inbox.
 - `npx tsx tests/puzzles-browser.ts` solves, fails and finishes real puzzles,
   checks pass wording and New game, on desktop and phone in both themes.
 - `npx tsx tests/coach-sheet.ts` joins a slow invite as White, asks for hints in

@@ -11,6 +11,7 @@ import {
   words,
 } from "../src/bank";
 import { point, pointIndex } from "../src/geometry";
+import { validStart } from "../src/puzzleProgress";
 import { group, play } from "../src/go";
 
 const dir = "data/puzzles/";
@@ -61,6 +62,7 @@ test("every verified puzzle, answer and refutation plays out legally", () => {
   assert(bank.length >= 1061);
   for (const p of bank) {
     const v = p.verified!;
+    assert(validStart({ id: p.id, theme: v.theme, first: false }), p.id);
     p.start.board.forEach(
       (c, i) => c && assert(group(p.start, i).liberties.length, p.id),
     );

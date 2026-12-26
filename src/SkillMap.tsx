@@ -171,9 +171,9 @@ export function SkillMap({ games }: { games: Game[] }) {
         </p>
         <p>
           <strong>Capture and life &amp; death.</strong> Finish{" "}
-          {minimum.puzzles} puzzles per theme in this browser. We count how many
-          you solved on the first try without a hint in “Atari and capture” and
-          “Life and death”.
+          {minimum.puzzles} puzzles per theme. We count how many you solved on
+          the first try without a hint in “Atari and capture” and “Life and
+          death”. Signed-in players can finish on another device.
         </p>
         <p>
           Older games still count for liberties. We skip missing engine checks

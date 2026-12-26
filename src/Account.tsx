@@ -90,8 +90,8 @@ export function Account({
           <h3>{synced ? "Signed in" : "You’re playing as a guest"}</h3>
           <p>
             {synced
-              ? `${sync.me!.user!.email ?? "With a passkey"}. Games and rank sync across devices. Last synced ${ago(sync.syncedAt)}.`
-              : "Games and rank stay in this browser. Sign in to sync them across devices."}
+              ? `${sync.me!.user!.email ?? "With a passkey"}. Games, rank and puzzle progress sync across devices. Last synced ${ago(sync.syncedAt)}.`
+              : "Games, rank and puzzle progress stay in this browser. Sign in to sync them across devices."}
           </p>
         </div>
       </div>
@@ -109,7 +109,7 @@ export function Account({
       <Row icon={History} label="Coach me on my habits" act={habits} />
       {justSignedIn && synced && !work.error && (
         <p role="status">
-          You’re signed in. Your games sync with this account.
+          You’re signed in. Your games and puzzle progress sync with this account.
         </p>
       )}
       <CoachingBudget
@@ -147,7 +147,7 @@ export function Account({
           <Row
             icon={LogOut}
             label="Sign out"
-            sub="Games already here stay in this browser."
+            sub="Games and puzzle progress stay in this browser."
             act={() => work.run(sync.leave)}
           />
           {work.notice && <p role="status">{work.notice}</p>}
@@ -159,7 +159,7 @@ export function Account({
           <strong>Check your email</strong>
           <p>
             A sign-in link is on its way to {mailed}. It works once, for ten
-            minutes. Open it on this device to bring these games with you.
+            minutes. Open it on this device to bring your progress with you.
           </p>
           <button className="plain tinted" onClick={() => setMailed("")}>
             Use a different address
@@ -203,7 +203,7 @@ export function Account({
                 work.run(async () => {
                   await sync.passkeyStart();
                   work.say(
-                    "Account created. The games in this browser are now in it.",
+                    "Account created. Your games and puzzle progress will sync.",
                   );
                 })
               }

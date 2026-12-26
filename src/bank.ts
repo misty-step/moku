@@ -1,6 +1,7 @@
 // The verified puzzles. Every JSON file in data/puzzles is loaded on demand and
 // joined into one list, so a new drop from scripts/generate_moku_puzzles_katago.py
 // needs no code. `tests/bank.test.ts` replays every line in every file.
+import { themes } from "./puzzleProgress";
 import { point, pointIndex } from "./geometry";
 import { group, initial, refusal, rulesOf } from "./go";
 import { moveEffects } from "./tactics";
@@ -73,16 +74,6 @@ function goal(start: Position, answer: number, e: Entry) {
     : `Win ${about(gain)} for ${me}`;
 }
 
-const themes: Record<string, string> = {
-  "atari-capture": "Atari and capture",
-  "ladder-net": "Ladders and nets",
-  "life-and-death": "Life and death",
-  semeai: "Capturing race",
-  tesuji: "Tesuji",
-  endgame: "Endgame",
-  snapback: "Snapback",
-  ko: "Ko",
-};
 export const themeName = (tag: string) => themes[tag] ?? tag;
 /** The first rung: the captures and rescues made for people new to Go. */
 const beginner = "beginner";

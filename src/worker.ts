@@ -810,10 +810,14 @@ async function me(
   if (!user && linked) await accounts.unbind(db, seat);
   const { method } = request;
 
+  const params = new URL(request.url).searchParams;
+  const revision = Number(params.get("puzzlesSince"));
+  const puzzlesSince =
+    Number.isSafeInteger(revision) && revision > 0 ? revision : 0;
   if (action === "" && method === "GET") {
-    const since = Number(new URL(request.url).searchParams.get("since")) || 0;
+    const since = Number(params.get("since")) || 0;
     const ipHash = await hashIp(request.headers.get("cf-connecting-ip"));
-    const [passkeys, coaching] = await Promise.all([
+    const [passkeys, coaching, puzzles] = await Promise.all([
       user
         ? db
             .prepare('SELECT COUNT(*) AS n FROM "passkey" WHERE "userId" = ?')
@@ -825,8 +829,10 @@ async function me(
         seat: quotaSeat(request, seat),
         ipHash,
       }),
+      user ? accounts.puzzles(db, user.id, puzzlesSince) : undefined,
     ]);
     const reply = json({
+      puzzles,
       placement: user ? await checkpoint(db, user.id) : null,
       user: user && {
         id: user.id,
@@ -928,6 +934,13 @@ async function me(
           : "Moku couldn’t choose a practice question just now. Your game records are still here.");
     }
     return json(report);
+  }
+  if (action === "/puzzles" && method === "PUT") {
+    if (!expected) return error("Missing account.");
+    const data = await record(request, 128_000);
+    if (!(await accounts.storePuzzles(db, user.id, data?.results)))
+      return error("Invalid puzzle progress.");
+    return json(await accounts.puzzles(db, user.id, puzzlesSince));
   }
   if (action === "/games" && method === "PUT") {
     const data = await record(request, 600_000);
