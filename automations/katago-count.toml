@@ -1,0 +1,5 @@
+id = "katago-count"
+trigger = "release"
+action = "On a disposable Worker for this revision run npm run test:engine and npx tsx tests/scoring-browser.ts against the real KataGo container. Replay the two walls and test a disputed count, resume, agreement and an outage."
+fence = "Use synthetic games and local storage only. No coaching spend, production writes, or heuristic substitute for missing ownership. Report a missing engine as blocked."
+proof = "Keep the revision, A8 and E5 ownership and area totals, both self-play results and the first mismatching move. Show the scoring state on phone and laptop in both themes."

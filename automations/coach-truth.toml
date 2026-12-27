@@ -1,0 +1,5 @@
+id = "coach-truth"
+trigger = "19 8 * * tue"
+action = "Replay Moku’s stored coaching evidence with npm run eval:validate and npm run test:evals. Run the grounding, dialogue and budget regressions in npm test. Compare a colour-swapped recommendation, a disputed reply and silent usage against the published report."
+fence = "Use checked-in positions and disposable records. Never call a model, use a real account, bill Stripe, edit the benchmark or relax a veto. Mark a missing sample unverified."
+proof = "Record the revision, position count, report decision and test counts. Give the first divergent position, colour, verified line or budget delta without personal data."

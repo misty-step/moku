@@ -285,3 +285,53 @@ instance takes a little while to start the first time.
 Moku is [MIT licensed](LICENSE). Read the [Privacy Policy](https://moku.mistystep.io/privacy)
 and [Terms of Service](https://moku.mistystep.io/terms) from Settings or the foot of Learn.
 Run `npm run test:legal` against the preview to check both themes and navigation in Chrome.
+
+## What a player can count on
+
+Each [promise](intent) has one stable ID, the file stem followed by `/1`.
+The [design contract](intent/design/contract.md) and [identity](intent/design/identity.md)
+can be read separately from the rules. The [walks](automations/simulacra) pair a
+visitor's goal with private observer instructions. Report evidence per ID.
+A scheduled walk alone proves nothing about a particular release.
+
+To audit a committed revision, run `hands inspect . "$SUPERCORTEX"` with the
+studio pack catalogue. Expect foundations, studio-craft and game-design,
+two design documents and an empty `unwalked` list. For the inherited
+Live Feel check use a fresh guest on the candidate HTTPS Worker, confirm
+`/api/health` matches, then run the Supercortex probe with
+`--selector '.intersection[aria-label="C7"]'`. Use a disposable preview.
+Avoid proxies that override asset caching.
+
+<details>
+<summary>Where the 21 original briefs went</summary>
+
+These links pin the complete original acceptance criteria, including prior
+release decisions. Newer choices are recorded in the design contract.
+The API, shared-position challenge, skill map, beginner cues and cross-device
+puzzle history also have explicit promises for features that shipped later.
+
+| Original brief at 2a2c510 | Current promises |
+| --- | --- |
+| [adopt-little-board-mark-and-avatar](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/adopt-little-board-mark-and-avatar.md) | [adopt-little-board-mark-and-avatar](intent/adopt-little-board-mark-and-avatar.md), [materials](intent/materials.md) |
+| [agentic-coach-and-better-auth](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/agentic-coach-and-better-auth.md) | [grounding](intent/grounding.md), [powered-coach-eval-suite](intent/powered-coach-eval-suite.md), [accounts](intent/accounts.md), [personal-api](intent/personal-api.md), [limits](intent/limits.md) |
+| [dp-r2-polish-mobile-coach-and-state](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/dp-r2-polish-mobile-coach-and-state.md) | [layout](intent/layout.md), [friend-games](intent/friend-games.md), [dialogue](intent/dialogue.md), [thinking](intent/thinking.md), [puzzle-filters](intent/puzzle-filters.md), [learn](intent/learn.md), [powered-coach-eval-suite](intent/powered-coach-eval-suite.md) |
+| [go-club-pass2-simulacra-fixes](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/go-club-pass2-simulacra-fixes.md) | [friend-games](intent/friend-games.md), [placement](intent/placement.md), [grounding](intent/grounding.md), [read](intent/read.md), [rules](intent/rules.md), [beginner-cues](intent/beginner-cues.md), [new-game](intent/new-game.md), [aim](intent/aim.md), [layout](intent/layout.md), [agreement](intent/agreement.md) |
+| [go-club-refactor-and-polish](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/go-club-refactor-and-polish.md) | [release](intent/release.md), [aim](intent/aim.md), [layout](intent/layout.md), [new-game](intent/new-game.md), [count](intent/count.md), [agreement](intent/agreement.md), [read](intent/read.md), [budget](intent/budget.md), [sound](intent/sound.md) |
+| [katago-1000-puzzle-bank-and-rank-ladder](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/katago-1000-puzzle-bank-and-rank-ladder.md) | [puzzle-bank](intent/puzzle-bank.md), [puzzle-filters](intent/puzzle-filters.md), [refutations](intent/refutations.md), [puzzle-sync](intent/puzzle-sync.md), [release](intent/release.md), [live-feel](intent/live-feel.md) |
+| [katago-adversarial-puzzles-and-dark-phaedrus-polish](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/katago-adversarial-puzzles-and-dark-phaedrus-polish.md) | [puzzle-bank](intent/puzzle-bank.md), [puzzle-filters](intent/puzzle-filters.md), [refutations](intent/refutations.md), [puzzle-sync](intent/puzzle-sync.md), [grounding](intent/grounding.md), [read](intent/read.md), [rules](intent/rules.md), [new-game](intent/new-game.md), [release](intent/release.md) |
+| [mit-license-and-legal-pages](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/mit-license-and-legal-pages.md) | [mit-license-and-legal-pages](intent/mit-license-and-legal-pages.md), [materials](intent/materials.md), [signals](intent/signals.md) |
+| [moku-coords-and-pass-button-polish](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/moku-coords-and-pass-button-polish.md) | [layout](intent/layout.md), [aim](intent/aim.md), [rules](intent/rules.md) |
+| [moku-organic-manaburn-new-game-and-coach-dialogue](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/moku-organic-manaburn-new-game-and-coach-dialogue.md) | [materials](intent/materials.md), [new-game](intent/new-game.md), [earned-rank](intent/earned-rank.md), [voice](intent/voice.md), [dialogue](intent/dialogue.md), [powered-coach-eval-suite](intent/powered-coach-eval-suite.md) |
+| [moku-pro-coaching-guardrails-and-laptop-layout](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/moku-pro-coaching-guardrails-and-laptop-layout.md) | [budget](intent/budget.md), [limits](intent/limits.md), [layout](intent/layout.md), [release](intent/release.md) |
+| [moku-thinking-state-usage-and-coords-icon](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/moku-thinking-state-usage-and-coords-icon.md) | [thinking](intent/thinking.md), [budget](intent/budget.md), [layout](intent/layout.md) |
+| [moku-tiered-coaching-and-polish](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/moku-tiered-coaching-and-polish.md) | [budget](intent/budget.md), [limits](intent/limits.md), [subscriptions](intent/subscriptions.md), [voice](intent/voice.md), [thinking](intent/thinking.md), [layout](intent/layout.md), [materials](intent/materials.md) |
+| [ogs-interactive-scoring-and-stone-removal](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/ogs-interactive-scoring-and-stone-removal.md) | [count](intent/count.md), [agreement](intent/agreement.md), [new-game](intent/new-game.md) |
+| [ogs-territory-scoring-responsive-coaching-tiers-and-skill-md](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/ogs-territory-scoring-responsive-coaching-tiers-and-skill-md.md) | [count](intent/count.md), [agreement](intent/agreement.md), [layout](intent/layout.md), [budget](intent/budget.md), [limits](intent/limits.md), [accounts](intent/accounts.md), [release](intent/release.md) |
+| [powered-coach-eval-suite](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/powered-coach-eval-suite.md) | [powered-coach-eval-suite](intent/powered-coach-eval-suite.md) |
+| [product](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/product.md) | [product](intent/product.md), [aim](intent/aim.md), [sound](intent/sound.md), [materials](intent/materials.md), [opponent](intent/opponent.md), [earned-rank](intent/earned-rank.md), [review](intent/review.md), [friend-games](intent/friend-games.md), [puzzle-bank](intent/puzzle-bank.md), [release](intent/release.md) |
+| [real-intelligence-and-polish](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/real-intelligence-and-polish.md) | [opponent](intent/opponent.md), [read](intent/read.md), [voice](intent/voice.md), [materials](intent/materials.md), [accounts](intent/accounts.md), [signals](intent/signals.md) |
+| [socratic-skill-placement-and-sgf-habit-coach](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/socratic-skill-placement-and-sgf-habit-coach.md) | [placement](intent/placement.md), [earned-rank](intent/earned-rank.md), [habits](intent/habits.md), [budget](intent/budget.md) |
+| [takenoma-polish-minimal-companion-and-quiet-zone](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/takenoma-polish-minimal-companion-and-quiet-zone.md) | [layout](intent/layout.md), [learn](intent/learn.md), [puzzle-filters](intent/puzzle-filters.md), [accounts](intent/accounts.md), [materials](intent/materials.md), [adopt-little-board-mark-and-avatar](intent/adopt-little-board-mark-and-avatar.md), [read](intent/read.md), [rules](intent/rules.md) |
+| [ux-polish-manaburn-styles-and-streaming-coach](https://github.com/misty-step/moku/blob/2a2c510eca9c85e4e966a9023e6736b10d682390/intent/ux-polish-manaburn-styles-and-streaming-coach.md) | [accounts](intent/accounts.md), [earned-rank](intent/earned-rank.md), [puzzle-filters](intent/puzzle-filters.md), [learn](intent/learn.md), [materials](intent/materials.md), [thinking](intent/thinking.md), [read](intent/read.md), [dialogue](intent/dialogue.md) |
+
+</details>
