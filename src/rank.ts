@@ -33,12 +33,18 @@ export interface Standing {
  * current step and a loss falls by 0.6 of it, so the estimate comes to rest
  * where you win 3 games in 8 and Moku wins 62.5%. Each change of direction
  * halves the step: fast placement first, then fine adjustment. */
-export function standing(wins: boolean[], grade = 25): Standing {
+export function standing(
+  wins: boolean[],
+  grade = 25,
+  record?: (before: number, after: number) => void,
+): Standing {
   let step = 4;
   let last: boolean | undefined;
   for (const won of wins) {
     if (last !== undefined && last !== won) step = Math.max(0.5, step / 2);
+    const before = grade;
     grade = clamp(grade + (won ? -step : 0.6 * step));
+    record?.(before, grade);
     last = won;
   }
   return { grade, games: wins.length, settled: step <= 1 };

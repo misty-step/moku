@@ -138,14 +138,71 @@ test("events reach PostHog tagged project=moku, in a closed vocabulary", async (
     rank: "21 kyu",
     moves: 54,
     project: "moku",
+    service: "moku",
     release: "abc123",
     environment: "preview",
     $process_person_profile: false,
     $geoip_disable: true,
   });
-  // A value outside the plain pattern is dropped, the event still counts.
+  // An unknown voice is dropped, the event still counts.
   assert.equal(second.properties.voice, undefined);
   assert.equal(second.properties.project, "moku");
+});
+
+test("event fields cannot carry free text or override service attribution", async (t) => {
+  const s = station({ POSTHOG_KEY: "local" });
+  outbound(t, s.sent);
+  await s.call("/events", {
+    event: "app_opened",
+    voice: "Why not play D4",
+    board: "Kaya",
+    room: "paper",
+    stones: "classic",
+    account: "synced",
+    service: "elsewhere",
+  });
+  await s.call("/events", {
+    event: "game_finished",
+    mode: "private",
+    rank: "secret",
+    size: 123,
+    moves: "B3",
+    won: "yes",
+  });
+  const [open, finish] = s.sent.map((x) => JSON.parse(x.body).properties);
+  assert.equal(open.service, "moku");
+  assert.equal(open.voice, undefined);
+  assert.deepEqual(
+    [open.board, open.room, open.stones, open.account],
+    ["Kaya", "paper", "classic", "synced"],
+  );
+  for (const field of ["mode", "rank", "size", "moves", "won"])
+    assert(!Object.hasOwn(finish, field));
+});
+
+test("unavailable signal destinations leave receipts and play intact", async (t) => {
+  const broken = station({
+    POSTHOG_KEY: "local",
+    POSTHOG_HOST: "mailto:invalid",
+  });
+  assert.deepEqual(
+    await (await broken.call("/events", { event: "app_opened" })).json(),
+    { delivered: {} },
+  );
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("offline");
+  });
+  const s = station(
+    { POSTHOG_KEY: "local", SENTRY_DSN: "https://test@errors.invalid/1" },
+    (q) => q.analyzeTurns.map((n: number) => turn(n, [["C3", 0, 20]])),
+  );
+  assert.deepEqual(await (await s.call("/events", { event: "error" })).json(), {
+    delivered: { posthog: 0, sentry: 0 },
+  });
+  assert.equal(
+    (await s.call("/moku/move", { size: 9, moves: [40], grade: 20 })).status,
+    200,
+  );
 });
 
 test("browser and engine failures reach Sentry when a DSN is bound, and PostHog either way", async (t) => {
@@ -178,6 +235,7 @@ test("browser and engine failures reach Sentry when a DSN is bound, and PostHog 
   assert.equal(event.release, "abc123");
   assert.deepEqual(event.tags, {
     project: "moku",
+    service: "moku",
     runtime: "browser",
     operation: "uncaught",
   });

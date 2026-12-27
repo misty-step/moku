@@ -175,6 +175,15 @@ test("a signed-in player makes a scoped key, sees it once, and an agent reads wi
     400,
   );
 
+  assert.equal(
+    (
+      await ana.send("/api/me/keys", "POST", {
+        name: "No history",
+        scopes: ["analysis"],
+      })
+    ).status,
+    400,
+  );
   const full = await ana.json("/api/me/keys", "POST", {
     name: "Study agent",
     scopes: ["profile", "games", "analysis"],
@@ -370,10 +379,14 @@ test("Only a signed-in player's newest valid placement follows them and later ga
   const profile = async () =>
     (await (await s.agent("/api/v1/me", key.key)).json()) as any;
   assert.equal((await profile()).rank.label, "12 kyu");
+  assert.equal((await profile()).rank.ranked_games, 0);
+  assert.equal((await profile()).games.total, 1);
   await b.signIn("ana@example.com");
   assert.deepEqual((await b.json("/api/me")).placement, seed);
   await b.json("/api/me/games", "PUT", { games: [game("later", 2000)] });
   assert.equal((await profile()).rank.label, "8 kyu");
+  assert.equal((await profile()).rank.ranked_games, 1);
+  assert.equal((await profile()).rank.wins, 1);
   const other = s.browser("c");
   await other.signIn("ben@example.com");
   assert.equal((await other.json("/api/me")).placement, null);
@@ -388,8 +401,9 @@ test("puzzles merge across devices independently of games and only for their sig
   const id = "moku-9x9-fbadbd6bd5";
   const start = { id, theme: "atari-capture", first: false };
   const hint = { id, solved: false, start };
-  const legacy = { id: "learn-ko", solved: true };
-  const data = { results: [hint, legacy] };
+  const legacy = { id: "moku-9x9-fffffffffe", solved: true };
+  const lesson = { id: "learn-ko", solved: true };
+  const data = { results: [hint, legacy, lesson] };
   assert.equal((await a.json("/api/me")).puzzles, undefined);
   assert.equal((await a.send(path, "PUT", data, "unknown")).status, 401);
   await a.signIn("ana@example.com");
@@ -413,7 +427,7 @@ test("puzzles merge across devices independently of games and only for their sig
   }
   assert.equal((await a.send(path, "PUT", data, owner)).status, 200);
   const first = (await b.json("/api/me?since=9999999999999")).puzzles;
-  assert.deepEqual(first, { revision: 1, results: [hint, legacy] });
+  assert.deepEqual(first, { revision: 1, results: [hint, legacy, lesson] });
   const retry = { ...hint, solved: true, start: { ...start, first: true } };
   const update = await b.send(
     path + "?puzzlesSince=1",
@@ -425,6 +439,22 @@ test("puzzles merge across devices independently of games and only for their sig
     revision: 2,
     results: [{ ...hint, solved: true }],
   });
+  // A second device played a puzzle that the account already solved before
+  // first tries were recorded. It must not manufacture a score for that badge.
+  await b.send(
+    path,
+    "PUT",
+    {
+      results: [{ ...legacy, start: { ...start, id: legacy.id, first: true } }],
+    },
+    owner,
+  );
+  assert.deepEqual(
+    (await b.json("/api/me")).puzzles.results.find(
+      (x: { id: string }) => x.id === legacy.id,
+    ),
+    legacy,
+  );
   // An old copy and a duplicate solve neither change the outcome nor move the cursor.
   await a.send(path, "PUT", data, owner);
   await b.send(path, "PUT", { results: [retry] }, owner);

@@ -455,7 +455,11 @@ function App({ opening }: { opening?: Game }) {
     window.addEventListener("hashchange", back);
     return () => window.removeEventListener("hashchange", back);
   }, []);
+  // Wait for the first account response without delaying the board or engine.
+  const opened = useRef(false);
   useEffect(() => {
+    if (!sync.me || opened.current) return;
+    opened.current = true;
     track("app_opened", {
       voice,
       board: look.finish,
@@ -463,6 +467,8 @@ function App({ opening }: { opening?: Game }) {
       stones: look.stones,
       account: synced ? "synced" : "guest",
     });
+  }, [sync.me, synced, voice, look.finish, look.room, look.stones]);
+  useEffect(() => {
     if (solo && !done && !joining) void moku.rouse();
     const screen = () => setFull(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", screen);

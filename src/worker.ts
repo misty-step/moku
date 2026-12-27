@@ -1003,6 +1003,8 @@ async function me(
     if (name.length < 1 || name.length > 32)
       return error("Give the key a name of up to 32 characters.");
     if (!chosen.length) return error("Choose at least one thing it may read.");
+    if (chosen.includes("analysis") && !chosen.includes("games"))
+      return error("KataGo analysis requires game history access.");
     const list = await better.api.listApiKeys({ headers: request.headers });
     if (list.apiKeys.length >= 10)
       return error("You have ten keys. Revoke one to make another.", 409);

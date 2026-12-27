@@ -76,10 +76,7 @@ export function pendingPuzzles(known: Map<string, PuzzleResult>) {
   }
   return [...local.values()].filter((r) => {
     const saved = known.get(r.id);
-    return (
-      validResult(r) &&
-      ((r.solved && !saved?.solved) || (r.start && !saved?.start))
-    );
+    return validResult(r) && (!saved || (r.solved && !saved.solved));
   });
 }
 
@@ -93,6 +90,8 @@ export function mergePuzzles(results: PuzzleResult[]) {
       solved.add(id);
       changed = true;
     }
+    // A legacy badge already on the account predates this device’s attempt.
+    if (done && !start && starts.delete(id)) changed = true;
     const here = starts.get(id);
     if (start && (here?.first !== start.first || here?.theme !== start.theme)) {
       starts.set(id, start);

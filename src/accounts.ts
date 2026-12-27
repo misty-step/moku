@@ -161,7 +161,8 @@ export async function puzzles(
 }
 
 /** A completion sticks. The first outcome accepted by the account also
- * sticks, even if a stale device later reports a different answer. */
+ * sticks, even if a stale device later reports a different answer.
+ * A solve without a recorded first try is permanently unscored. */
 export async function storePuzzles(
   db: D1Database,
   account: string,
@@ -182,11 +183,9 @@ export async function storePuzzles(
               (SELECT COALESCE(MAX(revision), 0) + 1 FROM puzzle_progress WHERE account = ?1)
        FROM json_each(?2) WHERE true
        ON CONFLICT(account, id) DO UPDATE SET
-         solved = MAX(solved, excluded.solved),
-         theme = COALESCE(theme, excluded.theme),
-         first_try = COALESCE(first_try, excluded.first_try),
+         solved = excluded.solved,
          revision = excluded.revision
-       WHERE excluded.solved > solved OR (first_try IS NULL AND excluded.first_try IS NOT NULL)`,
+       WHERE excluded.solved > solved`,
     )
     .bind(account, JSON.stringify(results))
     .run();

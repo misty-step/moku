@@ -32,11 +32,11 @@ const index = (origin: string) => ({
   authentication:
     "Authorization: Bearer <api_key>. Keys are made in Moku under Account, Personal API keys.",
   endpoints: {
-    "GET /api/v1/me": "Profile, current estimated rank and game counts.",
+    "GET /api/v1/me": "Requires profile. Current rank, profile and game counts.",
     "GET /api/v1/games":
-      "Game history, newest first. Query: limit (1-100, default 20), cursor.",
+      "Requires games. Game history, newest first. Query: limit (1-100, default 20), cursor.",
     "GET /api/v1/games/{id}":
-      "One game: every move, SGF, and the moves KataGo marked as mistakes.",
+      "Requires games. Every move and SGF. Add analysis for KataGo mistakes.",
   },
 });
 

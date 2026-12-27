@@ -30,6 +30,7 @@ const errors: string[] = [];
 let uploads = 0;
 async function device(width: number) {
   const page = await browser.newPage({
+    userAgent: "Mozilla/5.0 Chrome/151 Safari/537.36 MistyStep-QA/1.0",
     viewport: { width, height: 844 },
     reducedMotion: "reduce",
     isMobile: width === 390,
@@ -76,7 +77,13 @@ async function signIn(p: Page, email: string) {
   await p.getByLabel("Email").fill(email);
   await button(p, "Email me a sign-in link").click();
   await p.getByText("Check your email").waitFor();
+  const opened = p.waitForRequest(
+    (req) =>
+      req.url().endsWith("/api/events") &&
+      req.postDataJSON()?.event === "app_opened",
+  );
   await p.goto(inbox.pop()!.match(/http:\/\/\S+/)![0]);
+  assert.equal((await opened).postDataJSON().account, "synced");
   await p.getByRole("heading", { name: "Signed in" }).waitFor();
   await p.getByText(email, { exact: false }).waitFor();
   await button(p, "Close").click();
@@ -120,7 +127,19 @@ try {
   await profile(laptop);
   await laptop.getByText("Needs 1 more puzzle", { exact: true }).waitFor();
   await laptop.getByRole("dialog").screenshot({ path: dir + "/before.png" });
+  // This device played the old puzzle as a guest. Its attempt is a retry.
+  await solve(phone, capture[5]);
   await signIn(phone, email);
+  assert.equal(
+    await phone.evaluate(
+      (id) =>
+        JSON.parse(localStorage.puzzleStarts).some(
+          (s: { id: string }) => s.id === id,
+        ),
+      capture[5].id,
+    ),
+    false,
+  );
   await open(phone, capture[5]);
   await phone.locator(".across .solved-badge").waitFor();
   await Promise.all([uploaded(phone), solve(phone, capture[4])]);
@@ -190,6 +209,52 @@ try {
   assert.equal(await phone.locator(".skill-value").count(), 0);
   assert.deepEqual(errors, []);
   console.log("Switching accounts kept both lists private.");
+
+  // Check a narrow key on the shared phone. Inspect only the scope names in
+  // the copied instructions. Never put the secret on the system clipboard.
+  await button(phone, "Close").click();
+  await button(phone, /^Account: Signed in/).click();
+  await button(phone, /^Personal API keys/).click();
+  await phone.getByLabel("Game history and moves").uncheck();
+  const analysis = phone.getByLabel(/^KataGo analysis/);
+  assert(await analysis.isDisabled());
+  assert(!(await analysis.isChecked()));
+  await phone.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async writeText(text: string) {
+          const key = document.querySelector(".code.key code")?.textContent;
+          const valid =
+            key &&
+            text.includes("GET /api/v1/me") &&
+            !text.includes("/games") &&
+            !text.includes("KataGo");
+          document.body.dataset.scoped = !valid
+            ? "invalid"
+            : text.includes("Bearer " + key)
+              ? "combined"
+              : !text.includes(key) && text.includes("Bearer <api_key>")
+                ? "instructions"
+                : "invalid";
+        },
+      },
+    });
+  });
+  await button(phone, "Create key").click();
+  const copied = () => phone.locator("body").getAttribute("data-scoped");
+  await button(phone, "Copy instructions only").click();
+  assert.equal(await copied(), "instructions");
+  await phone.screenshot({
+    path: dir + "/instructions.png",
+    maskColor: "#635f58",
+    mask: [phone.locator(".code.key code, .keys")],
+  });
+  await button(phone, "Copy instructions with key").click();
+  assert.equal(await copied(), "combined");
+  await button(phone, "Revoke My agent").click();
+  await phone.getByText("No keys yet.").waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Profile-only instructions and revocation passed.");
 } finally {
   await browser.close();
   await server.close();

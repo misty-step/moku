@@ -2189,7 +2189,7 @@ export function openApiDocument(origin: string, release = "preview") {
           operationId: "createApiKey",
           summary: "Create a scoped personal API key",
           description:
-            "Creates a read-only personal API key (`moku_...`) for `/api/v1/*`. Maximum 10 keys per account.",
+            "Creates a read-only personal API key (`moku_...`) for `/api/v1/*`. Maximum 10 keys per account. The `analysis` scope requires `games`.",
           tags: ["Account"],
           security: [{ seatBearer: [], sessionCookie: [] }],
           parameters: [accountHeaderParam(false)],

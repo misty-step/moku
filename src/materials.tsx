@@ -1,24 +1,8 @@
 // What the board and stones are made of, drawn procedurally.
 import { useLayoutEffect, useRef } from "react";
 
-export const finishes = [
-  "Kaya",
-  "Hinoki",
-  "Walnut",
-  "Archival Paper",
-  "Celadon",
-  "Basalt",
-  "Indigo",
-  "Manaburn",
-] as const;
-export type Finish = (typeof finishes)[number];
-
-export const stoneStyles = [
-  { id: "classic", name: "Classic", sub: "Slate & Clamshell" },
-  { id: "matte", name: "Matte", sub: "Obsidian & Alabaster" },
-  { id: "manaburn", name: "Manaburn", sub: "Vermilion Accent" },
-] as const;
-export type StoneStyle = (typeof stoneStyles)[number]["id"];
+import type { Finish, StoneStyle } from "./finishes";
+export { finishes, stoneStyles, type Finish, type StoneStyle } from "./finishes";
 
 // How each surface is made: long wood fibres, dyed cloth, pooled glaze,
 // architectural halftone cotton-paper, or plain mineral fleck.

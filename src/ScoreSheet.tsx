@@ -3,7 +3,8 @@ import { History } from "lucide-react";
 import { point } from "./geometry";
 import { komi, score } from "./go";
 import { rankName, type Checkpoint } from "./rank";
-import { counted, points, progress, result, sizeLabel, won } from "./study";
+import { ledger } from "./record";
+import { even, points, result, sizeLabel, won } from "./study";
 import { about } from "./teacher";
 import type { Game } from "./types";
 import { Row } from "./ui";
@@ -31,14 +32,8 @@ export function ScoreSheet({
   const tally = score(p, g.dead);
   const standing = (c: number) =>
     p.board.filter((k, i) => k === c && !g.dead?.includes(i)).length;
-  const [before, level] = useMemo(
-    () => [
-      progress(
-        games.filter((x) => x.id !== g.id),
-        seed,
-      ),
-      progress(games, seed),
-    ],
+  const step = useMemo(
+    () => ledger(games, seed).steps.get(g.id),
     [games, g.id, seed],
   );
   return (
@@ -120,14 +115,14 @@ export function ScoreSheet({
       </p>
       {solo && (
         <p className="rank-line">
-          {counted(g) ? (
+          {step ? (
             <>
               Your rank:{" "}
-              <b>
-                {before.games || seed ? rankName(before.grade) : "Unranked"}
-              </b>{" "}
-              → <b>{rankName(level.grade)}</b>
+              <b>{step.before === null ? "Unranked" : rankName(step.before)}</b>{" "}
+              → <b>{rankName(step.after)}</b>
             </>
+          ) : !even(g) ? (
+            "Games with handicap or custom komi don’t change your rank."
           ) : (
             `Too short to count toward your rank. A ${sizeLabel(p.size)} game counts from move ${p.size * 2}.`
           )}

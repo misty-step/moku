@@ -91,7 +91,10 @@ console.log("Chrome", browser.version());
 try {
   if (!before) {
     // Exercise recording via the board, not just the seeded profile.
-    const p = await browser.newPage({ reducedMotion: "reduce" });
+    const p = await browser.newPage({
+      userAgent: "Mozilla/5.0 Chrome/151 Safari/537.36 MistyStep-QA/1.0",
+      reducedMotion: "reduce",
+    });
     p.setDefaultTimeout(5000);
     const button = (name: string) =>
       p.getByRole("button", { name, exact: true });
@@ -168,6 +171,7 @@ try {
           colorScheme,
         ].join("-");
         const p = await browser.newPage({
+          userAgent: "Mozilla/5.0 Chrome/151 Safari/537.36 MistyStep-QA/1.0",
           viewport: { width, height: width === 390 ? 844 : 960 },
           isMobile: width === 390,
           hasTouch: width === 390,
@@ -250,6 +254,24 @@ try {
           assert(
             await panel.evaluate((el) => el.scrollWidth <= el.clientWidth),
           );
+          if (rich && width === 390) {
+            await panel.getByRole("button", { name: "I know my rank" }).click();
+            const check = p.getByRole("dialog", { name: "Find my rank" });
+            await check.getByRole("combobox").selectOption("-8");
+            await check.getByRole("button", { name: "Use this rank" }).click();
+            await check.getByText("Your starting rank").waitFor();
+            assert.match(await check.innerText(), /9 dan, the highest level/);
+            await check.getByRole("button", { name: "Close" }).click();
+            await p
+              .getByRole("button", { name: "Settings", exact: true })
+              .click();
+            await p.getByRole("button", { name: /^Your progress/ }).click();
+            await panel.getByText(/Starting estimate/).waitFor();
+            assert.equal(await panel.locator(".skill-value").count(), 5);
+            await p.screenshot({
+              path: dir + "/placement-" + colorScheme + ".png",
+            });
+          }
         }
         await p.close();
       }

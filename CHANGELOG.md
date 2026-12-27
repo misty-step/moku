@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.1
+
+- Rank totals now start at your latest placement. Older results show the rank
+  change earned at the time. Switching devices keeps old puzzle badges without
+  scoring a later attempt as your first.
+- Personal key instructions list only the records you chose to share. Moku
+  explains which access KataGo analysis needs and how to keep a passkey account.
+- Moku checks sign-in status before counting a visit and accepts only known
+  values in product events.
+
 ## 0.17.0
 
 Puzzles now holds 1,061 positions checked by KataGo, up from 238, with a rank ladder to

@@ -9,6 +9,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: false });
 try {
   for (const width of [1280, 390]) {
     const page = await browser.newPage({
+    userAgent: "Mozilla/5.0 Chrome/151 Safari/537.36 MistyStep-QA/1.0",
       baseURL,
       viewport: { width, height: 844 },
       colorScheme: "light",

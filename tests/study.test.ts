@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { play, refusal, replay, group } from "../src/go";
+import { ledger } from "../src/record";
 import { fresh, fromGame, progress, exercises } from "../src/study";
 
 test("starter captures work, and two eyes really do leave a living chain", () => {
@@ -50,4 +51,14 @@ test("short games do not rank; a win raises your rank and a loss lowers it", () 
   // History is read oldest first, wherever it was played.
   const later = { ...loss, id: "later", updated: win.updated + 1 };
   assert.deepEqual(progress([later, win]), progress([win, later]));
+  const seed = { grade: 12, updated: win.updated };
+  const book = ledger([later, win], seed);
+  assert.deepEqual(book.steps.get(win.id), { before: null, after: 21 });
+  assert.deepEqual(book.steps.get(later.id), { before: 12, after: 14.4 });
+  assert.deepEqual(progress([later, win], seed), {
+    ...book.standing,
+    wins: book.wins,
+  });
+  assert.equal(book.standing.games, 1);
+  assert.equal(book.wins, 0);
 });
