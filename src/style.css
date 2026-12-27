@@ -2440,6 +2440,27 @@ h3 {
 .preferences .stone-chip .stone {
   width: 16px;
 }
+.settings-actions {
+  margin-top: 2px;
+}
+@media (max-width: 760px) {
+  /* Keep the Settings footer above the phone dock at 390 × 844. */
+  .preferences .swatches button {
+    padding-block: 4px;
+    gap: 5px;
+  }
+  .settings-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-inline: -12px;
+    gap: 4px;
+  }
+  .settings-actions .row {
+    width: 100%;
+    margin: 0;
+    gap: 8px;
+  }
+}
 .captures small {
   font-size: 12px;
 }
