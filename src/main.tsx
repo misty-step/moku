@@ -1089,19 +1089,21 @@ function App({ opening }: { opening?: Game }) {
                 sub={accountNote}
                 act={() => open("account")}
               />
-              <Row
-                icon={BookOpen}
-                label="How to play"
-                act={() => open("rules")}
-              />
-              <Row
-                icon={full ? Minimize : Maximize}
-                label={full ? "Exit fullscreen" : "Fullscreen"}
-                act={() => {
-                  open(null);
-                  void fullscreen();
-                }}
-              />
+              <div className="settings-actions">
+                <Row
+                  icon={BookOpen}
+                  label="How to play"
+                  act={() => open("rules")}
+                />
+                <Row
+                  icon={full ? Minimize : Maximize}
+                  label={full ? "Exit fullscreen" : "Fullscreen"}
+                  act={() => {
+                    open(null);
+                    void fullscreen();
+                  }}
+                />
+              </div>
               <LegalLinks>
                 <a href="/docs/coach-eval-report">How Moku’s coach is tested</a>
                 <span className="version">Moku {version}</span>

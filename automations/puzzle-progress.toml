@@ -1,0 +1,5 @@
+id = "puzzle-progress"
+trigger = "release"
+action = "Build Moku. Run tests/bank.test.ts with npm test and npx tsx tests/puzzle-sync-browser.ts. Follow one hint before solving on a second device, retry a stale upload and switch players."
+fence = "Use local fixtures, the checked-in puzzle bank and the in-memory inbox only. Do not regenerate puzzles, rewrite scores, contact players or spend on compute."
+proof = "Give the release, verified and beginner counts, first-result and solved state on each device, and evidence that the other player’s map was unchanged. Identify a failing puzzle by ID."

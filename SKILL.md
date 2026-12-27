@@ -27,7 +27,7 @@ next legal action and the reason for a result visible before offering advice.
   reset or resume; local players decide together. Resume retracts the pair;
   acceptance persists the marks, not a mutilated board. Online Match games
   still count immediately. Keep record, review, sync and rank in agreement.
-- **Layout.** Follow DESIGN.md. Keep the read beside the board from
+- **Layout.** Follow [the design contract](intent/design/contract.md). Keep the read beside the board from
   640px, the count from 820px, both on a phone turned on its side; stack on
   upright phones. Check 390, 640–720 (split view), 960–1180, 1280–1440 and
   844×390. System follows live OS light/dark changes.

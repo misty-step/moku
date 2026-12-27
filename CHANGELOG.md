@@ -128,7 +128,7 @@ The same mark appears in the browser tab, on your home screen and on the
 Privacy and Terms pages.
 
 - Replace the Interval mark and pill-eyed disc with the locked 01 Little Board
-  geometry (DESIGN.md). Halo and eyes are SVG-mask knockouts, so they work over
+  geometry ([design contract](intent/design/contract.md)). Halo and eyes are SVG-mask knockouts, so they work over
   every theme, sheet and room. The tile no longer breathes.
 - Show the mark beside the wordmark in the phone header.
 - Show asleep while a cold engine starts (polling the wake route) or when the
