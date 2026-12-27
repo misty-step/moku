@@ -214,6 +214,12 @@ in headless Chrome with local API fixtures. Screenshots go in `test-results/`.
 
 With the local Worker running:
 
+- `npx tsx tests/live-feel.ts` measures cold and warm navigation and the
+  first move in Chrome on a 1440×900 desktop and 390×844 touch phone.
+  It saves timings and both themes under `test-results/live-feel/`.
+  Run it against the built Worker to include the deployed header rules.
+  Use the [studio probe](#what-a-player-can-count-on) on HTTPS for release.
+
 - `npm run test:browser` drives headed Chrome as several devices: voices and
   the coach's words, engine reads, boards and rooms, scoring, puzzles, signing
   in by emailed link on two devices, a passkey, a personal API key used and
