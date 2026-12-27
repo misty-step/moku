@@ -19,6 +19,10 @@ Name the key and choose what it may read:
 | `games`    | `/games` and `/games/{id}`: history, moves and SGF |
 | `analysis` | the KataGo `analysis` block inside `/games/{id}`   |
 
+Select `games` to enable `analysis`. Copy the key and instructions
+separately or together. The instructions cover only the endpoints you selected.
+Share the key only with an agent you trust.
+
 The key is shown once. Revoke it from the same screen at any time; a revoked
 key stops working immediately.
 
@@ -64,7 +68,9 @@ Who the player is and where they stand. Needs `profile`.
 ```
 
 `email` is `null` for an account made with a passkey alone. `rank` is `null`
-until the player has finished a ranked game. Ranks run from
+until the player sets a starting estimate or finishes a ranked game.
+Ranked wins and losses count from the most recent placement. Earlier games
+remain in history with their original rank changes. Ranks run from
 30 kyu (weakest) to 1 kyu, then 1 dan to 9 dan. Only finished games against
 Moku of at least two board-widths of moves are ranked. `settled` is `false`
 while the estimate is still moving in large steps.

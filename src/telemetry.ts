@@ -1,5 +1,7 @@
 // Only the Worker talks to PostHog and Sentry, and only in a closed vocabulary:
 // no request bodies, URLs, keys, game records or free text leave this file.
+import { finishes, rooms, stoneStyles } from "./finishes";
+
 export interface Signals {
   REVISION: string;
   ENVIRONMENT?: string;
@@ -10,24 +12,43 @@ export interface Signals {
 type Wait = { waitUntil(promise: Promise<unknown>): void };
 type Fields = Record<string, string | number | boolean | undefined>;
 
-// What the browser may report, and the fields each event may carry.
-const events: Record<string, string[]> = {
-  app_opened: ["voice", "board", "room", "stones", "account"],
-  game_started: ["mode", "size"],
-  game_finished: ["mode", "size", "moves", "won", "rank"],
-  review_opened: ["size"],
-  moku_asked: ["size", "review"],
-  puzzle_solved: ["personal"],
-  voice_changed: ["voice"],
-  theme_changed: ["board", "room", "stones"],
-  devices_synced: ["how"],
-  pro_upgrade_clicked: ["where"],
+// Allow only values the controls can produce. Even a short, plain string
+// in a valid field could otherwise contain a private question.
+const oneOf =
+  (...choices: unknown[]) =>
+  (value: unknown) =>
+    choices.includes(value);
+const flag = (value: unknown) => typeof value === "boolean";
+const size = oneOf(9, 13, 19);
+const mode = oneOf("solo", "local", "live", "correspondence");
+const voice = oneOf("silent", "quiet", "key", "coach");
+const look = {
+  board: oneOf(...finishes),
+  room: oneOf(...rooms.map((r) => r.id)),
+  stones: oneOf(...stoneStyles.map((s) => s.id)),
+};
+const events: Record<string, Record<string, (value: unknown) => boolean>> = {
+  app_opened: { voice, ...look, account: oneOf("guest", "synced") },
+  game_started: { mode, size },
+  game_finished: {
+    mode,
+    size,
+    won: flag,
+    moves: (n) =>
+      typeof n === "number" && Number.isSafeInteger(n) && n >= 0 && n <= 800,
+    rank: (label) =>
+      typeof label === "string" &&
+      /^(?:([1-9]|[12]\d|30) kyu|[1-9] dan)$/.test(label),
+  },
+  review_opened: { size },
+  moku_asked: { size, review: flag },
+  puzzle_solved: { personal: flag },
+  voice_changed: { voice },
+  theme_changed: look,
+  devices_synced: { how: oneOf("passkey", "passkey-new") },
+  pro_upgrade_clicked: { where: oneOf("account") },
 };
 const errors = ["TypeError", "RangeError", "ReferenceError", "SyntaxError"];
-const plain = (value: unknown) =>
-  typeof value === "boolean" ||
-  (typeof value === "number" && Number.isFinite(value)) ||
-  (typeof value === "string" && /^[\w .-]{0,40}$/.test(value));
 
 /** Send one payload. Resolves to the HTTP status it got, or 0 if unreachable. */
 function post(ctx: Wait, url: string | URL, body: string, type: string) {
@@ -67,7 +88,11 @@ export function capture(
 ): Promise<Receipt> {
   if (!env.POSTHOG_KEY) return Promise.resolve({});
   const host = env.POSTHOG_HOST || "https://us.i.posthog.com";
-  if (!URL.canParse(host)) return Promise.resolve({});
+  if (
+    !URL.canParse(host) ||
+    !["https:", "http:"].includes(new URL(host).protocol)
+  )
+    return Promise.resolve({});
   return post(
     ctx,
     new URL("/i/v0/e/", host),
@@ -78,6 +103,7 @@ export function capture(
       properties: {
         ...fields,
         project: "moku",
+        service: "moku",
         release: env.REVISION,
         environment: env.ENVIRONMENT || "production",
         $process_person_profile: false,
@@ -95,11 +121,11 @@ export function browserEvent(
   data: unknown,
 ): Promise<Receipt> {
   const { event, visit, ...rest } = (data ?? {}) as Record<string, unknown>;
-  const allowed = typeof event === "string" && events[event];
-  if (!allowed) return Promise.resolve({});
+  if (typeof event !== "string" || !Object.hasOwn(events, event))
+    return Promise.resolve({});
   const fields: Fields = { runtime: "browser" };
-  for (const name of allowed)
-    if (plain(rest[name])) fields[name] = rest[name] as string;
+  for (const [name, valid] of Object.entries(events[event]))
+    if (valid(rest[name])) fields[name] = rest[name] as Fields[string];
   const id = typeof visit === "string" && /^[a-f0-9]{16}$/.test(visit);
   return capture(env, ctx, event, fields, id ? (visit as string) : undefined);
 }
@@ -146,7 +172,7 @@ export function failure(
         level: "error",
         release: env.REVISION,
         environment: env.ENVIRONMENT || "production",
-        tags: { project: "moku", runtime, operation },
+        tags: { project: "moku", service: "moku", runtime, operation },
         exception: {
           values: [
             {

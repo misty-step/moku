@@ -5,12 +5,15 @@ import type { Finish, StoneStyle } from "./materials";
 import { Icon } from "./ui";
 import { placement } from "./placement";
 import { point } from "./geometry";
-import { rankName, opponent } from "./rank";
+import { rankName, opponent, strongest, weakest } from "./rank";
 import "./study-tools.css";
 
 export const rankLabel = "Find my rank (~20s)";
 /** 30 kyu to 9 dan, weakest first. */
-const ranks = Array.from({ length: 39 }, (_, i) => 30 - i);
+const ranks = Array.from(
+  { length: weakest - strongest + 1 },
+  (_, i) => weakest - i,
+);
 
 export function RankCheck({
   finish,
@@ -103,7 +106,7 @@ export function RankCheck({
                   ))}
                 </select>
               </label>
-              <p>Moku plays one step stronger. Your games fine-tune it.</p>
+              <p>Moku will play at {rankName(opponent(draft))}.</p>
               <button className="primary" type="submit">
                 Use this rank
               </button>
@@ -146,13 +149,14 @@ export function RankCheck({
             </>
           ) : (
             <>
-              <small>
-                {chosen === null ? "Your starting rank" : "Your rank"}
-              </small>
+              <small>Your starting rank</small>
               <h2>{rankName(grade)}</h2>
               <p>
-                Moku now plays at {rankName(opponent(grade))}, one step
-                stronger. Your games will fine-tune your rank.
+                Moku now plays at {rankName(opponent(grade))}
+                {grade === strongest
+                  ? ", the highest level"
+                  : ", one step stronger"}
+                . Your games will fine-tune your rank.
               </p>
               <button className="primary" onClick={play}>
                 Play with Moku

@@ -36,14 +36,20 @@ const keyScopes = [
 ];
 const dated = (t: number) =>
   new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-const forAgent = (k: string) =>
-  [
-    "You can read my Go games, rank and KataGo analysis on Moku. It is read-only.",
+function forAgent(scopes: string[], key = "<api_key>") {
+  return [
+    "Read my Moku records using only the endpoints listed below.",
     `Documentation: ${location.origin}/agents.md`,
-    `Base URL: ${location.origin}/api/v1`,
-    `Send this header with every request: Authorization: Bearer ${k}`,
-    "Start with GET /api/v1/me, then GET /api/v1/games.",
-  ].join("\n");
+    `Send Authorization: Bearer ${key} only to ${location.origin}/api/v1/ endpoints. Keep this key private.`,
+    scopes.includes("profile") &&
+      "GET /api/v1/me for profile, rank and game counts.",
+    scopes.includes("games") &&
+      "GET /api/v1/games for history, then GET /api/v1/games/{id} for moves and SGF.",
+    scopes.includes("analysis") && "Game details include KataGo analysis.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 export function Account({
   sync,
@@ -109,7 +115,8 @@ export function Account({
       <Row icon={History} label="Coach me on my habits" act={habits} />
       {justSignedIn && synced && !work.error && (
         <p role="status">
-          You’re signed in. Your games and puzzle progress sync with this account.
+          You’re signed in. Your games and puzzle progress sync with this
+          account.
         </p>
       )}
       <CoachingBudget
@@ -198,7 +205,7 @@ export function Account({
             <Row
               icon={Fingerprint}
               label="Create an account with a passkey"
-              sub="No email. Keep access to your device or passkey."
+              sub="No email. If you lose all your passkeys, we can’t restore access."
               act={() =>
                 work.run(async () => {
                   await sync.passkeyStart();
@@ -241,8 +248,8 @@ export function Keys({ sync, work }: { sync: Sync; work: Work }) {
   return (
     <>
       <p>
-        A key lets an agent you trust read your rank, your games and KataGo’s
-        analysis of them. It can’t play, change or delete anything.{" "}
+        Choose what a trusted agent can read. A key can’t play moves, change
+        games or delete anything.{" "}
         <a href="/agents.md" target="_blank" rel="noreferrer">
           How the API works
         </a>
@@ -252,8 +259,7 @@ export function Keys({ sync, work }: { sync: Sync; work: Work }) {
           <strong>Copy this key now</strong>
           <code>{made.key}</code>
           <p>
-            This is the only time it’s shown. Moku keeps a fingerprint of it,
-            not the key.
+            Moku shows the key only once and keeps only its fingerprint.
           </p>
           <div className="actions stacked">
             <button onClick={() => copy(made.key!, "Key copied.")}>
@@ -263,13 +269,24 @@ export function Keys({ sync, work }: { sync: Sync; work: Work }) {
             <button
               onClick={() =>
                 copy(
-                  forAgent(made.key!),
-                  "Instructions copied. Paste them to your agent.",
+                  forAgent(made.scopes),
+                  "Instructions copied without the key.",
                 )
               }
             >
               <Copy />
-              Copy for my agent
+              Copy instructions only
+            </button>
+            <button
+              onClick={() =>
+                copy(
+                  forAgent(made.scopes, made.key),
+                  "Instructions and key copied. Share only with a trusted agent.",
+                )
+              }
+            >
+              <Copy />
+              Copy instructions with key
             </button>
           </div>
           {work.notice && <p role="status">{work.notice}</p>}
@@ -347,15 +364,23 @@ export function Keys({ sync, work }: { sync: Sync; work: Work }) {
               <input
                 type="checkbox"
                 checked={keyMay.includes(k.id)}
+                disabled={k.id === "analysis" && !keyMay.includes("games")}
                 onChange={(e) =>
                   setKeyMay(
                     e.target.checked
                       ? [...keyMay, k.id]
-                      : keyMay.filter((x) => x !== k.id),
+                      : keyMay.filter(
+                          (x) =>
+                            x !== k.id &&
+                            !(k.id === "games" && x === "analysis"),
+                        ),
                   )
                 }
               />
               {k.name}
+              {k.id === "analysis" &&
+                !keyMay.includes("games") &&
+                " (requires game history)"}
             </label>
           ))}
         </fieldset>

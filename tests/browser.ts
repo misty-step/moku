@@ -46,7 +46,11 @@ const shot = async (p: Page, name: string, long = false) => {
     document.documentElement.scrollHeight - innerHeight,
   ]);
   console.log(name, "overflow", overflow);
-  await p.screenshot({ path: dir + "/" + name + ".png" });
+  await p.screenshot({
+    path: dir + "/" + name + ".png",
+    maskColor: "#635f58",
+    mask: [p.locator(".code.key code")],
+  });
   assert(overflow[0] <= 0 && (long || overflow[1] <= 0));
 };
 async function checkActions(p: Page) {
@@ -581,7 +585,7 @@ try {
   await click(p, "Create key");
   await p.getByText("Copy this key now").waitFor();
   const key = await p.locator(".code.key code").innerText();
-  assert.match(key, /^moku_\w{40,}$/);
+  assert(/^moku_\w{40,}$/.test(key));
   await shot(p, "api-key");
   const transport = entry
     ? (await p.context().cookies(url))

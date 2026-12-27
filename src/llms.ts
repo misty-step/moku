@@ -22,7 +22,7 @@ Moku is Misty Step's quiet, modern Go platform with deterministic rules (9x9, 13
    Any agent can mint seat tokens locally with zero signup (e.g. \`openssl rand -hex 32\`).
    Required for \`/api/games*\`, \`/api/moku/*\`, and \`/api/me\`.
 3. **Signed-in session** (\`seatBearer\` + \`sessionCookie\`): Better Auth cookie from \`POST /api/auth/sign-in/magic-link\` (or passkey), paired with your seat Bearer token. Required for \`PUT /api/me/games\`, \`PUT /api/me/puzzles\` (also requires \`x-moku-account: <userId>\`), \`PUT /api/me/placement\`, \`GET/POST /api/me/habits\`, \`/api/me/keys*\`, \`POST /api/me/leave\`, and \`/api/billing/*\`.
-4. **Personal read-only API v1** (\`personalApiKey\`): \`Authorization: Bearer moku_<key>\` with scopes \`profile\`, \`games\`, \`analysis\` for \`GET /api/v1/me\`, \`GET /api/v1/games\`, \`GET /api/v1/games/{id}\`.
+4. **Personal read-only API v1** (\`personalApiKey\`): \`Authorization: Bearer moku_<key>\` with \`profile\` for \`GET /api/v1/me\` or \`games\` for \`GET /api/v1/games\` and \`GET /api/v1/games/{id}\`. Add \`analysis\` to \`games\` to include KataGo moments.
 
 ## Workflow 1: Health & Spec Discovery
 

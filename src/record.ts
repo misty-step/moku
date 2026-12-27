@@ -49,22 +49,19 @@ export function ledger(games: Game[], seed?: Checkpoint | null) {
   const wins = ranked.map(won);
   const steps = new Map<string, { before: number | null; after: number }>();
   const cut = seed ? ranked.filter((g) => g.updated <= seed.updated).length : 0;
-  const at = (i: number) =>
-    seed && i >= cut
-      ? standing(wins.slice(cut, i), seed.grade)
-      : standing(wins.slice(0, i));
-  ranked.forEach((g, i) => {
-    const after =
-      seed && i + 1 === cut ? standing(wins.slice(0, i + 1)) : at(i + 1);
-    steps.set(g.id, {
-      before: i || (seed && !cut) ? at(i).grade : null,
-      after: after.grade,
-    });
-  });
+  // Keep the historical steps, but restart both the estimate and its
+  // supporting win/loss record at the latest placement.
+  let index = 0;
+  const record = (before: number, after: number) => {
+    const initial = index === 0 && (!seed || cut > 0);
+    steps.set(ranked[index++].id, { before: initial ? null : before, after });
+  };
+  if (cut) standing(wins.slice(0, cut), undefined, record);
+  const recent = wins.slice(cut);
   return {
     steps,
-    standing: { ...at(wins.length), games: wins.length },
-    wins: wins.filter(Boolean).length,
+    standing: standing(recent, seed?.grade, record),
+    wins: recent.filter(Boolean).length,
   };
 }
 

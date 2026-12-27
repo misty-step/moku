@@ -326,7 +326,7 @@ export function Profile({
           <h3>{rank}</h3>
           <p>
             {placed && !level.games
-              ? "From your five-position rank check."
+              ? "Starting estimate · No ranked games since placement."
               : level.games
                 ? `${level.games} ${level.games === 1 ? "game" : "games"} with Moku · ${level.wins} won · ${level.games - level.wins} lost`
                 : "Finish a game with Moku to earn a rank."}
@@ -337,16 +337,14 @@ export function Profile({
       <Row icon={ScanEye} label={rankLabel} act={findRank} />
       <Row icon={Check} label="I know my rank" act={knowRank} />
       <p>
-        Moku’s moves come from KataGo, a neural-network Go engine. It plays the
-        way people of a chosen rank play, from 30 kyu to 9 dan, and sits one
-        stone above you. At every rank the aim is the same: Moku wins about six
-        games in ten, and you win about four.
+        Moku uses KataGo to play like a human one rank above you, up to 9 dan.
+        The aim is for Moku to win about six games in ten and you to win four.
       </p>
       <p>
         Win and Moku steps up. Lose and it eases off, so the record above
         settles near that balance. Early games move your rank in large steps,
-        later ones in small ones. A game counts once it runs twice as many moves
-        as the board is wide.
+        later ones in small ones. An even game with standard komi counts once
+        it runs twice as many moves as the board is wide.
       </p>
       <Row label="Play with Moku" act={newGame} />
     </>

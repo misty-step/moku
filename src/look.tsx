@@ -10,6 +10,7 @@ import {
   type Finish,
   type StoneStyle,
 } from "./materials";
+import { rooms } from "./finishes";
 import { track } from "./signals";
 
 export const themes = {
@@ -19,14 +20,6 @@ export const themes = {
 };
 export type Theme = keyof typeof themes;
 
-const rooms = [
-  { id: "paper", name: "Paper" },
-  { id: "tatami", name: "Tatami" },
-  { id: "clay", name: "Clay wall" },
-  { id: "aizome", name: "Indigo cloth" },
-  { id: "manaburn", name: "Manaburn" },
-  { id: "sumi", name: "Ink wash" },
-] as const;
 type Room = (typeof rooms)[number]["id"];
 
 /** A remembered choice, ignored when it is no longer on offer. */

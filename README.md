@@ -177,11 +177,11 @@ personal API keys, each named and limited to what it may read (profile, game
 history, KataGo analysis). A key is shown once, stored only as a hash, and can
 be revoked at any time. With it, an agent of the player's choosing can call
 `GET /api/v1/me`, `/api/v1/games` and `/api/v1/games/{id}`. The guide written
-for that agent is served at [`/agents.md`](public/agents.md), and _Copy for my
-agent_ puts the key, the address and the first calls to make on the clipboard.
+for that agent is served at [`/agents.md`](public/agents.md), and _Copy instructions
+with key_ puts the key, the address and only the permitted calls on the clipboard.
 
-**Signals.** Events use a closed list of names and plain values, carry
-`project: "moku"`, the release and the environment, and create no person
+**Signals.** Events use a closed list of names and allowed values, carry
+`project: "moku"`, `service: "moku"`, the release and the environment, and create no person
 profiles. Uncaught browser errors and Worker failures go to PostHog as
 `$exception` and, when `SENTRY_DSN` is bound, to Sentry. Set `POSTHOG_HOST` in
 `.dev.vars` to point a local Worker somewhere other than PostHog. The answer

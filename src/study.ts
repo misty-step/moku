@@ -84,8 +84,7 @@ export function progress(games: Game[], seed?: Checkpoint | null) {
   const recent = seed ? ranked.filter((g) => g.updated > seed.updated) : ranked;
   return {
     ...standing(recent.map(won), seed?.grade),
-    games: ranked.length,
-    wins: ranked.filter(won).length,
+    wins: recent.filter(won).length,
   };
 }
 
